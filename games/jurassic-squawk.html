@@ -615,9 +615,9 @@ function playCut(frames,done){scene='cut';cut={f:frames,i:0,t:0,done:done};cutSh
 function cutShow(){
  const f=cut.f[cut.i];cut.t=0;say(f.who,f.text);
  if(f.art==='board')panel('<img id="board" alt="The original pencil storyboard for Jurassic Squawk" src="'+STORYBOARD+'"><div class="row"><button class="big go" id="cN">▶ LET\'S GET IT BACK</button></div>');
- else if(f.art==='board2')panel('<img id="board" alt="The original pencil storyboard for the ending of Jurassic Squawk" src="'+STORYBOARD2+'"><div class="row"><button class="big go" id="cN">🗺 BACK TO THE MAP</button></div>');
+ else if(f.art==='board2')panel('<img id="board" alt="The original pencil storyboard for the ending of Jurassic Squawk" src="'+STORYBOARD2+'"><div class="row"><button class="big go" id="cN">🗺 BACK TO THE MAP</button><button class="big" id="cM">🏰 PLAY PART 2: MEDIEVAL MOLT</button></div>');
  else panel('<div class="row"><button class="big go" id="cN">NEXT ▶</button>'+(cut.f.length>2?'<button class="big alt" id="cS" style="flex:0.4">SKIP</button>':'')+'</div>');
- $('cN').onclick=cutNext;if($('cS'))$('cS').onclick=()=>{sfx('tap');const d=cut.done;cut=null;d();};
+ $('cN').onclick=cutNext;if($('cM'))$('cM').onclick=()=>{sfx('tap');location.href='/games/medieval-molt.html';};if($('cS'))$('cS').onclick=()=>{sfx('tap');const d=cut.done;cut=null;d();};
 }
 function cutNext(){sfx('tap');startMusic();cut.i++;if(cut.i>=cut.f.length){const d=cut.done;cut=null;d();}else cutShow();}
 // Pencil-on-paper drawing, after the original storyboard
