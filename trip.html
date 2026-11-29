@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>The Flock Trip Board</title>
+<link rel="icon" href="data:,">
+<style>
+  :root{--bg:#1a1024;--card:#2a1d3a;--card2:#34254a;--ink:#f6ead6;--gold:#ffb703;--gold-ink:#2a1800;--dim:rgba(255,255,255,.72);--ok:#8fd694;--warn:#ff9e7a;--blue:#8ecae6;--hand:"Patrick Hand","Comic Sans MS","Chalkboard SE",system-ui,sans-serif;--fs:18px}
+  html.big{--fs:22px}
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:var(--fs);line-height:1.4}
+  .wrap{max-width:720px;margin:0 auto;padding:14px 14px 60px}
+  h1{font-family:var(--hand);font-size:1.9em;line-height:1.05;margin:0;color:var(--gold);font-weight:400}
+  h2{font-family:var(--hand);font-weight:400;font-size:1.5em;margin:0 0 6px}
+  h3{font-size:1em;margin:0 0 4px}
+  p{margin:0 0 8px}
+  .sub{color:var(--dim);font-size:.85em}
+  .top{display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
+  .card{background:var(--card);border-radius:16px;padding:14px;margin:14px 0 0}
+  .card.me{border:3px solid var(--gold)}
+  button{font:inherit;min-height:52px;padding:10px 16px;border-radius:14px;border:2px solid #000;background:#5a4330;color:var(--ink);cursor:pointer}
+  button.go{background:var(--gold);color:var(--gold-ink);font-weight:700}
+  button.small{min-height:44px;padding:6px 12px;font-size:.85em}
+  button.ghost{background:transparent;border-color:rgba(255,255,255,.4)}
+  button:focus-visible,a:focus-visible,textarea:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #fff;outline-offset:2px}
+  button[disabled]{opacity:.5}
+  a{color:var(--blue)}
+  .road{position:relative;height:46px;margin:14px 0 2px}
+  .road .track{position:absolute;left:0;right:0;top:26px;height:12px;border-radius:6px;background:rgba(255,255,255,.15);overflow:hidden}
+  .road .track i{display:block;height:100%;background:var(--gold);width:0;transition:width .6s}
+  .road .bird{position:absolute;top:-4px;font-size:30px;transform:translateX(-50%) scaleX(-1);transition:left .6s}
+  .road .isle{position:absolute;right:-2px;top:-4px;font-size:30px}
+  .say{display:flex;gap:10px;align-items:flex-start;margin:0 0 10px;text-align:left;width:100%;background:var(--card2);border:0;border-radius:14px;padding:10px 12px;min-height:0}
+  .say .face{font-size:1.7em;line-height:1;flex:none}
+  .say .txt{font-family:var(--hand);font-size:1.15em;line-height:1.2}
+  .say .nm{display:block;font-family:system-ui,sans-serif;font-size:.62em;letter-spacing:.6px;color:var(--gold)}
+  ul.things{list-style:none;margin:0;padding:0}
+  ul.things>li{padding:12px 0;border-top:1px solid rgba(255,255,255,.14)}
+  ul.things>li:first-child{border-top:0}
+  .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+  .row button{flex:1 1 90px}
+  .pick{outline:4px solid var(--gold);background:#7a5b3c}
+  .eggs{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+  .egg{font-size:.8em;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.1)}
+  .egg.y{background:rgba(143,214,148,.22);color:var(--ok)}
+  .tally{font-size:.85em;color:var(--dim);margin-top:6px}
+  .col h2 small{font-family:system-ui,sans-serif;font-size:.5em;color:var(--dim);margin-left:6px}
+  .col.done h2{color:var(--ok)} .col.need h2{color:var(--warn)} .col.soon h2{color:var(--blue)}
+  .who button{margin:6px 6px 0 0}
+  ol.lines{list-style:none;margin:10px 0 0;padding:0}
+  ol.lines li{display:flex;gap:10px;padding:8px;border-radius:12px;border:2px solid transparent;cursor:pointer}
+  ol.lines li .w{flex:0 0 7.5em;font-size:.62em;letter-spacing:.3px;color:var(--gold);padding-top:4px;overflow-wrap:anywhere}
+  ol.lines li .t{flex:1;min-width:0;font-family:var(--hand);font-size:1.1em;line-height:1.25}
+  ol.lines li.on{background:var(--card2);border-color:var(--gold)}
+  ol.lines li.past{opacity:.55}
+  label{display:block;font-weight:700;margin:14px 0 4px}
+  input[type=text],textarea,select{width:100%;font:inherit;padding:10px;border-radius:12px;border:2px solid rgba(255,255,255,.35);background:#120a1a;color:var(--ink)}
+  textarea{min-height:7em;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.85em}
+  .hint{font-size:.8em;color:var(--dim);margin:4px 0 0}
+  #msg{position:sticky;top:0;z-index:5;background:#5c1f1f;color:#fff;padding:10px 14px;border-radius:0 0 12px 12px;font-size:.9em}
+  .links li{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:6px 0}
+  .links{list-style:none;margin:0;padding:0}
+  [hidden]{display:none!important}
+  @media print{
+    html,body{background:#fff;color:#000;font-size:14pt}
+    .card{background:#fff;border:1px solid #999;break-inside:avoid}
+    button,.noprint,#msg,.road{display:none!important}
+    h1,.col h2,.say .nm{color:#000!important}
+    .say{background:#fff;border:1px dashed #999}
+    .egg{border:1px solid #999;color:#000!important;background:#fff!important}
+    .sub,.tally,.hint{color:#333}
+  }
+</style>
+</head>
+<body>
+<div id="msg" hidden role="alert"></div>
+<div class="wrap" id="app"><p class="sub">Opening the coop&hellip;</p></div>
+<script>
+(function(){
+'use strict';
+var API='/.netlify/functions/trip';
+var BIRDS=['🐔','🐓','🐤','🐥','🐣','🦃','🦆','🦉'];
+var app=document.getElementById('app'), msgEl=document.getElementById('msg');
+var S={code:'',key:'',me:'',trip:null,view:'board',ep:null,draft:null,busy:false,made:null};
+
+// ── small helpers ───────────────────────────────────────────
+function h(tag,attrs){
+  var el=document.createElement(tag),i,k;
+  if(attrs) for(k in attrs){ if(attrs[k]==null||attrs[k]===false) continue;
+    if(k==='class') el.className=attrs[k]; else if(k==='text') el.textContent=attrs[k];
+    else if(k.slice(0,2)==='on') el.addEventListener(k.slice(2),attrs[k]); else el.setAttribute(k,attrs[k]===true?'':attrs[k]); }
+  function put(x){ if(x==null||x===false) return; if(Array.isArray(x)){ x.forEach(put); return; } el.appendChild(typeof x==='string'?document.createTextNode(x):x); }
+  for(i=2;i<arguments.length;i++) put(arguments[i]);
+  return el;
+}
+function say(t){ msgEl.textContent=t||''; msgEl.hidden=!t; if(t) setTimeout(function(){ if(msgEl.textContent===t) say(''); },6000); }
+function ls(k,v){ try{ if(v===undefined) return localStorage.getItem(k); if(v===null) localStorage.removeItem(k); else localStorage.setItem(k,v); }catch(e){} return null; }
+function post(body){
+  return fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),cache:'no-store'})
+    .then(function(r){ return r.json().catch(function(){ return {error:'The coop did not answer properly.'}; }).then(function(j){ if(!r.ok||j.error){ var e=new Error(j.error||('Error '+r.status)); e.gone=!!j.gone; e.status=r.status; throw e; } return j; }); });
+}
+function plural(n,one,many){ return n+' '+(n===1?one:many); }
+function theCoop(n){ return 'the '+n+(/coop$/i.test(n)?'':' coop'); }
+function cap(x){ return x.charAt(0).toUpperCase()+x.slice(1); }
+function listAnd(a){ return a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a[a.length-1]; }
+
+// ── reading a trip ──────────────────────────────────────────
+function peopleOf(t){ var m={}; t.coops.forEach(function(c){ c.people.forEach(function(p){ m[p.id]={id:p.id,name:p.name,kid:p.kid,coop:c}; }); }); return m; }
+function taskState(t,task){
+  if(task.each){ var rec=(t.done[task.id]||{}).coops||{}, got=t.coops.filter(function(c){return rec[c.id];}).length;
+    return {units:t.coops.length,got:got,done:got===t.coops.length,rec:rec}; }
+  var d=!!(t.done[task.id]&&t.done[task.id].at); return {units:1,got:d?1:0,done:d,rec:{}};
+}
+function stats(t){
+  var units=0,got=0,open=[],done=[],soon=[];
+  t.tasks.forEach(function(task){ var s=taskState(t,task); units+=s.units; got+=s.got;
+    (s.done?done:(task.later?soon:open)).push({task:task,s:s}); });
+  var ppl=peopleOf(t), unvoted=[];
+  if(t.dates.length&&!t.picked) Object.keys(ppl).forEach(function(id){ var p=ppl[id]; if(p.kid) return;
+    var v=t.votes[id]||{}; if(t.dates.some(function(d){return !v[d.id];})) unvoted.push(p); });
+  return {units:units,got:got,pct:units?Math.round(got/units*100):0,open:open,done:done,soon:soon,unvoted:unvoted,ppl:ppl};
+}
+function tally(t,d){ var y=0,m=0,n=0; Object.keys(t.votes).forEach(function(p){ var v=t.votes[p][d.id]; if(v==='y')y++; else if(v==='m')m++; else if(v==='n')n++; }); return {y:y,m:m,n:n}; }
+function myThings(t,st){
+  var me=st.ppl[S.me], out=[]; if(!me) return out;
+  if(!me.kid&&t.dates.length&&!t.picked){ var v=t.votes[me.id]||{}; t.dates.forEach(function(d){ if(!v[d.id]) out.push({kind:'vote',date:d}); }); }
+  st.open.forEach(function(o){ if(o.task.each&&!o.s.rec[me.coop.id]) out.push({kind:'task',task:o.task}); });
+  return out;
+}
+
+// ── voices: same pitch, speed and accent pinning as the episodes ──
+var PROFILES={'SCRATCHY':{pitch:0.7,rate:0.95},'PEARL':{pitch:1.5,rate:1.15},'EL JAGUAR':{pitch:0.5,rate:0.85},'AUNT BARB':{pitch:1.2,rate:0.9},'NARRATOR':{pitch:1.0,rate:0.92},'KEVIN':{pitch:1.3,rate:1.0}};
+var CC_ACCENTS=['en-au','en-gb','en-in','en-ng','en-us'];
+var CC_FALLBACK={'en-au':['en-gb','en-us'],'en-gb':['en-au','en-us'],'en-in':['en-gb','en-us'],'en-ng':['en-gb','en-in','en-us'],'en-us':['en-gb','en-au']};
+function ccPickVoice(who,pool){
+  if(!pool||!pool.length) return null;
+  var hh=0,i,j; for(i=0;i<who.length;i++) hh+=who.charCodeAt(i);
+  var want=CC_ACCENTS[hh%CC_ACCENTS.length], tries=[want].concat(CC_FALLBACK[want]||[]);
+  for(i=0;i<tries.length;i++){ var m=[]; for(j=0;j<pool.length;j++){ if((pool[j].lang||'').replace('_','-').toLowerCase()===tries[i]) m.push(pool[j]); }
+    if(m.length){ for(j=0;j<m.length;j++){ if(/google/i.test(m[j].name)) return m[j]; } return m[0]; } }
+  return pool[hh%pool.length];
+}
+var synth=null; try{ synth=('speechSynthesis' in window&&'SpeechSynthesisUtterance' in window)?window.speechSynthesis:null; }catch(e){}
+function enVoices(){ var all=[],out=[],i; try{ all=synth.getVoices()||[]; }catch(e){} for(i=0;i<all.length;i++){ if(all[i].lang&&all[i].lang.toLowerCase().indexOf('en')===0) out.push(all[i]); } return out; }
+var token=0, P={lines:[],cur:0,on:false,els:[]};
+function hush(){ token++; try{ if(synth) synth.cancel(); }catch(e){} }
+function speak(who,text,next,my){
+  if(!synth){ setTimeout(next,Math.max(1400,text.length*55)); return; }
+  try{ var u=new SpeechSynthesisUtterance(text), p=PROFILES[who]||{pitch:1,rate:1}, v=ccPickVoice(who,enVoices());
+    if(v) u.voice=v; u.pitch=p.pitch; u.rate=p.rate; u.volume=0.95;
+    u.onend=next; u.onerror=function(ev){ if(ev&&(ev.error==='canceled'||ev.error==='interrupted')) return; next(); };
+    synth.speak(u); setTimeout(function(){ if(my===token) next(); },4000+text.length*130);
+  }catch(e){ setTimeout(next,1500); }
+}
+function sayLine(who,text){ P.on=false; hush(); paintPlayer(); var my=token; speak(who,text,function(){},my); }
+function paintPlayer(){
+  P.els.forEach(function(el,i){ el.classList.toggle('on',P.on&&i===P.cur); el.classList.toggle('past',i<P.cur); });
+  var b=document.getElementById('epplay'); if(b) b.textContent=P.on?'❚❚ Pause':(P.cur>=P.lines.length&&P.lines.length?'▶ Play again':'▶ Play');
+}
+function stepPlayer(){
+  if(!P.on) return; if(P.cur>=P.lines.length){ P.on=false; paintPlayer(); return; }
+  var my=++token, L=P.lines[P.cur], moved=false; paintPlayer();
+  try{ if(P.els[P.cur]) P.els[P.cur].scrollIntoView({block:'nearest',behavior:'smooth'}); }catch(e){}
+  speak(L.who,L.text,function(){ if(moved||my!==token||!P.on) return; moved=true; P.cur++; paintPlayer(); setTimeout(stepPlayer,220); },my);
+}
+function togglePlay(){ if(P.on){ P.on=false; hush(); paintPlayer(); return; } if(P.cur>=P.lines.length) P.cur=0; P.on=true; stepPlayer(); }
+window.addEventListener('pagehide',hush);
+document.addEventListener('visibilitychange',function(){ if(document.hidden&&P.on){ P.on=false; hush(); paintPlayer(); } });
+
+// ── the weekly episode, written from the change log ─────────
+function writeEpisode(t){
+  var st=stats(t), since=t.recapAt||0, num=(t.episodes.length?t.episodes[t.episodes.length-1].number:0)+1, L=[];
+  function add(who,text){ L.push({who:who,text:text}); }
+  var ev=t.log.filter(function(e){ return e.t>since; });
+  // Only count ticks that are still ticked, once each.
+  var seen={}, wins=[];
+  ev.forEach(function(e){ if(e.type!=='done') return; var task=t.tasks.filter(function(x){return x.id===e.task;})[0]; if(!task) return;
+    var s=taskState(t,task), k=e.task+'/'+(e.coop||''); if(seen[k]) return;
+    if(e.coop){ if(!s.rec[e.coop]) return; var c=t.coops.filter(function(x){return x.id===e.coop;})[0]; if(!c) return; seen[k]=1; wins.push({coop:c.name,title:task.title}); }
+    else { if(!s.done) return; seen[k]=1; wins.push({title:task.title}); } });
+  var voters={}; ev.forEach(function(e){ if(e.type==='vote') voters[e.who]=1; });
+  var nVoters=Object.keys(voters).length, picked=ev.some(function(e){return e.type==='picked';});
+  var quiet=!wins.length&&!nVoters&&!picked;
+  var where=t.where||'the beach';
+
+  add('NARRATOR','This is The Supa Recap, Trip Edition. Episode '+num+'. '+t.name+'. Scratchy has asked us to say he is here under protest.');
+  add('PEARL','HI! I\'m Pearl, your trip director! We are '+st.pct+' percent of the way to '+where+'!');
+  add('SCRATCHY','I am Scratchy. I do logistics. Nobody asked me if I wanted to.');
+  if(quiet){
+    add('PEARL','So! What changed this week, Scratchy?');
+    add('SCRATCHY','Nothing.');
+    add('PEARL','Nothing at ALL?');
+    add('SCRATCHY','I have a list. It is the same list as last week. I read it twice to be sure.');
+    add('PEARL','That\'s okay! Resting is part of travelling!');
+    add('SCRATCHY','It is not.');
+  } else {
+    if(picked&&t.picked){ var pd=t.dates.filter(function(d){return d.id===t.picked;})[0]; if(pd){ add('PEARL','BIG NEWS! The dates are LOCKED! We are going '+pd.label+'!'); add('SCRATCHY','Finally. Write it down. In pen.'); } }
+    var praise=['Good news! ','And ALSO! ','I love this one! ','Look at this! ','More good news! '];
+    wins.slice(0,5).forEach(function(w,i){ add('PEARL',praise[i%praise.length]+(w.coop?cap(theCoop(w.coop))+' finished: ':'This is DONE: ')+w.title+'!'); if(i===0) add('SCRATCHY','One thing. Out of many. But fine.'); });
+    if(wins.length>5) add('PEARL','And '+plural(wins.length-5,'more thing','more things')+' got done! I ran out of breath!');
+    if(nVoters&&!picked) add('PEARL',plural(nVoters,'person','people')+' voted on the dates this week! Democracy!');
+  }
+  if(t.dates.length&&!t.picked){
+    var best=null; t.dates.forEach(function(d){ var c=tally(t,d); if(c.y&&(!best||c.y>best.c.y)) best={d:d,c:c}; });
+    if(best) add('SCRATCHY','The date vote. In front right now: '+best.d.label+', with '+plural(best.c.y,'yes','yeses')+'. It is not over.');
+  }
+  // Grievances name coops, never people.
+  var gr=[], owing={};
+  st.unvoted.forEach(function(p){ owing[p.coop.name]=1; });
+  var ow=Object.keys(owing); if(ow.length) gr.push((ow.length===1?cap(theCoop(ow[0]))+' has':'These coops have')+' not finished voting on dates'+(ow.length===1?'.':': '+listAnd(ow)+'.'));
+  st.open.forEach(function(o){ if(o.task.each){ var miss=t.coops.filter(function(c){return !o.s.rec[c.id];}).map(function(c){return c.name;});
+      gr.push(o.task.title+'. Still waiting on '+(miss.length===t.coops.length?'every coop':listAnd(miss))+'.'); }
+    else gr.push(o.task.title+'. Nobody has done it.'); });
+  var words=['one','two','three','four'];
+  if(gr.length){ gr.slice(0,4).forEach(function(g,i){ add('SCRATCHY','Grievance number '+words[i]+'. '+g); });
+    if(gr.length>4) add('SCRATCHY','I have '+plural(gr.length-4,'more grievance','more grievances')+'. They are on the board. Go and look.'); }
+  else add('SCRATCHY','I have no grievances this week. I do not like it. It feels wrong.');
+  if(st.open.some(function(o){return /deposit|pay|cancel|refund|book/i.test(o.task.title);})){
+    add('EL JAGUAR','This is El Jaguar. I am calling in. I am the cancellation policy now. Tick tock, chickens.');
+    add('PEARL','Thank you for calling, El Jaguar! Please stop calling!');
+  }
+  var nextUp=st.open[0]||st.soon[0];
+  if(nextUp){ add('KEVIN','Bark.'); add('SCRATCHY','Kevin says the next thing is: '+nextUp.task.title+'. Kevin is correct.'); }
+  if(t.facts&&t.facts.length) add('PEARL','Fast fact! '+t.facts[(num-1)%t.facts.length]);
+  var openUnits=st.units-st.got-st.soon.reduce(function(a,o){return a+o.s.units-o.s.got;},0)+st.unvoted.length, score=Math.max(0,47-openUnits);
+  add('SCRATCHY','My score for the week. I started at 47 and took off one point for every thing still open. That is '+openUnits+'. So: '+score+' out of 47.'+(openUnits>47?' I ran out of points.':''));
+  add('PEARL','That is our show! Open your link and do your one thing!');
+  add('SCRATCHY','Do your one thing.');
+  add('NARRATOR','The Supa Recap, Trip Edition. Scratchy has been told there is another one next week. Goodbye.');
+  return {title:quiet?'Nothing Happened':(picked?'The Dates Are Locked':(wins.length?plural(wins.length,'Thing','Things')+' Got Done':'The Vote Is On')),
+          about:quiet?'A short one. Scratchy reads the same list twice.':'What changed on the trip board this week, and what the flock still owes.',lines:L};
+}
+function recapText(t){
+  var st=stats(t), since=t.recapAt||0, out=[];
+  var wins=t.log.filter(function(e){return e.t>since&&e.type==='done';}).map(function(e){return e.text;});
+  out.push('🐔 '+t.name+': '+st.pct+'% of the way there.');
+  out.push(wins.length?'Done this week: '+wins.slice(0,6).join('; ')+'.':'Nothing new got done this week. Scratchy noticed.');
+  var need=st.open.slice(0,4).map(function(o){return o.task.title;}); if(st.unvoted.length) need.unshift('date votes');
+  if(need.length) out.push('Still needed: '+need.join('; ')+'.');
+  out.push('Open your own link to see your things.');
+  return out.join('\n');
+}
+
+// ── the setup screen: plain text in, a clean plan out ───────
+var STARTER={name:'Family trip',where:'',when:'',
+  coops:'North Coop: Adult One, Adult Two\nSouth Coop: Adult Three, Adult Four, Kid One*',
+  dates:'',
+  tasks:'Lock the place to stay\nAgree what happens if someone drops out\neach: Say yes to the trip\neach: Pay your share of the deposit\nlater: each: Book flights\nlater: each: Sort out a car\nlater: Plan the first grocery run\nlater: each: Claim a dinner night',
+  facts:''};
+function toText(t){
+  return {name:t.name,where:t.where||'',when:t.when||'',
+    coops:t.coops.map(function(c){return c.name+': '+c.people.map(function(p){return p.name+(p.kid?'*':'');}).join(', ');}).join('\n'),
+    dates:t.dates.map(function(d){return d.label+(d.note?' | '+d.note:'');}).join('\n'),
+    tasks:t.tasks.map(function(x){return (x.later?'later: ':'')+(x.each?'each: ':'')+x.title;}).join('\n'),
+    facts:(t.facts||[]).join('\n'),picked:t.picked||''};
+}
+function linesOf(s){ return String(s||'').split('\n').map(function(x){return x.trim();}).filter(Boolean); }
+// Names keep their old ids so votes and ticks survive an edit. A renamed thing starts fresh.
+function fromText(f,old){
+  var oc={},op={},od={},ot={};
+  if(old){ old.coops.forEach(function(c){ oc[c.name.toLowerCase()]=c; c.people.forEach(function(p){ op[p.name.toLowerCase()]=p.id; }); });
+    old.dates.forEach(function(d){ od[d.label.toLowerCase()]=d.id; }); old.tasks.forEach(function(x){ ot[x.title.toLowerCase()]=x.id; }); }
+  var coops=linesOf(f.coops).map(function(line,i){ var k=line.indexOf(':'), name=(k<0?'Coop '+(i+1):line.slice(0,k)).trim(), rest=k<0?line:line.slice(k+1), prev=oc[name.toLowerCase()];
+    return {id:prev?prev.id:undefined,name:name,bird:prev?prev.bird:i%BIRDS.length,
+      people:rest.split(',').map(function(x){return x.trim();}).filter(Boolean).map(function(n){ var kid=/\*$/.test(n); n=n.replace(/\*+$/,'').trim(); return {id:op[n.toLowerCase()],name:n,kid:kid}; })}; });
+  var dates=linesOf(f.dates).map(function(line){ var a=line.split('|'); return {id:od[a[0].trim().toLowerCase()],label:a[0].trim(),note:(a[1]||'').trim()}; });
+  var tasks=linesOf(f.tasks).map(function(line){ var later=false,each=false,m; while((m=/^(later|each)\s*:\s*/i.exec(line))){ if(m[1].toLowerCase()==='later') later=true; else each=true; line=line.slice(m[0].length); }
+    return {id:ot[line.toLowerCase()],title:line,each:each,later:later}; });
+  return {name:f.name,where:f.where,when:f.when,picked:f.picked||'',facts:linesOf(f.facts),coops:coops,dates:dates,tasks:tasks};
+}
+function viewSetup(isNew){
+  var t=S.trip, f=isNew?(S.prefill||STARTER):toText(t), el={};
+  function field(k,label,hint,area){ el[k]=area?h('textarea',{id:'f_'+k,rows:area}):h('input',{type:'text',id:'f_'+k}); el[k].value=f[k]||'';
+    return [h('label',{for:'f_'+k,text:label}),el[k],hint?h('p',{class:'hint',text:hint}):null]; }
+  var pickSel=null;
+  if(!isNew&&t.dates.length){ pickSel=h('select',{id:'f_picked'},h('option',{value:'',text:'Not decided yet (keep the vote open)'}),t.dates.map(function(d){ return h('option',{value:d.id,text:d.label,selected:t.picked===d.id}); })); }
+  function save(){
+    if(S.busy) return; var vals={}; Object.keys(el).forEach(function(k){ vals[k]=el[k].value; }); vals.picked=pickSel?pickSel.value:'';
+    var setup=fromText(vals,isNew?null:t); S.busy=true;
+    post(isNew?{action:'create',setup:setup}:{action:'setup',code:S.code,key:S.key,setup:setup}).then(function(j){
+      S.busy=false; S.trip=j.trip;
+      if(isNew){ S.code=j.code; S.key=j.key; S.made=true; ls('trip_key_'+S.code,S.key); try{ history.replaceState(null,'','#'+S.code); }catch(e){ location.hash=S.code; } S.view='org'; }
+      else S.view='org';
+      render();
+    }).catch(function(e){ S.busy=false; say(e.message); });
+  }
+  return h('div',null,
+    h('h1',{text:isNew?'Start a trip board':'Edit the plan'}),
+    h('p',{class:'sub',text:isNew?'You become the organizer. Everyone else gets their own link.':'Renaming a coop, person, date or task resets its ticks and votes.'}),
+    h('div',{class:'card'},
+      field('name','Trip name'), field('where','Where to','Pearl says this out loud.'), field('when','When (rough is fine)'),
+      field('coops','Coops and their people','One coop per line.  Coop name: Person, Person.  Put * after a kid\'s name.',5),
+      field('dates','Date options to vote on','One per line.  Add a note after a | if you like.',4),
+      pickSel?[h('label',{for:'f_picked',text:'Lock the dates'}),pickSel]:null,
+      field('tasks','The list','One per line.  Start with "each:" if every coop has to do it.  Start with "later:" to park it under Coming up.',9),
+      field('facts','Pearl\'s fast facts','One per line. She reads one per episode.',4),
+      h('div',{class:'row'},h('button',{class:'go',onclick:save,text:isNew?'Open the trip board':'Save the plan'}),
+        !isNew?h('button',{class:'ghost',onclick:function(){S.view='org';render();},text:'Cancel'}):null)));
+}
+
+// ── the board ───────────────────────────────────────────────
+function act(body){
+  if(S.busy) return; S.busy=true; body.code=S.code; body.person=S.me;
+  post(body).then(function(j){ S.busy=false; S.trip=j.trip; cache(); render(); }).catch(function(e){ S.busy=false; say(e.message); });
+}
+function cache(){ try{ ls('trip_cache_'+S.code,JSON.stringify(S.trip)); }catch(e){} }
+function bubble(who,face,text){ return h('button',{class:'say','aria-label':who+' says: '+text+' Tap to hear it.',onclick:function(){ sayLine(who.toUpperCase(),text); }},
+  h('span',{class:'face',text:face,'aria-hidden':'true'}),h('span',{class:'txt'},h('span',{class:'nm',text:who.toUpperCase()}),text)); }
+function voteRow(t,d){
+  var mine=(t.votes[S.me]||{})[d.id], c=tally(t,d);
+  function b(v,label){ return h('button',{class:mine===v?'pick':'','aria-pressed':String(mine===v),onclick:function(){ act({action:'vote',date:d.id,v:v}); },text:label}); }
+  return h('li',null,h('h3',{text:d.label}),d.note?h('div',{class:'sub',text:d.note}):null,
+    S.me&&!meKid()?h('div',{class:'row'},b('y','👍 Yes'),b('m','🤔 Maybe'),b('n','👎 No')):null,
+    h('div',{class:'tally',text:c.y+' yes · '+c.m+' maybe · '+c.n+' no'}));
+}
+function meKid(){ var p=S.trip&&peopleOf(S.trip)[S.me]; return !!(p&&p.kid); }
+function taskItem(t,o,st){
+  var task=o.task, me=st.ppl[S.me], kids=[h('h3',{text:task.title})];
+  if(task.each){
+    kids.push(h('div',{class:'eggs'},t.coops.map(function(c){ var y=!!o.s.rec[c.id]; return h('span',{class:'egg'+(y?' y':''),text:(y?'🐣 ':'🥚 ')+c.name}); })));
+    if(me&&!task.later){ var mineDone=!!o.s.rec[me.coop.id];
+      kids.push(h('div',{class:'row'},h('button',{class:mineDone?'small ghost':'go',onclick:function(){ act({action:'task',task:task.id,coop:me.coop.id,done:!mineDone}); },
+        text:mineDone?'Undo for '+me.coop.name:me.coop.name+' did this'}))); }
+  } else if(me&&!task.later){
+    kids.push(h('div',{class:'row'},h('button',{class:o.s.done?'small ghost':'',onclick:function(){ act({action:'task',task:task.id,done:!o.s.done}); },text:o.s.done?'Not done after all':'Mark it done'})));
+  }
+  if(o.s.done&&!task.each){ var by=st.ppl[(t.done[task.id]||{}).by]; if(by) kids.push(h('div',{class:'tally',text:'Ticked by '+by.name})); }
+  return h('li',null,kids);
+}
+function viewBoard(){
+  var t=S.trip, st=stats(t), me=st.ppl[S.me], mine=myThings(t,st), out=[];
+  out.push(h('div',{class:'top'},h('div',null,h('h1',{text:t.name}),h('p',{class:'sub',text:[t.where,t.when].filter(Boolean).join(' · ')})),
+    h('button',{class:'small ghost noprint','aria-label':'Make the text bigger or smaller',onclick:function(){ var on=document.documentElement.classList.toggle('big'); ls('trip_big',on?'1':null); },text:'A↑'})));
+  out.push(h('div',{class:'road','aria-hidden':'true'},h('div',{class:'track'},h('i',{style:'width:'+st.pct+'%'})),h('span',{class:'bird',style:'left:'+Math.max(4,Math.min(92,st.pct))+'%',text:'🐔'}),h('span',{class:'isle',text:'🏝️'})));
+  out.push(h('p',{text:'The flock is '+st.pct+'% of the way to '+(t.where||'the beach')+'.'}));
+
+  if(!me){
+    out.push(h('div',{class:'card me who'},h('h2',{text:'Who are you?'}),h('p',{class:'sub',text:'Tap your name once. This device will remember.'}),
+      t.coops.map(function(c){ return h('div',null,h('h3',{text:BIRDS[c.bird]+' '+c.name}),c.people.map(function(p){ return h('button',{onclick:function(){ S.me=p.id; ls('trip_me_'+S.code,p.id); render(); },text:p.name}); })); })));
+  } else {
+    var card=h('div',{class:'card me'},h('h2',{text:'Hi '+me.name+'! Your things'}));
+    if(!mine.length) card.appendChild(bubble('Pearl','🐥','You are ALL caught up! I am so proud of '+theCoop(me.coop.name)+'!'));
+    else {
+      card.appendChild(bubble('Scratchy','🐔','You have '+plural(mine.length,'thing','things')+'. '+(mine.length===1?'It is one tap.':'Each one is one tap.')+' I will wait.'));
+      var votes=mine.filter(function(m){return m.kind==='vote';}), ul=h('ul',{class:'things'});
+      if(votes.length){ ul.appendChild(h('li',null,h('h3',{text:'Can you make these dates?'}),h('ul',{class:'things'},votes.map(function(m){ return voteRow(t,m.date); })))); }
+      mine.filter(function(m){return m.kind==='task';}).forEach(function(m){ ul.appendChild(taskItem(t,{task:m.task,s:taskState(t,m.task)},st)); });
+      card.appendChild(ul);
+    }
+    card.appendChild(h('p',{class:'sub noprint'},'Not '+me.name+'? ',h('a',{href:'#',onclick:function(e){ e.preventDefault(); S.me=''; ls('trip_me_'+S.code,null); render(); },text:'Pick a different name'})));
+    out.push(card);
+  }
+
+  if(t.dates.length){
+    var pd=t.picked&&t.dates.filter(function(d){return d.id===t.picked;})[0];
+    out.push(h('div',{class:'card'},h('h2',{text:pd?'The dates are locked':'The date vote'}),
+      pd?bubble('Pearl','🐥','We are going '+pd.label+'! It is REAL!')
+        :[h('p',{class:'sub',text:st.unvoted.length?'Still waiting on '+plural(st.unvoted.length,'grown-up','grown-ups')+'.':'Every grown-up has voted.'}),h('ul',{class:'things'},t.dates.map(function(d){ return voteRow(t,d); }))]));
+  }
+
+  function col(cls,title,who,face,line,items){ return h('div',{class:'card col '+cls},h('h2',null,title,h('small',{text:String(items.length)})),bubble(who,face,line),
+    items.length?h('ul',{class:'things'},items.map(function(o){ return taskItem(t,o,st); })):null); }
+  out.push(col('need','Still needed','Scratchy','🐔',st.open.length?'This is my list. It has '+plural(st.open.length,'thing','things')+' on it. I did not make the list long. You did.':'My list is empty. I do not trust it.',st.open));
+  out.push(col('done','Done','Pearl','🐥',st.done.length?plural(st.done.length,'thing is','things are')+' DONE! Look at them! Just look!':'Nothing is done yet, and that is okay! Everything starts somewhere!',st.done));
+  if(st.soon.length) out.push(col('soon','Coming up','Pearl','🐥','These are for LATER! Do not panic about these yet!',st.soon));
+
+  out.push(h('div',{class:'card'},h('h2',{text:'The coops'}),h('ul',{class:'things'},t.coops.map(function(c){
+    var eachTasks=t.tasks.filter(function(x){return x.each&&!x.later;}), got=eachTasks.filter(function(x){return ((t.done[x.id]||{}).coops||{})[c.id];}).length;
+    return h('li',null,h('h3',{text:BIRDS[c.bird]+' '+c.name}),h('div',{class:'sub',text:c.people.map(function(p){return p.name;}).join(', ')}),
+      eachTasks.length?h('div',{class:'tally',text:got+' of '+eachTasks.length+' coop jobs hatched '+'🐣'.repeat(got)+'🥚'.repeat(eachTasks.length-got)}):null); }))));
+
+  out.push(viewPodcast(t));
+  out.push(h('div',{class:'row noprint',style:'margin-top:18px'},h('button',{class:'ghost',onclick:function(){ window.print(); },text:'🖨 Print this page'}),
+    S.key?h('button',{class:'ghost',onclick:function(){ S.view='org'; render(); window.scrollTo(0,0); },text:'Organizer tools'}):null));
+  return h('div',null,out);
+}
+function viewPodcast(t){
+  var eps=t.episodes.slice().reverse(), ep=eps.filter(function(e){return e.id===S.ep;})[0]||eps[0];
+  var card=h('div',{class:'card',id:'podcast'},h('h2',{text:'The Supa Recap: Trip Edition'}));
+  if(!ep){ card.appendChild(bubble('Scratchy','🐔','There is no episode yet. I have been told there will be one every week. I was not consulted.')); P.lines=[]; P.els=[]; return card; }
+  if(P.id!==ep.id){ hush(); P={id:ep.id,lines:ep.lines,cur:0,on:false,els:[]}; }
+  card.appendChild(h('h3',{text:'Episode '+ep.number+': '+ep.title}));
+  if(ep.about) card.appendChild(h('p',{class:'sub',text:ep.about}));
+  card.appendChild(h('div',{class:'row noprint'},h('button',{class:'go',id:'epplay',onclick:togglePlay,text:'▶ Play'}),
+    eps.length>1?h('select',{'aria-label':'Pick an episode',onchange:function(e){ S.ep=e.target.value; render(); var p=document.getElementById('podcast'); if(p) p.scrollIntoView(); }},
+      eps.map(function(e){ return h('option',{value:e.id,selected:e.id===ep.id,text:'Episode '+e.number+': '+e.title}); })):null));
+  if(!synth) card.appendChild(h('p',{class:'sub',text:'This device has no speech voices, so it plays as a read-along.'}));
+  var ol=h('ol',{class:'lines'});
+  P.els=ep.lines.map(function(L,i){ var li=h('li',{tabindex:'0',role:'button',onclick:function(){ hush(); P.cur=i; P.on=true; stepPlayer(); },onkeydown:function(e){ if(e.key==='Enter') li.click(); }},h('span',{class:'w',text:L.who}),h('span',{class:'t',text:L.text})); ol.appendChild(li); return li; });
+  card.appendChild(ol); setTimeout(paintPlayer,0);
+  return card;
+}
+
+// ── organizer tools ─────────────────────────────────────────
+function share(text,btn){
+  function ok(){ var o=btn.textContent; btn.textContent='Copied!'; setTimeout(function(){ btn.textContent=o; },1500); }
+  if(navigator.share){ navigator.share({text:text}).catch(function(){}); return; }
+  if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(text).then(ok,function(){ window.prompt('Copy this:',text); }); return; }
+  window.prompt('Copy this:',text);
+}
+function viewOrg(){
+  var t=S.trip, base=location.origin+location.pathname+'#'+S.code, out=[];
+  out.push(h('h1',{text:'Organizer tools'}));
+  out.push(h('p',{class:'sub',text:t.name}));
+  if(S.made) out.push(h('div',{class:'card me'},h('h2',{text:'The board is open'}),h('p',{text:'Save your organizer link somewhere safe. It is the only way back in to these tools from another device.'}),
+    h('button',{class:'go',onclick:function(e){ share(base+'!'+S.key,e.currentTarget); },text:'Copy my organizer link'})));
+  out.push(h('div',{class:'card'},h('h2',{text:'Everyone\'s own link'}),h('p',{class:'sub',text:'Text each person theirs. It opens straight to their things. Anyone with a link can see the whole board.'}),
+    h('ul',{class:'links'},t.coops.map(function(c){ return c.people.map(function(p){ return h('li',null,h('span',{text:p.name+' ('+c.name+')'}),
+      h('button',{class:'small',onclick:function(e){ share(t.name+': your link, '+p.name+'. '+base+'.'+p.id,e.currentTarget); },text:'Share'})); }); })),
+    h('div',{class:'row'},h('button',{class:'small ghost',onclick:function(e){ share(base,e.currentTarget); },text:'Share the pick-your-name link'}))));
+
+  var draft=S.draft, pc=h('div',{class:'card'},h('h2',{text:'This week\'s episode'}));
+  if(!draft){
+    var n=t.log.filter(function(e){return e.t>(t.recapAt||0)&&(e.type==='done'||e.type==='vote'||e.type==='picked');}).length;
+    pc.appendChild(h('p',{class:'sub',text:n?plural(n,'change','changes')+' on the board since the last episode.':'Nothing has changed since the last episode. Scratchy will say so.'}));
+    pc.appendChild(h('div',{class:'row'},h('button',{class:'go',onclick:function(){ S.draft=writeEpisode(t); render(); },text:'Write the episode'}),
+      h('button',{onclick:function(e){ share(recapText(t),e.currentTarget); },text:'Share the text version'})));
+  } else {
+    var ta=h('textarea',{rows:'14','aria-label':'Episode script'}), ti=h('input',{type:'text','aria-label':'Episode title'});
+    ti.value=draft.title; ta.value=draft.lines.map(function(L){return L.who+': '+L.text;}).join('\n');
+    function read(){ return {title:ti.value,about:draft.about,lines:linesOf(ta.value).map(function(line){ var k=line.indexOf(':'), who=k>0?line.slice(0,k).trim().toUpperCase():'NARRATOR';
+      return PROFILES[who]?{who:who,text:line.slice(k+1).trim()}:{who:'NARRATOR',text:line}; })}; }
+    pc.appendChild(h('p',{class:'sub',text:'Read it before it goes out. One line each, starting with who says it. It names coops, not people.'}));
+    pc.appendChild(ti); pc.appendChild(ta);
+    pc.appendChild(h('div',{class:'row'},
+      h('button',{onclick:function(){ var d=read(); hush(); P={id:'draft',lines:d.lines,cur:0,on:true,els:[]}; stepPlayer(); },text:'▶ Hear it'}),
+      h('button',{class:'go',onclick:function(){ if(S.busy) return; S.busy=true; hush(); post({action:'publish',code:S.code,key:S.key,episode:read()}).then(function(j){ S.busy=false; S.trip=j.trip; S.draft=null; S.ep=null; S.view='board'; cache(); render(); var p=document.getElementById('podcast'); if(p) p.scrollIntoView(); }).catch(function(e){ S.busy=false; say(e.message); }); },text:'Publish to the family'}),
+      h('button',{class:'ghost',onclick:function(){ hush(); S.draft=null; render(); },text:'Throw it away'})));
+  }
+  out.push(pc);
+  if(t.episodes.length) out.push(h('div',{class:'card'},h('h2',{text:'Published episodes'}),h('ul',{class:'links'},t.episodes.slice().reverse().map(function(e){ return h('li',null,h('span',{text:'Episode '+e.number+': '+e.title}),
+    h('button',{class:'small ghost',onclick:function(){ if(S.busy||!window.confirm('Take episode '+e.number+' down?')) return; S.busy=true; post({action:'unpublish',code:S.code,key:S.key,episode:e.id}).then(function(j){ S.busy=false; S.trip=j.trip; cache(); render(); }).catch(function(x){ S.busy=false; say(x.message); }); },text:'Take down'})); }))));
+  out.push(h('div',{class:'row',style:'margin-top:18px'},h('button',{onclick:function(){ S.view='setup'; render(); window.scrollTo(0,0); },text:'Edit the plan'}),
+    h('button',{class:'go',onclick:function(){ S.made=null; S.view='board'; render(); window.scrollTo(0,0); },text:'Go to the board'})));
+  return h('div',null,out);
+}
+
+// ── start-up ────────────────────────────────────────────────
+function render(){
+  var v;
+  if(S.view==='new') v=viewSetup(true);
+  else if(!S.trip) v=h('p',{class:'sub',text:'Opening the coop…'});
+  else if(S.view==='setup'&&S.key) v=viewSetup(false);
+  else if(S.view==='org'&&S.key) v=viewOrg();
+  else v=viewBoard();
+  app.textContent=''; app.appendChild(v);
+  document.title=S.trip?S.trip.name+': trip board':'The Flock Trip Board';
+}
+function refresh(quiet){
+  if(!S.code||S.busy) return;
+  post({action:'get',code:S.code}).then(function(j){
+    var typing=document.activeElement&&/^(TEXTAREA|INPUT|SELECT)$/.test(document.activeElement.tagName);
+    var changed=JSON.stringify(j.trip)!==JSON.stringify(S.trip); S.trip=j.trip; cache();
+    if(changed&&!typing&&!P.on&&S.view==='board') render(); else if(!quiet&&!typing) render();
+  }).catch(function(e){ if(!quiet||e.gone){ say(e.message); if(e.gone&&!S.trip){ app.textContent=''; app.appendChild(h('div',{class:'card'},h('h2',{text:'This link did not open a trip'}),h('p',{text:'Ask the organizer to send your link again.'}))); } } });
+}
+function boot(){
+  if(ls('trip_big')) document.documentElement.classList.add('big');
+  var raw=(location.hash||'').replace(/^#/,'');
+  if(!raw||raw.slice(0,3)==='new'){
+    if(raw.slice(0,4)==='new='){ try{ var b=raw.slice(4).replace(/-/g,'+').replace(/_/g,'/'); S.prefill=JSON.parse(decodeURIComponent(escape(atob(b)))); }catch(e){ S.prefill=null; } }
+    S.view='new'; render(); return;
+  }
+  var m=/^([A-Za-z0-9]{10})(?:\.([a-z][a-z0-9]{0,11}))?(?:!([A-Za-z0-9]{14}))?$/.exec(raw);
+  if(!m){ app.textContent=''; app.appendChild(h('div',{class:'card'},h('h2',{text:'That link is not quite right'}),h('p',{text:'Ask the organizer to send your link again.'}))); return; }
+  S.code=m[1].toUpperCase();
+  if(m[3]){ S.key=m[3].toUpperCase(); ls('trip_key_'+S.code,S.key); try{ history.replaceState(null,'','#'+S.code+(m[2]?'.'+m[2]:'')); }catch(e){} }
+  else S.key=ls('trip_key_'+S.code)||'';
+  if(m[2]){ S.me=m[2]; ls('trip_me_'+S.code,m[2]); } else S.me=ls('trip_me_'+S.code)||'';
+  try{ var c=ls('trip_cache_'+S.code); if(c) S.trip=JSON.parse(c); }catch(e){}
+  render(); refresh(false);
+  if(S.key) post({action:'check',code:S.code,key:S.key}).catch(function(e){ if(e.status!==403) return; S.key=''; ls('trip_key_'+S.code,null); render(); });
+  setInterval(function(){ if(!document.hidden) refresh(true); },60000);
+  document.addEventListener('visibilitychange',function(){ if(!document.hidden) refresh(true); });
+}
+window.addEventListener('hashchange',function(){ location.reload(); });
+boot();
+})();
+</script>
+</body>
+</html>
