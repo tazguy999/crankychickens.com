@@ -370,6 +370,60 @@ function dKevin(x,y,fr,fc=1,excited=false){
   var VW = 640, VH = 360, FONTV = "'Fredoka One', 'Trebuchet MS', sans-serif";
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var vids = [], canSpeak = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
+  // Sound: a jingle made in the browser (always works), plus the browser's own voice when it has one.
+  var AC = window.AudioContext || window.webkitAudioContext, actx = null, talking = null, sayId = 0, held = [], voices = [];
+  function loadVoices() { try { voices = (speechSynthesis.getVoices() || []).filter(function (x) { return x.lang && x.lang.toLowerCase().indexOf('en') === 0; }); } catch (e) { voices = []; } }
+  if (canSpeak) { loadVoices(); try { speechSynthesis.addEventListener('voiceschanged', loadVoices); } catch (e) { speechSynthesis.onvoiceschanged = loadVoices; } }
+  function tone(freq, at, len, type, vol, slide) {
+    if (!actx) return;
+    var o = actx.createOscillator(), g = actx.createGain(), t0 = actx.currentTime + at;
+    o.type = type || 'square'; o.frequency.setValueAtTime(freq, t0); if (slide) o.frequency.exponentialRampToValueAtTime(slide, t0 + len);
+    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol || 0.08, t0 + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t0 + len);
+    o.connect(g); g.connect(actx.destination); o.start(t0); o.stop(t0 + len + 0.03);
+  }
+  function jingle(kind) {
+    if (!AC) return 0;
+    try { if (!actx) actx = new AC(); if (actx.state === 'suspended') actx.resume(); } catch (e) { return 0; }
+    if (kind === 'ad') { [523, 659, 784, 1047, 784, 1047].forEach(function (f, i) { tone(f, i * 0.09, 0.12, 'square', 0.06); }); return 650; }
+    if (kind === 'weather') { tone(220, 0, 0.5, 'sawtooth', 0.06, 110); tone(330, 0.12, 0.45, 'triangle', 0.07, 165); return 650; }
+    if (kind === 'field') { tone(880, 0, 0.08, 'square', 0.05); tone(880, 0.14, 0.08, 'square', 0.05); tone(1320, 0.28, 0.2, 'square', 0.05); return 600; }
+    [392, 392, 523, 659].forEach(function (f, i) { tone(f, i * 0.12, 0.16, 'square', 0.06); }); tone(784, 0.48, 0.4, 'triangle', 0.09); return 950;
+  }
+  function bark() { tone(420, 0, 0.16, 'sawtooth', 0.12, 150); tone(210, 0.01, 0.16, 'square', 0.06, 90); }
+  function hush() {
+    sayId++; held = [];
+    var busy = false;
+    if (canSpeak) try { busy = speechSynthesis.speaking || speechSynthesis.pending; if (busy) speechSynthesis.cancel(); } catch (e) {}
+    if (talking) { talking.speaking = false; talking.sound.textContent = 'Sound on'; talking = null; }
+    return busy;
+  }
+  function sayAll(v) {
+    var busy = hush();
+    var id = ++sayId, i = 0, heard = false, noVoice = !canSpeak;
+    talking = v; v.speaking = true; v.sound.textContent = 'Sound off';
+    jingle(v.kind);
+    function done() { if (id !== sayId) return; held = []; v.speaking = false; v.sound.textContent = 'Sound on'; talking = null; }
+    function next() {
+      if (id !== sayId) return;
+      if (i >= v.lines.length) return done();
+      var line = v.lines[i], isBark = v.kind === 'field' && i === 1; i++;
+      if (isBark) bark();
+      if (noVoice) { setTimeout(next, isBark ? 500 : 900); return; }
+      var u = new SpeechSynthesisUtterance(line), moved = false;
+      function on() { if (moved) return; moved = true; next(); }
+      if (voices.length) { u.voice = voices[0]; u.lang = voices[0].lang; } else u.lang = 'en-US';
+      u.rate = 1.05; u.pitch = isBark ? 0.6 : 1; u.volume = 1;
+      u.onstart = function () { heard = true; };
+      u.onend = on; u.onerror = on;
+      held.push(u);                       // keep it alive: some browsers drop a voice line that nothing holds on to
+      try { speechSynthesis.resume(); speechSynthesis.speak(u); } catch (e) { on(); }
+      setTimeout(function () { if (id === sayId && !moved && !heard) { noVoice = true; v.sound.textContent = 'Sound off (no voice on this device)'; on(); } }, 4000);
+      setTimeout(on, 15000);
+    }
+    // Speak inside the tap itself (phones insist on that). Only pause if another voice had to be stopped first,
+    // because speaking straight after a stop is silently dropped by some browsers.
+    if (busy) setTimeout(next, 200); else next();
+  }
   function vtext(t, x, y, size, color, align) { ctx.font = size + 'px ' + FONTV; ctx.textAlign = align || 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = color; ctx.fillText(t, x, y); }
   function vwrap(t, size, maxW) { ctx.font = size + 'px ' + FONTV; var out = [], line = ''; t.split(' ').forEach(function (w) { var tryL = line ? line + ' ' + w : w; if (ctx.measureText(tryL).width > maxW && line) { out.push(line); line = w; } else line = tryL; }); out.push(line); return out; }
   function vbox(x, y, w, h, r, fill) { ctx.fillStyle = fill; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, w, h, r); else ctx.rect(x, y, w, h); ctx.fill(); }
@@ -447,7 +501,7 @@ function dKevin(x,y,fr,fc=1,excited=false){
     if (any) requestAnimationFrame(loop); else looping = false;
   }
   function kick() { if (!looping) { looping = true; requestAnimationFrame(loop); } }
-  var seen = 'IntersectionObserver' in window ? new IntersectionObserver(function (es) { es.forEach(function (e) { var v = e.target.__v; if (!v) return; v.visible = e.isIntersecting; if (!v.visible && v.speaking) { speechSynthesis.cancel(); v.speaking = false; v.sound.textContent = 'Sound on'; } if (v.visible) kick(); }); }, { threshold: 0.35 }) : null;
+  var seen = 'IntersectionObserver' in window ? new IntersectionObserver(function (es) { es.forEach(function (e) { var v = e.target.__v; if (!v) return; v.visible = e.isIntersecting; if (!v.visible && v.speaking) hush(); if (v.visible) kick(); }); }, { threshold: 0.35 }) : null;
   function video(s) {
     var flavor = s.flavor === 'mix' ? pick(['polite', 'meetings', 'clips', 'sheets', 'chickens']) : s.flavor;
     var kind = pick(['desk', 'desk', 'field', 'weather', 'ad', 'ad']);
@@ -465,16 +519,9 @@ function dKevin(x,y,fr,fc=1,excited=false){
     function toggle() { v.playing = !v.playing; play.textContent = v.playing ? 'Pause' : 'Play'; paint(v, v.t); if (v.playing) kick(); }
     play.addEventListener('click', toggle); c.addEventListener('click', toggle);
     row.appendChild(play);
-    if (canSpeak) {
-      v.sound = el('button', 'ghost', 'Sound on'); v.sound.type = 'button';
-      v.sound.addEventListener('click', function () {
-        speechSynthesis.cancel();
-        if (v.speaking) { v.speaking = false; v.sound.textContent = 'Sound on'; return; }
-        v.speaking = true; v.sound.textContent = 'Sound off';
-        v.lines.forEach(function (line, i) { var u = new SpeechSynthesisUtterance(line); u.rate = 1.05; u.pitch = kind === 'field' && i === 1 ? 0.6 : 1; if (i === v.lines.length - 1) u.onend = function () { v.speaking = false; v.sound.textContent = 'Sound on'; }; speechSynthesis.speak(u); });
-      });
-      row.appendChild(v.sound);
-    }
+    v.sound = el('button', 'ghost', 'Sound on'); v.sound.type = 'button';
+    v.sound.addEventListener('click', function () { if (v.speaking) hush(); else sayAll(v); });
+    row.appendChild(v.sound);
     add(p, meta, c, row);
     vids.push(v); if (seen) seen.observe(c);
     setTimeout(function () { paint(v, reduce ? 3 : 0); kick(); }, 0);
