@@ -233,6 +233,44 @@
     return add(bar, btn, note);
   }
 
+  // The fictional twin: a made-up venue site with the same defects and none of the same names or numbers.
+  function twinBlock(r) {
+    var b = block('For builders: a fictional twin', 'Builds a made-up venue website that fails the same checks as this one, for the same reasons, while sharing no name, number or sentence with it. Use it to test and demo without pointing at a real venue.');
+    var btn = el('button', '', 'Build the twin'), box = el('div');
+    btn.type = 'button';
+    btn.addEventListener('click', function () {
+      btn.disabled = true; btn.textContent = 'Hatching\u2026'; box.textContent = '';
+      fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'twin', seal: r.seal, report: JSON.stringify(r, function (k, v) { return k === 'seal' ? undefined : v; }) }) })
+        .then(function (res) { return res.json(); })
+        .then(function (a) {
+          btn.disabled = false; btn.textContent = 'Build another twin';
+          if (!a.ok) { box.appendChild(el('p', 'err', a.error || 'The twin could not be built.')); return; }
+          var head = el('div', 'card'), h = el('h3', '', a.twin.name);
+          h.appendChild(el('span', 'tag dim', 'fictional'));
+          head.appendChild(h);
+          [['Fidelity', a.fidelity.ok, 'Candled like any site, the twin fails the same checks as the original.', a.fidelity.diffs.join(' ')],
+           ['Privacy', a.privacy.ok, 'The twin shares no numbers of three digits or more and no names with the original.', 'Shared: ' + a.privacy.sharedNumbers.concat(a.privacy.sharedNames).join(', ')]].forEach(function (tst) {
+            var row = el('div', 'pq'), t = el('b', '', tst[0] + ' test');
+            t.appendChild(el('span', 'tag ' + (tst[1] ? 'good' : 'bad'), tst[1] ? 'passed' : 'failed'));
+            add(row, t, el('div', 'a', tst[1] ? tst[2] : tst[3]));
+            head.appendChild(row);
+          });
+          head.appendChild(el('div', 'src', 'The twin scores ' + a.twinSummary.planner + ' planner answers with ' + a.twinSummary.flags + ' numbers to check. We cannot search the web for the twin\u2019s wording from here, so do that once before publishing one.'));
+          box.appendChild(head);
+          var prof = el('div', 'card'); prof.appendChild(el('h3', '', 'What crossed over: the pattern only'));
+          a.profile.forEach(function (line) { prof.appendChild(el('div', 'src', line)); });
+          box.appendChild(prof);
+          Object.keys(a.twin.files).forEach(function (path) {
+            var d = el('details'), sum = el('summary', '', 'Twin file: ' + path), pre = el('pre', '', a.twin.files[path]), cp = el('button', '', 'Copy'); cp.type = 'button';
+            cp.addEventListener('click', function () { var done = function () { cp.textContent = 'Copied'; }; if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(a.twin.files[path]).then(done, function () { cp.textContent = 'Select the text to copy'; }); else cp.textContent = 'Select the text to copy'; });
+            box.appendChild(add(d, sum, pre, cp));
+          });
+        })
+        .catch(function () { btn.disabled = false; btn.textContent = 'Build the twin'; box.appendChild(el('p', 'err', 'The twin could not be built. Try again in a moment.')); });
+    });
+    return add(b, btn, box);
+  }
+
   function render(r, shared) {
     out.textContent = '';
     if (shared) {
@@ -356,6 +394,8 @@
         : (r.email.readable ? 'Yes. We read ' + r.email.readable + ' in plain text.' : 'We found no email address in the text of these pages.')));
       out.appendChild(eb);
     }
+
+    if (r.seal && !shared && !turnedAway) out.appendChild(twinBlock(r));
 
     var cb = block('Check our work', 'Run this yourself and search the output for any number above. If it is not in there, a bot without a browser did not get it either.');
     cb.appendChild(el('pre', '', r.reproduce));

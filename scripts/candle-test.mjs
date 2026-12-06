@@ -1,7 +1,7 @@
 // Checks for netlify/functions/candle.mjs. No network: the fetch and the DNS lookup are stand-ins.
 // Run: node scripts/candle-test.mjs
 import assert from 'node:assert/strict';
-import { plannerQuestions, sealReport, openSealed, shareReport, loadShare, checkedReview, jaguarRequest, readReview, candle, parseRobots, robotsVerdict, isPrivateAddress, findFacts, groupFacts, htmlToText, readPage } from '../netlify/functions/candle.mjs';
+import { defectProfile, profileDiff, buildTwin, privacyCheck, makeTwin, plannerQuestions, sealReport, openSealed, shareReport, loadShare, checkedReview, jaguarRequest, readReview, candle, parseRobots, robotsVerdict, isPrivateAddress, findFacts, groupFacts, htmlToText, readPage } from '../netlify/functions/candle.mjs';
 
 let passed = 0;
 const t = async (name, fn) => { await fn(); passed++; console.log('  ok  ' + name); };
@@ -320,6 +320,74 @@ await t('a clean venue page answers all six; a page about something else answers
   assert.deepEqual(plannerQuestions([other], groupFacts(findFacts(other.text, other.url, 'page text')), []).map(x => x.status), ['no', 'no', 'no', 'no', 'no', 'no']);
   const linkOnly = readPage('<html><body><a href="/gather/rfp/">Submit RFP</a></body></html>', 'https://v.example/');
   assert.equal(plannerQuestions([linkOnly], [], [])[5].status, 'yes');
+});
+
+// The fictional twin
+const siteReport = (host, pagesByPath, robots) => candle('https://' + host + '/', {
+  lookup: deps.lookup,
+  fetch: async (u) => {
+    const path = new URL(u).pathname;
+    if (path === '/robots.txt') return robots ? new Response(robots, { headers: { 'content-type': 'text/plain' } }) : new Response('', { status: 404 });
+    return pagesByPath[path] == null ? new Response('', { status: 404 }) : new Response(pagesByPath[path], { headers: { 'content-type': 'text/html' } });
+  },
+});
+const WINE = {
+  '/': '<html><head><title>Vineyard Crest Resort: Sonoma Valley</title></head><body><a href="/meetings/">Meetings</a> <a href="https://vineyard-uat.agency.example/gather.html">here.</a>' +
+    '<p>Vineyard Crest offers 108 guest rooms (99 guest rooms and 9 suites) across 12 buildings. ' + 'Lovely words about wine and hills. '.repeat(30) + '</p></body></html>',
+  '/meetings/': '<html><head><title>Meetings | Vineyard Crest</title><meta name="description" content="Retreats with 15,000+ sq ft of event space in Sonoma County."></head><body>' +
+    "<p>Each venue is designed to inspire. 11 Venues 108 Rooms 500 Guests 10,830 square feet The Grange Up to 268 guests find out more The Grange The Lawn Up to 325 guests find out more The Lawn Joan's Table Up to 22 guests find out more Joan's Table Maker Spaces Up to 16 guests find out more</p></body></html>",
+};
+const reports = {
+  henhouse: full,
+  wine: await siteReport('vineyardcrest.example', WINE),
+  clean: await siteReport('goodvenue.example', { '/': '<html><head><title>Good Venue</title></head><body><p>Our 120 guest rooms sit beside 8 meeting rooms and 12,000 sq ft of event space.</p><p>The Grand Hall holds 400 guests. The Garden Room holds 80 guests. The Loft holds 40 guests.</p><p>Write to sales@goodvenue.example</p>' + '<p>Plenty of pleasant words here. </p>'.repeat(40) + '</body></html>' }),
+  sweaters: await siteReport('sweaters.example', { '/': '<html><body><p>We sell handmade chicken sweaters. ' + 'Warm and woolly. '.repeat(60) + '</p><a href="/cart">Cart</a></body></html>' }, 'User-agent: GPTBot\nDisallow: /\n\nUser-agent: CCBot\nDisallow: /\n'),
+};
+
+await t('a profile holds the pattern and nothing that identifies the site', () => {
+  const p = defectProfile(reports.wine);
+  const text = JSON.stringify(p);
+  for (const leak of ['Vineyard', 'Crest', 'Sonoma', 'Grange', 'Lawn', 'Joan', '108', '10,830', '10830', '15,000', '15000', '268', '325', 'vineyardcrest']) assert.ok(!text.includes(leak), 'the profile leaks ' + leak);
+  assert.deepEqual(p.conflicts, [{ kind: 'total-space', ratios: [1, 0.72], where: ['meta description', 'page text'] }]);
+  assert.deepEqual(p.oddLinks, ['points at a test site']);
+});
+
+for (const [name, report] of Object.entries(reports)) {
+  await t('twin of "' + name + '": fails the same checks, shares no numbers or names', async () => {
+    for (const seed of [1, 2026, 987654321]) {
+      const made = await makeTwin(report, seed);
+      assert.equal(made.ok, true);
+      assert.deepEqual(made.fidelity.diffs, [], 'seed ' + seed);
+      assert.equal(made.privacy.ok, true, 'seed ' + seed + ' ' + JSON.stringify(made.privacy));
+      assert.match(made.twin.files['/meetings/'], /This venue is fictional/);
+      assert.match(made.twin.url, /\.example\/$/);
+    }
+  });
+}
+
+await t('the privacy test catches a shared number or a shared name', async () => {
+  const made = await makeTwin(reports.wine, 5);
+  const leaky = { ...made.twin, files: { ...made.twin.files, '/': made.twin.files['/'].replace('</body>', '<p>We have 10,830 square feet. Visit The Grange at Vineyard Crest.</p></body>') } };
+  const check = privacyCheck(reports.wine, leaky);
+  assert.equal(check.ok, false);
+  assert.ok(check.sharedNumbers.includes('10830'));
+  assert.ok(check.sharedNames.includes('Vineyard') && check.sharedNames.includes('Grange'));
+});
+
+await t('the fidelity test catches a twin that fails differently', () => {
+  const a = defectProfile(reports.wine), b = defectProfile(reports.clean);
+  assert.ok(profileDiff(a, b).length > 0);
+  assert.deepEqual(profileDiff(a, JSON.parse(JSON.stringify(a))), []);
+  const nudged = JSON.parse(JSON.stringify(a)); nudged.conflicts[0].ratios[1] = 0.9;
+  assert.match(profileDiff(a, nudged).join(' '), /gap differs/);
+});
+
+await t('the same seed builds the same twin; nothing can be twinned from a page that was not read', async () => {
+  const p = defectProfile(reports.wine);
+  assert.deepEqual(buildTwin(p, 42), buildTwin(p, 42));
+  assert.notDeepEqual(buildTwin(p, 42).files, buildTwin(p, 43).files);
+  assert.equal((await makeTwin(await candle('https://wall.example/', deps), 1)).ok, false);
+  assert.equal((await makeTwin(await candle('https://closed.example/', deps), 1)).ok, false);
 });
 
 // Sharing

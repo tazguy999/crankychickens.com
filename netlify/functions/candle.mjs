@@ -25,7 +25,13 @@
 //  POST /.netlify/functions/candle   {url}                          → report (see candle()), with a seal
 //  POST /.netlify/functions/candle   {action:'share', report, seal} → {ok, id}
 //  GET  /.netlify/functions/candle?share=ID                         → {ok, report, sharedAt, expiresAt}
+//  POST /.netlify/functions/candle   {action:'twin', report, seal}  → {ok, profile, twin, fidelity, privacy}
 //  GET  /.netlify/functions/candle                                  → {ok:true}
+//
+//  The twin: a made-up venue website that fails the same checks as a real one, for the same reasons, while
+//  sharing no name, number or sentence with it. Only the pattern of defects (the profile) crosses over. The
+//  twin is written from the profile alone, with invented names and freshly drawn numbers. It is then checked
+//  twice: candled like any site, its profile must match the original's; and it must share no numbers or names.
 //
 //  Safety: http/https on the default ports only; every hop of every redirect is resolved and refused
 //  if it points at a private or local address; replies are capped in size and time; the bot names
@@ -707,6 +713,201 @@ export async function loadShare(id, deps) {
   return { ok: true, status: 200, report: saved.report, sharedAt: saved.sharedAt, expiresAt };
 }
 
+// ── The fictional twin ───────────────────────────────────────
+const CONFLICT_KINDS = [['area:total', 'total-space'], ['count:meeting', 'room-count'], ['count:venues', 'venue-count'], ['count:guestrooms', 'guest-rooms'], ['count:ballrooms', 'ballroom-count'], ['count:breakout', 'breakout-count'], ['people:', 'room-capacity']];
+const CHART_DOC = /capacit|floor\s*plan|fact\s*sheet|spec/i;
+
+// The pattern of a site's defects, with nothing that identifies the site: no names, no numbers, no words from it.
+export function defectProfile(report) {
+  const facts = report.facts || [], docs = report.documents || [];
+  const kindOf = key => (CONFLICT_KINDS.find(([prefix]) => key.startsWith(prefix)) || [0, 'other'])[1];
+  const conflicts = facts.filter(g => g.check).map(g => {
+    const vals = g.values.slice(0, 3), max = vals[0].value;
+    return { kind: kindOf(g.key), ratios: vals.map(v => Math.round(v.value / max * 100) / 100), where: vals.map(v => v.sources[0].where) };
+  }).filter(c => c.kind !== 'other').sort((a, b) => a.kind.localeCompare(b.kind) || b.ratios.length - a.ratios.length || a.ratios.join().localeCompare(b.ratios.join()));
+  const total = facts.find(g => g.key.startsWith('area:total'));
+  const sqft = total ? total.values[0].value * (total.key.endsWith('m2') ? 10.76 : 1) : 0;
+  const contact = ((report.planner || [])[5] || {}).answer || '';
+  return {
+    planner: (report.planner || []).map(q => q.status),
+    conflicts,
+    namedRooms: Math.min(8, facts.filter(g => g.key.startsWith('people:') && g.key.length > 7).length),
+    unnamedCapacity: facts.some(g => g.key === 'people:'),
+    files: { chart: docs.some(d => CHART_DOC.test(d.text + ' ' + d.href)), otherFacts: docs.some(d => d.factual && !CHART_DOC.test(d.text + ' ' + d.href)) },
+    oddLinks: [...new Set((report.oddLinks || []).map(l => l.why))].sort(),
+    contact: /^Sales email/.test(contact) ? 'email' : /^Inquiry link/.test(contact) ? 'link' : 'none',
+    emailHidden: !!(report.email && report.email.hidden),
+    botsBlocked: ((report.robots || {}).bots || []).filter(b => !b.allowed).map(b => b.token).sort(),
+    thin: !!(report.pages && report.pages[0] && report.pages[0].thin),
+    scale: sqft >= 40000 ? 'large' : sqft >= 7000 || !sqft ? 'mid' : 'small',
+  };
+}
+
+// Where two profiles differ, in plain words. An empty list means the twin fails the same way the original does.
+export function profileDiff(a, b) {
+  const out = [], same = (x, y) => JSON.stringify(x) === JSON.stringify(y);
+  const Q = ['largest capacity', 'total space', 'room count', 'guest rooms', 'capacity chart', 'group contact'];
+  a.planner.forEach((st, i) => { if (st !== b.planner[i]) out.push('Planner question "' + Q[i] + '": original ' + st + ', twin ' + b.planner[i]); });
+  if (a.conflicts.length !== b.conflicts.length) out.push('Numbers that disagree: original ' + a.conflicts.length + ', twin ' + b.conflicts.length);
+  else a.conflicts.forEach((c, i) => {
+    const d = b.conflicts[i];
+    if (c.kind !== d.kind || c.ratios.length !== d.ratios.length) out.push('Conflict ' + (i + 1) + ': original ' + c.kind + ', twin ' + d.kind);
+    else if (c.ratios.some((q, k) => Math.abs(q - d.ratios[k]) > 0.05)) out.push('Conflict "' + c.kind + '": the gap differs (' + c.ratios.join(' : ') + ' against ' + d.ratios.join(' : ') + ')');
+    else if (!same(c.where, d.where)) out.push('Conflict "' + c.kind + '": stated in different places');
+  });
+  for (const k of ['namedRooms', 'unnamedCapacity', 'files', 'oddLinks', 'contact', 'emailHidden', 'botsBlocked', 'thin', 'scale']) if (!same(a[k], b[k])) out.push('Differs on ' + k + ': original ' + JSON.stringify(a[k]) + ', twin ' + JSON.stringify(b[k]));
+  return out;
+}
+
+export function profileLines(p) {
+  const out = [], Q = ['largest capacity', 'total event space', 'room count', 'guest rooms', 'capacity chart', 'group contact'];
+  const S = { yes: 'found', conflict: 'more than one answer', file: 'in a file only', no: 'not found' };
+  out.push('Planner questions: ' + p.planner.map((st, i) => Q[i] + ' ' + (S[st] || st)).join('; ') + '.');
+  for (const c of p.conflicts) out.push('A ' + c.kind.replace(/-/g, ' ') + ' stated ' + c.ratios.length + ' ways, the lower at ' + Math.round(c.ratios[c.ratios.length - 1] * 100) + '% of the higher, in: ' + c.where.join(', ') + '.');
+  out.push(p.namedRooms + (p.namedRooms === 8 ? ' or more' : '') + ' named rooms with a capacity in the page text' + (p.unnamedCapacity ? ', plus a capacity with no room named.' : '.'));
+  if (p.files.chart) out.push('A capacity chart or fact sheet linked as a file.');
+  if (p.files.otherFacts) out.push('Other facts linked as files.');
+  for (const w of p.oddLinks) out.push('A link that ' + (w === 'malformed address' ? 'has a malformed address.' : w + '.'));
+  out.push('Group contact: ' + (p.contact === 'email' ? 'a sales email in the text.' : p.contact === 'link' ? 'an inquiry link.' : 'none found.') + (p.emailHidden ? ' An email address is scrambled.' : ''));
+  if (p.botsBlocked.length) out.push('robots.txt turns away: ' + p.botsBlocked.join(', ') + '.');
+  if (p.thin) out.push('The first page has almost no text without scripts.');
+  out.push('Size band: ' + p.scale + '.');
+  return out;
+}
+
+const TWIN_VENUES = ['The Henhouse', 'Roostmoor Lodge', 'Pulletwood Inn', 'The Gilded Egg', 'Broodmere House', 'Wattlecombe Manor', 'The Speckled Hen', 'Cockcrow Court'];
+const TWIN_PLACES = ['Cluckwater Bay', 'Eggerton Hollow', 'Yolkshire Downs', 'Featherfall', 'Nether Scratching', 'Upper Brooding'];
+const TWIN_ROOMS = ['The Nest', 'Hatchery Hall', 'The Perch', 'Coop Loft', 'Yolk Terrace', 'Feather Room', 'Brooder Garden', 'Shell Lounge', 'Wattle Pavilion', 'Pullet Boardroom', 'Rooster Rooftop', 'Scratch Courtyard', 'Bantam Ballroom', 'Clutch Cellar'];
+const TWIN_BANDS = { small: { g: [40, 120], a: [2000, 6500], n: [3, 6], c: [30, 150] }, mid: { g: [120, 400], a: [8000, 36000], n: [6, 16], c: [40, 500] }, large: { g: [400, 1200], a: [42000, 200000], n: [15, 50], c: [80, 2000] } };
+const TWIN_FILLER = [
+  'Our kitchen cooks with what the valley grows, and breakfast is served until the last guest has stopped yawning.',
+  'The grounds are open from first light, and the gardens are at their best just after the morning rain.',
+  'Planners tell us they come for the quiet and stay for the pie, which is fair, because the pie is very good.',
+  'Every event has one coordinator from the first call to the last chair, so nothing is handed off and nothing is dropped.',
+  'We are a short and pleasant drive from the station, with parking on site and a shuttle for anyone who would rather not drive.',
+  'Sound, screens and lighting are built in, and a technician stays in the building for as long as your event runs.',
+  'Dinner can be plated, shared or served from stations, and the kitchen is happy to cook for every kind of diet.',
+  'When the work is done, the fire pits are lit and the terrace stays open late for anyone who is not ready to turn in.',
+];
+
+function twinRng(seed) { let a = seed >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+// Write a made-up venue site that reproduces a profile. Nothing from the original site is an input here.
+export function buildTwin(profile, seed, avoid = []) {
+  const r = twinRng(seed), int = (lo, hi) => lo + Math.floor(r() * (hi - lo + 1)), pick = a => a[int(0, a.length - 1)];
+  const fmt = n => Number(n).toLocaleString('en-US');
+  const venue = pick(TWIN_VENUES), place = pick(TWIN_PLACES);
+  const host = venue.toLowerCase().replace(/^the /, '').replace(/[^a-z]+/g, '-') + '-' + place.toLowerCase().replace(/[^a-z]+/g, '-') + '.example';
+  const rooms = TWIN_ROOMS.map(n => [r(), n]).sort((x, y) => x[0] - y[0]).map(x => x[1]);
+  const band = TWIN_BANDS[profile.scale] || TWIN_BANDS.mid;
+  const used = new Set(avoid);   // numbers the twin must not use, such as every number on the original
+  const fresh = (lo, hi, step = 1) => { for (let i = 0; ; i++) { const v = Math.round(int(lo, hi + i * step) / step) * step; if (v > 0 && !used.has(v)) { used.add(v); return v; } } };
+  // Values for one fact stated several ways: freshly drawn, but keeping the original's proportions.
+  const spread = (ratios, lo, hi, step) => {
+    for (let i = 0; i < 400; i++) {
+      const max = Math.round(int(lo, hi + i * step * 3) / step) * step;
+      const vals = ratios.map(q => Math.max(step, Math.round(max * q / step) * step));
+      if (new Set(vals).size === vals.length && vals.every(v => !used.has(v)) && vals.every((v, k) => Math.abs(v / max - ratios[k]) <= (i < 300 ? 0.02 : 0.045))) { vals.forEach(v => used.add(v)); return vals; }
+    }
+    return ratios.map((q, k) => fresh(lo, hi, step) + k);
+  };
+  const home = [], meet = [], meta = [], ld = [];
+  let turn = 0;
+  const put = (where, sentence) => { if (where === 'meta description') meta.push(sentence); else if (where === 'structured data') ld.push(sentence); else (profile.thin || turn++ % 2 === 0 ? meet : home).push(sentence); };
+  const VERBS = ['hosts', 'holds', 'seats'];
+  const say = {
+    'total-space': v => 'With ' + fmt(v) + ' sq ft of event space, there is room for the whole flock.',
+    'room-count': v => 'Choose from ' + v + ' meeting rooms.',
+    'venue-count': v => 'There are ' + v + ' venues on the grounds.',
+    'guest-rooms': v => venue + ' has ' + v + ' guest rooms.',
+    'ballroom-count': v => 'It has ' + v + ' ballrooms.',
+    'breakout-count': v => 'Plan around ' + v + ' breakout rooms.',
+  };
+  const range = { 'total-space': [band.a, 10], 'room-count': [band.n, 1], 'venue-count': [band.n, 1], 'guest-rooms': [band.g, 1], 'ballroom-count': [[2, 6], 1], 'breakout-count': [band.n, 1] };
+  let roomAt = 0;
+  for (const c of profile.conflicts) {
+    if (c.kind === 'room-capacity') {
+      const room = rooms[roomAt++ % rooms.length], vals = spread(c.ratios, band.c[0], band.c[1], 1);
+      vals.forEach((v, k) => put(c.where[k], room + ' ' + VERBS[k % VERBS.length] + ' ' + fmt(v) + ' guests.'));
+    } else if (say[c.kind]) {
+      const [[lo, hi], step] = range[c.kind], vals = spread(c.ratios, lo, hi, step);
+      vals.forEach((v, k) => put(c.where[k], say[c.kind](v)));
+    }
+  }
+  const has = kind => profile.conflicts.some(c => c.kind === kind);
+  if (profile.planner[1] === 'yes' && !has('total-space')) put('page text', say['total-space'](fresh(band.a[0], band.a[1], 10)));
+  if (profile.planner[2] === 'yes') put('page text', say['room-count'](fresh(band.n[0], band.n[1])));
+  if (profile.planner[3] === 'yes' && !has('guest-rooms')) put('page text', say['guest-rooms'](fresh(band.g[0], band.g[1])));
+  const plain = Math.max(0, profile.namedRooms - profile.conflicts.filter(c => c.kind === 'room-capacity').length);
+  for (let i = 0; i < plain; i++) meet.push(rooms[roomAt++ % rooms.length] + ' ' + VERBS[i % VERBS.length] + ' ' + fmt(fresh(band.c[0], band.c[1], 5)) + ' guests.');
+  if (profile.unnamedCapacity) meet.push('For the largest events, the grounds take up to ' + fmt(fresh(band.c[1], band.c[1] * 2, 10)) + ' guests.');
+
+  const links = [];
+  if (profile.files.chart) links.push('<a href="/files/capacity-chart.pdf">Capacity chart</a>');
+  if (profile.files.otherFacts) links.push('<a href="/files/banquet-menu.pdf">Banquet menu</a>');
+  if (profile.contact === 'link') links.push('<a href="/plan/request-for-proposal/">Request a proposal</a>');
+  if (profile.oddLinks.includes('points at a test site')) links.push('Read more <a href="https://' + host.replace('.example', '') + '-uat.example.invalid/gather.html">here</a>.');
+  if (profile.oddLinks.includes('malformed address')) links.push('<a href="\'/privacy-policy/\'">privacy policy</a>');
+  const contact = (profile.contact === 'email' ? '<p>Write to sales@' + host + '</p>' : '') + (profile.emailHidden ? '<p>Or email <a href="/cdn-cgi/l/email-protection#00">[email&#160;protected]</a></p>' : '');
+  const label = '<p><em>This venue is fictional. It is a test page made by Cranky Chickens Consulting.</em></p>';
+  const filler = TWIN_FILLER.map(f => [r(), f]).sort((x, y) => x[0] - y[0]).map(x => x[1]);
+  const para = a => a.map(t => '<p>' + t + '</p>').join('\n');
+  const page = (title, desc, body, extraHead = '') => '<!DOCTYPE html>\n<html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>' + title + '</title>\n<meta name="description" content="' + desc + '">' + extraHead + '</head>\n<body>\n' + body + '\n</body></html>\n';
+  const ldTag = ld.length ? '\n<script type="application/ld+json">' + JSON.stringify({ '@type': 'Hotel', name: venue, description: ld.join(' ') }) + '</script>' : '';
+  const homeBody = profile.thin
+    ? '<div id="app"></div><a href="/meetings/">Meetings and events</a>' + '<script></script>'.repeat(6)
+    : '<nav><a href="/meetings/">Meetings and events</a></nav>\n<h1>' + venue + ', ' + place + '</h1>\n' + label + '\n' + para(filler.slice(0, 5)) + '\n' + para(home);
+  const meetBody = '<nav><a href="/">Home</a></nav>\n<h1>Meetings and events at ' + venue + '</h1>\n' + label + '\n' + para(filler.slice(5)) + '\n' + para(meet) + '\n' + (links.length ? '<p>' + links.join(' ') + '</p>\n' : '') + contact;
+  const files = {
+    '/': page(venue + ', ' + place, 'A fictional country venue for meetings, retreats and celebrations.', homeBody, profile.thin ? '' : ldTag),
+    '/meetings/': page('Meetings and events | ' + venue, meta.length ? meta.join(' ') : 'Plan a meeting, retreat or celebration at a fictional venue.', meetBody, profile.thin ? ldTag : ''),
+    '/robots.txt': profile.botsBlocked.length ? profile.botsBlocked.map(t => 'User-agent: ' + t + '\nDisallow: /\n').join('\n') : 'User-agent: *\nAllow: /\n',
+  };
+  return { seed, name: venue + ', ' + place, url: 'https://' + host + '/', files };
+}
+
+const numbersIn = t => [...new Set((String(t).match(/\d[\d,]*\d/g) || []).map(n => n.replace(/,/g, '')).filter(n => n.length >= 3))];
+const originalText = report => JSON.stringify([report.facts, report.planner, (report.pages || []).map(p => [p.title, p.metaDescription, p.sample]), report.documents, report.oddLinks]);
+
+// The twin and the original must share no numbers of three digits or more, and no names.
+const COMMON_WORDS = new Set('hotel hotels resort resorts meeting meetings event events wedding weddings retreat retreats luxury rooms room guest guests home welcome conference conferences center centre venue venues suites suite about contact official country garden gardens terrace lounge pavilion boardroom ballroom rooftop courtyard cellar house lodge manor court north south east west beach mountain valley grand plaza park place hall club and the for with your our'.split(' '));
+export function privacyCheck(report, twin) {
+  const digits = t => new Set(numbersIn(t));
+  const twinText = Object.values(twin.files).join(' ').toLowerCase() + ' ' + twin.name.toLowerCase();
+  const twinNums = digits(twinText);
+  const src = originalText(report);
+  const names = new Set();
+  for (const g of report.facts || []) if (g.key.startsWith('people:') && g.key.length > 7) names.add(g.label.replace('How many people: ', ''));
+  for (const p of report.pages || []) for (const w of String(p.title || '').split(/[^A-Za-z'’]+/)) if (/^[A-Z]/.test(w) && w.length >= 5) names.add(w);
+  try { for (const w of new URL(report.asked).hostname.split('.').slice(0, -1).join('.').split(/[.-]/)) if (w.length >= 5) names.add(w); } catch { /* no host to compare */ }
+  const sharedNames = [...names].filter(n => !n.toLowerCase().split(/\s+/).every(w => COMMON_WORDS.has(w)) && new RegExp('(^|[^a-z])' + n.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '([^a-z]|$)').test(twinText));
+  const sharedNumbers = [...digits(src)].filter(n => twinNums.has(n));
+  return { ok: !sharedNumbers.length && !sharedNames.length, sharedNumbers: sharedNumbers.slice(0, 10), sharedNames: sharedNames.slice(0, 10) };
+}
+
+// Build a twin, then test it both ways. A new draw is tried until both tests pass, up to a limit.
+export async function makeTwin(report, firstSeed) {
+  const first = report && (report.pages || [])[0];
+  if (!first || report.stoppedByRobots || first.error || first.status >= 400 || !first.words) return { ok: false, status: 400, error: 'There is nothing to make a twin of: no page was read.' };
+  const profile = defectProfile(report);
+  const avoid = numbersIn(originalText(report)).map(Number);
+  let last = null;
+  for (let i = 0; i < 30; i++) {
+    const twin = buildTwin(profile, (firstSeed + i * 7919) >>> 0, avoid);
+    const privacy = privacyCheck(report, twin);
+    const deps = {
+      lookup: async () => [{ address: '93.184.216.34' }],
+      fetch: async (u) => { const body = twin.files[new URL(u).pathname]; return body == null ? new Response('', { status: 404 }) : new Response(body, { headers: { 'content-type': u.endsWith('.txt') ? 'text/plain' : 'text/html' } }); },
+    };
+    const twinReport = await candle(twin.url, deps);
+    const diffs = profileDiff(profile, defectProfile(twinReport));
+    last = { ok: true, status: 200, profile: profileLines(profile), twin, tries: i + 1, fidelity: { ok: !diffs.length, diffs }, privacy,
+      twinSummary: { planner: (twinReport.planner || []).filter(q => q.status === 'yes').length + ' of ' + (twinReport.planner || []).length, flags: twinReport.facts.filter(g => g.check).length } };
+    if (privacy.ok && !diffs.length) break;
+  }
+  return last;
+}
+
 export default async (req, context) => {
   const origin = req.headers.get('origin') || '';
   if (req.method === 'OPTIONS') {
@@ -728,6 +929,14 @@ export default async (req, context) => {
   if (body && body.action === 'share') {
     try { const r = await shareReport(body.report, body.seal, { key: shareKey(), store: await shareStore(), now: Date.now }); return json(r, r.status, origin); }
     catch { return json({ ok: false, error: 'The result could not be saved just now.' }, 500, origin); }
+  }
+  if (body && body.action === 'twin') {
+    const key = shareKey();
+    if (!key) return json({ ok: false, error: 'Twins are not set up on this server.' }, 503, origin);
+    const report = typeof body.report === 'string' && body.report.length <= MAX_SHARE_BYTES ? openSealed(body.report, body.seal, key) : null;
+    if (!report) return json({ ok: false, error: 'That result did not come from this checker, so no twin can be made from it.' }, 400, origin);
+    try { const r = await makeTwin(report, randomInt(2 ** 31)); return json(r, r.status, origin); }
+    catch { return json({ ok: false, error: 'The twin could not be built. That one is on the chickens.' }, 500, origin); }
   }
   let url = typeof body.url === 'string' ? body.url.trim().slice(0, 1000) : '';
   if (url && !/^[a-z][a-z0-9+.-]*:/i.test(url)) url = 'https://' + url;
