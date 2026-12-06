@@ -1,6 +1,7 @@
 // ─────────────────────────────────────────────────────────────
 //  candle.mjs  —  Netlify function (v2)
-//  The Candling: hold a website up to the light and report what a plain, non-browser bot receives.
+//  The Candling: hold a venue's website up to the light and report what a plain, non-browser bot receives.
+//  It is built for hotels and event venues: it answers six questions a planner asks first, from that text alone.
 //
 //  It fetches the page the visitor names (and up to two same-site pages that look like fact pages),
 //  without running any JavaScript, and reports only things anyone can check by hand:
@@ -227,7 +228,8 @@ export function readPage(html, url) {
     url, title, metaDescription, links, jsonld, text, words, scripts,
     thin: words < 120 && scripts >= 5,
     emailHidden: /cdn-cgi\/l\/email-protection|__cf_email__|\[email(?:&#160;|&nbsp;|\s)protected\]/i.test(html),
-    emailsPlain: new Set(text.match(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g) || []).size,
+    emails: [...new Set(text.match(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g) || [])].slice(0, 20),
+    get emailsPlain() { return this.emails.length; },
   };
 }
 
@@ -361,6 +363,59 @@ export function groupFacts(facts) {
     const values = [...g.values.values()].sort((a, b) => b.value - a.value);
     return { key: g.key, label: g.label, unit: g.unit, check: g.single && values.length > 1, values: values.slice(0, 8), more: Math.max(0, values.length - 8) };
   }).sort((a, b) => (b.check - a.check) || a.label.localeCompare(b.label));
+}
+
+// ── What a planner asks first ────────────────────────────────
+// Six things an event planner needs before sending an inquiry, answered only from what the bot received.
+// status: yes (one answer), conflict (more than one answer), file (only in a PDF or viewer), no (not found).
+const INQUIRY_LINK = /\brfp\b|request[\s-]+(for[\s-]+)?(a[\s-]+)?proposal|start[\s-]+planning|plan[\s-]+(an|your)[\s-]+(event|meeting|wedding)|(event|meeting|group|sales|wedding)s?[\s-]+(inquir|enquir)|request[\s-]+info/i;
+const SALES_EMAIL = /^(sales|events?|groups?|catering|conference|conferences|meetings?|rfp|weddings?|banquets?)[\w.+-]*@/i;
+export function plannerQuestions(pages, groups, documents) {
+  const pathOf = u => { try { return new URL(u).pathname; } catch { return ''; } };
+  const fmt = n => Number(n).toLocaleString('en-US');
+  const pick = (...keys) => { for (const k of keys) { const g = groups.find(x => x.key.startsWith(k)); if (g) return g; } return null; };
+  const fromGroup = (q, g, none) => {
+    if (!g) return { q, status: 'no', answer: none };
+    const vals = g.values.map(v => fmt(v.value) + g.unit);
+    const src = g.values[0].sources[0];
+    return { q, status: vals.length > 1 ? 'conflict' : 'yes', answer: vals.length > 1 ? 'The site gives ' + vals.length + ' answers: ' + vals.slice(0, 4).join(', ') : vals[0], where: pathOf(src.page), quote: src.snippet };
+  };
+  const out = [];
+
+  // 1. The biggest group the venue says it can hold.
+  let top = null;
+  for (const g of groups) if (g.key.startsWith('people:')) for (const v of g.values) if (!top || v.value > top.v.value) top = { g, v };
+  out.push(top
+    ? { q: 'How many people fit in the largest space?', status: 'yes', answer: 'Largest figure given: ' + fmt(top.v.value) + ' people' + (top.g.key.length > 7 ? ' (' + top.g.label.replace('How many people: ', '') + ')' : ''), where: pathOf(top.v.sources[0].page), quote: top.v.sources[0].snippet }
+    : { q: 'How many people fit in the largest space?', status: 'no', answer: 'No capacity is stated in the page text.' });
+
+  out.push(fromGroup('How much event space is there in total?', pick('area:total'), 'No total is stated in the page text.'));
+  out.push(fromGroup('How many meeting or event rooms are there?', pick('count:meeting', 'count:venues'), 'No count is stated in the page text.'));
+  out.push(fromGroup('How many guest rooms are there?', pick('count:guestrooms'), 'No count is stated in the page text.'));
+
+  // 5. A capacity chart a bot can read: capacities for at least three named spaces in the page text.
+  const named = groups.filter(g => g.key.startsWith('people:') && g.key.length > 7);
+  const chartDoc = documents.find(d => /capacit|floor\s*plan|fact\s*sheet|spec/i.test(d.text + ' ' + d.href));
+  out.push(named.length >= 3
+    ? { q: 'Is there a room-by-room capacity chart?', status: 'yes', answer: 'Capacities for ' + named.length + ' named spaces are in the page text.', where: pathOf(named[0].values[0].sources[0].page), quote: named[0].values[0].sources[0].snippet }
+    : chartDoc
+      ? { q: 'Is there a room-by-room capacity chart?', status: 'file', answer: 'Only as a file: \u201c' + (chartDoc.text || 'document') + '\u201d (' + chartDoc.kind + ').', where: pathOf(chartDoc.page) }
+      : { q: 'Is there a room-by-room capacity chart?', status: 'no', answer: 'Capacities for fewer than three named spaces were found, and no chart file is linked.' });
+
+  // 6. A way to reach group sales.
+  let contact = null;
+  for (const p of pages) {
+    const email = (p.emails || []).find(e => SALES_EMAIL.test(e));
+    if (email) { contact = { answer: 'Sales email in the page text: ' + email, where: pathOf(p.url) }; break; }
+  }
+  if (!contact) for (const p of pages) {
+    const link = (p.links || []).find(l => INQUIRY_LINK.test(l.text + ' ' + pathOf(l.href)));
+    if (link) { contact = { answer: 'Inquiry link: \u201c' + (link.text || pathOf(link.href)) + '\u201d', where: pathOf(p.url) }; break; }
+  }
+  out.push(contact
+    ? { q: 'How does a planner reach group sales?', status: 'yes', ...contact }
+    : { q: 'How does a planner reach group sales?', status: 'no', answer: pages.some(p => p.emailHidden) ? 'An email address is there, but it is scrambled, and no inquiry link was found.' : 'No sales email or inquiry link was found.' });
+  return out;
 }
 
 const DOC_HOST = /(^|\.)(acrobat\.adobe\.com|publuu\.com|issuu\.com|flipsnack\.com|heyzine\.com|socialtables\.com)$/i;
@@ -540,7 +595,7 @@ export async function candle(input, deps = { fetch, lookup }) {
   if (!first.ok) return { ok: false, error: first.why };
   const start = first.url;
   start.hash = '';
-  const report = { ok: true, checkedAt: new Date().toISOString(), asked: start.href, botName: UA_TOKEN, robots: null, stoppedByRobots: false, pages: [], facts: [], documents: [], oddLinks: [], review: null, email: null, structuredData: [], reproduce: '' };
+  const report = { ok: true, checkedAt: new Date().toISOString(), asked: start.href, botName: UA_TOKEN, robots: null, stoppedByRobots: false, pages: [], facts: [], planner: [], documents: [], oddLinks: [], review: null, email: null, structuredData: [], reproduce: '' };
   report.reproduce = "curl -sL '" + start.href.replace(/'/g, '%27') + "'";
 
   // 1. robots.txt first, so the bot can stop if asked to.
@@ -585,6 +640,7 @@ export async function candle(input, deps = { fetch, lookup }) {
   report.facts = groupFacts(facts);
   report.documents = findDocuments(pages);
   report.oddLinks = findOddLinks(pages);
+  report.planner = plannerQuestions(pages, report.facts, report.documents);
   report.email = { hidden: pages.some(p => p.emailHidden), readable: pages.reduce((n, p) => n + p.emailsPlain, 0) };
   report.structuredData = [...types].slice(0, 20);
 

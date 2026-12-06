@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Cranky Chickens Consulting: we candle websites</title>
-<meta name="description" content="A consultancy of chickens. The Candling holds your website up to the light and shows what a bot without a browser receives: what it can read, which numbers disagree, and which facts are locked in files.">
+<title>Cranky Chickens Consulting: we candle venue websites</title>
+<meta name="description" content="A consultancy of chickens. The Candling holds a hotel or event venue's website up to the light and shows what a bot without a browser receives: which of a planner's first questions it can answer, which numbers disagree, and which facts are locked in files.">
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,700;1,9..144,300&display=swap" rel="stylesheet">
 <style>
   :root {
@@ -74,6 +74,10 @@
   .share .src { flex-basis: 100%; }
   .shared { border: 1px dashed #3a3a2a; border-radius: 6px; padding: 0.8rem 0.9rem; margin-bottom: 1.1rem; font-family: 'DM Mono', monospace; font-size: 0.76rem; color: var(--warn); line-height: 1.6; }
   .shared button { margin-top: 0.6rem; }
+  .pq { display: grid; grid-template-columns: 1fr; gap: 0.2rem; padding: 0.7rem 0; border-top: 1px dashed #262626; }
+  .pq:first-of-type { border-top: 0; }
+  .pq b { font-size: 1.02rem; }
+  .pq .a { font-weight: 300; font-size: 0.98rem; }
   .verdict { font-size: 1.15rem; font-style: italic; color: #d8eea0; margin-bottom: 1.25rem; }
 
   .contrast { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; }
@@ -97,17 +101,17 @@
 
 <header>
   <div class="eyebrow">Cranky Chickens Consulting</div>
-  <h1>We <em>candle</em> websites.</h1>
-  <p class="subtitle">A farmer holds an egg up to a light to see what is inside. We do that to your website, to show what a bot gets when someone asks an AI about you. <strong>The chickens are a joke. The results are not.</strong></p>
+  <h1>We <em>candle</em> venue websites.</h1>
+  <p class="subtitle">A farmer holds an egg up to a light to see what is inside. We do that to a hotel or event venue's website, to show what a bot gets when a planner asks an AI where to hold their event. <strong>The chickens are a joke. The results are not.</strong></p>
 </header>
 
 <section>
   <div class="tool">
     <h2>Service No. 1: The Candling</h2>
     <form id="f" novalidate>
-      <label for="u">Your website address</label>
+      <label for="u">Your venue's website</label>
       <div class="row">
-        <input id="u" type="text" inputmode="url" autocomplete="url" autocapitalize="none" spellcheck="false" placeholder="example.com/meetings" maxlength="1000" required>
+        <input id="u" type="text" inputmode="url" autocomplete="url" autocapitalize="none" spellcheck="false" placeholder="yourvenue.com" maxlength="1000" required>
         <button id="go" type="submit">Hold it up to the light</button>
       </div>
     </form>
@@ -122,7 +126,7 @@
     <div class="yes">
       <h3>It shows</h3>
       <ul>
-        <li>The text a bot receives without running your page's scripts.</li>
+        <li>Which of a planner's first six questions a bot can answer from your pages.</li>
         <li>Numbers your own site states two different ways.</li>
         <li>Facts that live in a PDF instead of on the page.</li>
         <li>Which AI crawlers your robots.txt turns away.</li>
@@ -257,6 +261,7 @@
     if (first.error) verdict = 'We could not read that page: ' + first.error;
     else if (first.status >= 400) verdict = 'Your server answered ' + first.status + ' to a bot that said plainly who it was. Bots that get that answer have nothing to read.';
     else if (first.thin) verdict = 'Almost no text came back without running scripts. A bot without a browser gets very little from this page.';
+    else if ((r.planner || []).filter(function (q) { return q.status === 'no'; }).length >= 3) verdict = 'A bot can read the page, but it cannot answer most of what a planner asks first.';
     else if (checks.length || factDocs.length || blockedBots.length || (r.oddLinks && r.oddLinks.length) || (r.email && r.email.hidden)) verdict = 'The page reads fine. A few things are worth a look.';
     else verdict = 'Nothing to flag. Your egg is fine, and we would rather say so than invent a problem.';
     out.appendChild(el('p', 'verdict', verdict));
@@ -264,10 +269,24 @@
 
     if (!turnedAway) {
       var stats = el('div', 'stats');
-      [[r.pages.filter(function (p) { return p.words; }).length, 'pages read', false], [fmt(words), 'words a bot got', false], [checks.length, 'numbers to check', checks.length > 0], [factDocs.length, 'facts in files', factDocs.length > 0], [blockedBots.length, 'AI bots turned away', blockedBots.length > 0]].forEach(function (s) {
+      [[(r.planner || []).filter(function (q) { return q.status === 'yes'; }).length + ' of ' + (r.planner || []).length, 'planner answers found', (r.planner || []).some(function (q) { return q.status !== 'yes'; })], [r.pages.filter(function (p) { return p.words; }).length, 'pages read', false], [fmt(words), 'words a bot got', false], [checks.length, 'numbers to check', checks.length > 0], [factDocs.length, 'facts in files', factDocs.length > 0], [blockedBots.length, 'AI bots turned away', blockedBots.length > 0]].forEach(function (s) {
         stats.appendChild(add(el('div', 'stat' + (s[2] ? ' hot' : '')), el('b', '', String(s[0])), el('span', '', s[1])));
       });
       out.appendChild(stats);
+
+      if (r.planner && r.planner.length) {
+        var qb = block('What a planner asks first', 'Six things an event planner needs before sending an inquiry, answered only from the text a bot received. \u201cNot found\u201d means not in that text. It may still be on a page we did not read, in an image, or behind a script.');
+        var qc = el('div', 'card'), TAGS = { yes: ['good', 'found'], conflict: ['warn', 'more than one answer'], file: ['warn', 'in a file only'], no: ['bad', 'not found'] };
+        r.planner.forEach(function (q) {
+          var row = el('div', 'pq'), h = el('b', '', q.q), tg = TAGS[q.status] || TAGS.no;
+          h.appendChild(el('span', 'tag ' + tg[0], tg[1]));
+          add(row, h, el('div', 'a', q.answer));
+          if (q.quote) { var sq = el('div', 'src'); sq.appendChild(document.createTextNode((q.where || '') + ' \u00b7 ')); sq.appendChild(el('q', '', q.quote)); row.appendChild(sq); }
+          else if (q.where) row.appendChild(el('div', 'src', 'found on ' + q.where));
+          qc.appendChild(row);
+        });
+        out.appendChild(add(qb, qc));
+      }
 
       var nb = block('Numbers to check', checks.length
         ? 'Your site gives more than one answer for these. Sometimes there is a good reason, such as two rooms sharing a name. A bot cannot tell, and neither can we, so look at each one.'

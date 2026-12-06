@@ -1,7 +1,7 @@
 // Checks for netlify/functions/candle.mjs. No network: the fetch and the DNS lookup are stand-ins.
 // Run: node scripts/candle-test.mjs
 import assert from 'node:assert/strict';
-import { sealReport, openSealed, shareReport, loadShare, checkedReview, jaguarRequest, readReview, candle, parseRobots, robotsVerdict, isPrivateAddress, findFacts, groupFacts, htmlToText, readPage } from '../netlify/functions/candle.mjs';
+import { plannerQuestions, sealReport, openSealed, shareReport, loadShare, checkedReview, jaguarRequest, readReview, candle, parseRobots, robotsVerdict, isPrivateAddress, findFacts, groupFacts, htmlToText, readPage } from '../netlify/functions/candle.mjs';
 
 let passed = 0;
 const t = async (name, fn) => { await fn(); passed++; console.log('  ok  ' + name); };
@@ -290,6 +290,36 @@ await t('if he fails or there is nothing to review, the report still goes out', 
   const clean = await candle('https://wall.example/', { ...deps, review: async () => { called = true; return {}; } });
   assert.equal(called, false);
   assert.equal(clean.review, null);
+});
+
+// Venue questions
+await t('the six planner questions are answered from the pages only', () => {
+  const q = Object.fromEntries(full.planner.map(x => [x.q, x]));
+  assert.equal(full.planner.length, 6);
+  assert.equal(q['How many people fit in the largest space?'].status, 'yes');
+  assert.match(q['How many people fit in the largest space?'].answer, /450 people \(Ballroom\)/);
+  assert.equal(q['How much event space is there in total?'].status, 'conflict');
+  assert.match(q['How much event space is there in total?'].answer, /22,000 sq ft, 15,000 sq ft/);
+  assert.equal(q['How many meeting or event rooms are there?'].status, 'conflict');
+  assert.equal(q['How many guest rooms are there?'].status, 'conflict');
+  assert.equal(q['Is there a room-by-room capacity chart?'].status, 'file');
+  assert.equal(q['How does a planner reach group sales?'].status, 'no');
+  assert.match(q['How does a planner reach group sales?'].answer, /scrambled/);
+});
+
+await t('a clean venue page answers all six; a page about something else answers none', () => {
+  const html = '<html><head><title>V</title></head><body><p>Our 120 guest rooms sit beside 8 meeting rooms and 12,000 sq ft of event space.</p>' +
+    '<p>The Grand Hall holds 400 guests. The Garden Room holds 80 guests. The Loft holds 40 guests.</p>' +
+    '<p>Write to sales@goodvenue.example</p><a href="/meetings/request-for-proposal">Start here</a></body></html>';
+  const p = readPage(html, 'https://goodvenue.example/');
+  const groups = groupFacts(findFacts(p.text, p.url, 'page text'));
+  const good = plannerQuestions([p], groups, []);
+  assert.deepEqual(good.map(x => x.status), ['yes', 'yes', 'yes', 'yes', 'yes', 'yes']);
+  assert.match(good[5].answer, /sales@goodvenue\.example/);
+  const other = readPage('<html><body><p>We sell handmade chicken sweaters. Free shipping on orders over 40 dollars.</p><a href="/cart">Cart</a></body></html>', 'https://sweaters.example/');
+  assert.deepEqual(plannerQuestions([other], groupFacts(findFacts(other.text, other.url, 'page text')), []).map(x => x.status), ['no', 'no', 'no', 'no', 'no', 'no']);
+  const linkOnly = readPage('<html><body><a href="/gather/rfp/">Submit RFP</a></body></html>', 'https://v.example/');
+  assert.equal(plannerQuestions([linkOnly], [], [])[5].status, 'yes');
 });
 
 // Sharing
