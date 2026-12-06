@@ -68,6 +68,12 @@
   .jag { margin-top: 0.7rem; padding: 0.7rem 0.8rem; border-left: 2px solid var(--accent2); background: rgba(96,200,240,0.05); border-radius: 0 6px 6px 0; }
   .jag .who { font-family: 'DM Mono', monospace; font-size: 0.65rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent2); }
   .jag p { font-size: 1rem; font-style: italic; margin-top: 0.25rem; }
+  .share { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; margin-bottom: 1.25rem; }
+  .share button { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
+  .share input { flex: 1 1 240px; min-width: 0; background: var(--bg); border: 1px solid #333; border-radius: 6px; color: var(--text); font-size: 0.8rem; padding: 0.7rem 0.8rem; }
+  .share .src { flex-basis: 100%; }
+  .shared { border: 1px dashed #3a3a2a; border-radius: 6px; padding: 0.8rem 0.9rem; margin-bottom: 1.1rem; font-family: 'DM Mono', monospace; font-size: 0.76rem; color: var(--warn); line-height: 1.6; }
+  .shared button { margin-top: 0.6rem; }
   .verdict { font-size: 1.15rem; font-style: italic; color: #d8eea0; margin-bottom: 1.25rem; }
 
   .contrast { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; }
@@ -105,7 +111,7 @@
         <button id="go" type="submit">Hold it up to the light</button>
       </div>
     </form>
-    <p class="fine">We fetch your page once, plus up to two pages it links to, the way a bot without a browser does. The findings come from plain rules, not AI. Then El Jaguar, who is a small AI model, argues with them. Nothing is saved.</p>
+    <p class="fine">We fetch your page once, plus up to two pages it links to, the way a bot without a browser does. The findings come from plain rules, not AI. Then El Jaguar, who is a small AI model, argues with them. Nothing is saved unless you press Share, which keeps that one result for 30 days at a link only you have.</p>
     <div id="out" aria-live="polite"></div>
   </div>
 </section>
@@ -194,10 +200,49 @@
     return c;
   }
 
-  function render(r) {
+  // Share: sends the sealed report back to be kept for 30 days, and shows the link.
+  function shareBar(r) {
+    var bar = el('div', 'share'), btn = el('button', '', 'Share this result'), note = el('div', 'src', 'Keeps this result, as it is now, for 30 days at a private link.');
+    btn.type = 'button';
+    btn.addEventListener('click', function () {
+      btn.disabled = true; btn.textContent = 'Saving\u2026';
+      var body = JSON.stringify({ action: 'share', seal: r.seal, report: JSON.stringify(r, function (k, v) { return k === 'seal' ? undefined : v; }) });
+      fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body })
+        .then(function (res) { return res.json(); })
+        .then(function (a) {
+          if (!a.ok) throw new Error(a.error || '');
+          var link = location.origin + location.pathname + '?r=' + a.id;
+          var box = el('input'); box.type = 'text'; box.readOnly = true; box.value = link; box.setAttribute('aria-label', 'Link to this result');
+          var copy = el('button', '', 'Copy link'); copy.type = 'button';
+          copy.addEventListener('click', function () {
+            box.select();
+            var done = function () { copy.textContent = 'Copied'; };
+            if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(link).then(done, function () { copy.textContent = 'Select and copy'; });
+            else { try { document.execCommand('copy'); done(); } catch (e) { copy.textContent = 'Select and copy'; } }
+          });
+          bar.textContent = '';
+          add(bar, box, copy, el('div', 'src', 'Anyone with this link sees this result as it stood just now. It expires in 30 days. The site may have changed by the time they look.'));
+          box.focus(); box.select();
+        })
+        .catch(function (e) { btn.disabled = false; btn.textContent = 'Share this result'; note.textContent = e.message || 'The result could not be saved. Try again in a moment.'; });
+    });
+    return add(bar, btn, note);
+  }
+
+  function render(r, shared) {
     out.textContent = '';
+    if (shared) {
+      var sb = el('div', 'shared');
+      sb.appendChild(document.createTextNode('A shared result for ' + r.asked + ', checked ' + new Date(r.checkedAt).toLocaleString() + '. This is what the site sent that day, not today. The link expires ' + new Date(shared.expiresAt).toLocaleDateString() + '.'));
+      sb.appendChild(document.createElement('br'));
+      var again = el('button', '', 'Run a fresh check'); again.type = 'button';
+      again.addEventListener('click', function () { history.replaceState(null, '', location.pathname); input.value = r.asked; form.requestSubmit ? form.requestSubmit() : go.click(); });
+      sb.appendChild(again);
+      out.appendChild(sb);
+    }
     if (r.stoppedByRobots) {
       out.appendChild(el('p', 'verdict', 'Your robots.txt asks every bot to stay out of this page, so we stopped at the door. That is the finding.'));
+      if (r.seal && !shared) out.appendChild(shareBar(r));
       out.appendChild(robotsBlock(r));
       return;
     }
@@ -215,6 +260,7 @@
     else if (checks.length || factDocs.length || blockedBots.length || (r.oddLinks && r.oddLinks.length) || (r.email && r.email.hidden)) verdict = 'The page reads fine. A few things are worth a look.';
     else verdict = 'Nothing to flag. Your egg is fine, and we would rather say so than invent a problem.';
     out.appendChild(el('p', 'verdict', verdict));
+    if (r.seal && !shared) out.appendChild(shareBar(r));
 
     if (!turnedAway) {
       var stats = el('div', 'stats');
@@ -314,6 +360,22 @@
       t.appendChild(tr);
     });
     return add(b, add(wrap, t));
+  }
+
+  // A link with ?r=ID opens a saved result. It is kept out of search engines.
+  var sharedId = (location.search.match(/[?&]r=([A-Za-z0-9]{16})(?:&|$)/) || [])[1];
+  if (sharedId) {
+    var meta = document.createElement('meta'); meta.name = 'robots'; meta.content = 'noindex'; document.head.appendChild(meta);
+    out.appendChild(el('p', 'fine', 'Opening the shared result\u2026'));
+    fetch(API + '?share=' + encodeURIComponent(sharedId))
+      .then(function (res) { return res.json(); })
+      .then(function (a) {
+        if (!a.ok) { out.textContent = ''; out.appendChild(el('p', 'err', a.error || 'That shared result could not be opened.')); return; }
+        input.value = a.report.asked || '';
+        render(a.report, { sharedAt: a.sharedAt, expiresAt: a.expiresAt });
+        out.scrollIntoView({ block: 'start' });
+      })
+      .catch(function () { out.textContent = ''; out.appendChild(el('p', 'err', 'That shared result could not be opened. Try again in a moment.')); });
   }
 
   form.addEventListener('submit', function (ev) {

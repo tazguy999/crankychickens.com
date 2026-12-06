@@ -1,7 +1,7 @@
 // Checks for netlify/functions/candle.mjs. No network: the fetch and the DNS lookup are stand-ins.
 // Run: node scripts/candle-test.mjs
 import assert from 'node:assert/strict';
-import { checkedReview, jaguarRequest, readReview, candle, parseRobots, robotsVerdict, isPrivateAddress, findFacts, groupFacts, htmlToText, readPage } from '../netlify/functions/candle.mjs';
+import { sealReport, openSealed, shareReport, loadShare, checkedReview, jaguarRequest, readReview, candle, parseRobots, robotsVerdict, isPrivateAddress, findFacts, groupFacts, htmlToText, readPage } from '../netlify/functions/candle.mjs';
 
 let passed = 0;
 const t = async (name, fn) => { await fn(); passed++; console.log('  ok  ' + name); };
@@ -290,6 +290,49 @@ await t('if he fails or there is nothing to review, the report still goes out', 
   const clean = await candle('https://wall.example/', { ...deps, review: async () => { called = true; return {}; } });
   assert.equal(called, false);
   assert.equal(clean.review, null);
+});
+
+// Sharing
+const KEY = Buffer.from('a test key, not a real one');
+const fakeStore = () => { const m = new Map(); return { m, get: async k => m.has(k) ? m.get(k) : null, set: async (k, v) => { m.set(k, v); }, delete: async k => { m.delete(k); } }; };
+
+await t('only a report sealed here, unchanged, can be shared', async () => {
+  const seal = sealReport(full, KEY);
+  const viaBrowser = JSON.stringify(JSON.parse(JSON.stringify({ ...full, seal })), (k, v) => k === 'seal' ? undefined : v);
+  assert.ok(openSealed(viaBrowser, seal, KEY), 'a report that went to the page and back must still open');
+  const forged = JSON.parse(viaBrowser); forged.pages[0].title = 'This hotel is terrible';
+  assert.equal(openSealed(JSON.stringify(forged), seal, KEY), null);
+  assert.equal(openSealed(viaBrowser, seal, Buffer.from('another key')), null);
+  assert.equal(openSealed(viaBrowser, '', KEY), null);
+  assert.equal(openSealed('{"ok":true}', seal, KEY), null);
+  assert.equal(openSealed('not json', seal, KEY), null);
+  const store = fakeStore();
+  const bad = await shareReport(JSON.stringify(forged), seal, { key: KEY, store, now: () => 1 });
+  assert.equal(bad.ok, false);
+  assert.equal(store.m.size, 0, 'a forged report was stored');
+  assert.equal((await shareReport(viaBrowser, seal, { key: null, store, now: () => 1 })).status, 503);
+});
+
+await t('a shared result opens by its id for 30 days, then is gone', async () => {
+  const store = fakeStore(), t0 = Date.UTC(2026, 11, 6);
+  const raw = JSON.stringify(full), seal = sealReport(full, KEY);
+  const made = await shareReport(raw, seal, { key: KEY, store, now: () => t0 });
+  assert.equal(made.ok, true);
+  assert.match(made.id, /^[A-HJKMNP-Z2-9]{16}$/);
+  const open = await loadShare(made.id, { store, now: () => t0 + 29 * 86400000 });
+  assert.equal(open.ok, true);
+  assert.deepEqual(open.report, JSON.parse(raw));
+  assert.equal(open.sharedAt, t0);
+  assert.equal((await loadShare(made.id, { store, now: () => t0 + 31 * 86400000 })).status, 404);
+  assert.equal(store.m.has('r:' + made.id), false, 'the expired result was not removed');
+  for (const id of ['', 'nope', '../count:2026-12-06', 'count:2026-12-06', made.id.toLowerCase()]) assert.equal((await loadShare(id, { store, now: () => t0 })).ok, false, id);
+});
+
+await t('shares are capped per day', async () => {
+  const store = fakeStore(), raw = JSON.stringify(full), seal = sealReport(full, KEY), now = () => Date.UTC(2026, 11, 6);
+  await store.set('count:2026-12-06', '200');
+  assert.equal((await shareReport(raw, seal, { key: KEY, store, now })).status, 429);
+  assert.equal([...store.m.keys()].filter(k => k.startsWith('r:')).length, 0);
 });
 
 console.log(passed + ' checks passed');

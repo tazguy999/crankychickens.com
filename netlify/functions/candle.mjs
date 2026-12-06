@@ -16,8 +16,15 @@
 //  a flag: every flag is shown whatever he says. The calls are capped per day, and if the call is slow,
 //  fails or is over the cap, the report goes out without him.
 //
-//  POST /.netlify/functions/candle   {url}   → report (see candle())
-//  GET  /.netlify/functions/candle           → {ok:true}
+//  Sharing: a report is kept only when the person who ran it presses Share. Every report leaves here with a
+//  seal (a signature made with a server secret). To share, the page sends the report and its seal back; a
+//  report whose seal does not match is refused, so nobody can post findings we never produced. A shared
+//  report is kept for 30 days under a random id, then it is gone.
+//
+//  POST /.netlify/functions/candle   {url}                          → report (see candle()), with a seal
+//  POST /.netlify/functions/candle   {action:'share', report, seal} → {ok, id}
+//  GET  /.netlify/functions/candle?share=ID                         → {ok, report, sharedAt, expiresAt}
+//  GET  /.netlify/functions/candle                                  → {ok:true}
 //
 //  Safety: http/https on the default ports only; every hop of every redirect is resolved and refused
 //  if it points at a private or local address; replies are capped in size and time; the bot names
@@ -25,6 +32,7 @@
 // ─────────────────────────────────────────────────────────────
 import { lookup } from 'node:dns/promises';
 import net from 'node:net';
+import { createHmac, timingSafeEqual, randomInt } from 'node:crypto';
 
 const UA = 'CrankyChickensCandler/1.0 (+https://hatch.crankychickens.com/consultancy/; one page check asked for by a person)';
 const UA_TOKEN = 'CrankyChickensCandler';
@@ -594,23 +602,84 @@ export async function candle(input, deps = { fetch, lookup }) {
   return report;
 }
 
+// ── Sharing a result ─────────────────────────────────────────
+const SHARE_DAYS = 30;
+const MAX_SHARES_PER_DAY = 200;
+const MAX_SHARE_BYTES = 300000;
+const ID_ALPHA = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const SHARE_ID = /^[A-HJKMNP-Z2-9]{16}$/;
+
+function shareKey() {
+  const secret = process.env.CANDLE_SHARE_SECRET || process.env.ANTHROPIC_API_KEY;
+  return secret ? createHmac('sha256', 'candle-share-v1').update(secret).digest() : null;
+}
+export const sealReport = (report, key) => createHmac('sha256', key).update(JSON.stringify(report)).digest('base64url');
+// Returns the report only if the seal was made here, for exactly this report.
+export function openSealed(raw, seal, key) {
+  let report;
+  try { report = JSON.parse(raw); } catch { return null; }
+  if (!report || typeof report !== 'object' || report.ok !== true || typeof seal !== 'string') return null;
+  const want = Buffer.from(sealReport(report, key)), got = Buffer.from(seal);
+  return want.length === got.length && timingSafeEqual(want, got) ? report : null;
+}
+async function shareStore() {
+  const { getStore } = await import('@netlify/blobs');
+  try { return getStore({ name: 'candle-shares', consistency: 'strong' }); } catch { return getStore('candle-shares'); }
+}
+export async function shareReport(raw, seal, deps) {
+  if (!deps.key) return { ok: false, status: 503, error: 'Sharing is not set up on this server.' };
+  if (typeof raw !== 'string' || raw.length > MAX_SHARE_BYTES) return { ok: false, status: 400, error: 'That result is too large to share.' };
+  const report = openSealed(raw, seal, deps.key);
+  if (!report) return { ok: false, status: 400, error: 'That result did not come from this checker, so it cannot be shared.' };
+  const day = 'count:' + new Date(deps.now()).toISOString().slice(0, 10);
+  const n = parseInt(await deps.store.get(day) || '0', 10) || 0;
+  if (n >= MAX_SHARES_PER_DAY) return { ok: false, status: 429, error: 'The coop has shared its fill for today. Try again tomorrow.' };
+  await deps.store.set(day, String(n + 1));
+  let id = '';
+  for (let i = 0; i < 16; i++) id += ID_ALPHA[randomInt(ID_ALPHA.length)];
+  await deps.store.set('r:' + id, JSON.stringify({ sharedAt: deps.now(), report }));
+  return { ok: true, status: 200, id };
+}
+export async function loadShare(id, deps) {
+  const gone = { ok: false, status: 404, error: 'That shared result has expired or never existed. Shared results last ' + SHARE_DAYS + ' days.' };
+  if (!SHARE_ID.test(String(id))) return gone;
+  let saved;
+  try { saved = JSON.parse(await deps.store.get('r:' + id) || 'null'); } catch { saved = null; }
+  if (!saved || !saved.report) return gone;
+  const expiresAt = saved.sharedAt + SHARE_DAYS * 86400000;
+  if (deps.now() > expiresAt) { try { await deps.store.delete('r:' + id); } catch { /* it is unreadable either way */ } return gone; }
+  return { ok: true, status: 200, report: saved.report, sharedAt: saved.sharedAt, expiresAt };
+}
+
 export default async (req, context) => {
   const origin = req.headers.get('origin') || '';
   if (req.method === 'OPTIONS') {
     return new Response(null, { status: 204, headers: ALLOWED_ORIGINS.has(origin) ? { 'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Methods': 'POST', 'Access-Control-Allow-Headers': 'Content-Type', 'Vary': 'Origin' } : {} });
   }
-  if (req.method === 'GET') return json({ ok: true }, 200, origin);
-  if (req.method !== 'POST') return json({ ok: false, error: 'Use POST.' }, 405, origin);
   const ip = (context && context.ip) || req.headers.get('x-nf-client-connection-ip') || 'unknown';
+  if (req.method === 'GET') {
+    const shareId = new URL(req.url).searchParams.get('share');
+    if (!shareId) return json({ ok: true }, 200, origin);
+    if (limited('get:' + ip, 30)) return json({ ok: false, error: 'Slow down a little.' }, 429, origin);
+    try { const r = await loadShare(shareId, { store: await shareStore(), now: Date.now }); return json(r, r.status, origin); }
+    catch { return json({ ok: false, error: 'The shared result could not be opened just now.' }, 500, origin); }
+  }
+  if (req.method !== 'POST') return json({ ok: false, error: 'Use POST.' }, 405, origin);
   if (limited(ip, 6)) return json({ ok: false, error: 'That is a lot of eggs. Try again in a minute.' }, 429, origin);
   let body;
-  try { const raw = await req.text(); if (raw.length > 4000) throw new Error('too long'); body = JSON.parse(raw); }
+  try { const raw = await req.text(); if (raw.length > MAX_SHARE_BYTES + 2000) throw new Error('too long'); body = JSON.parse(raw); }
   catch { return json({ ok: false, error: 'Send {"url": "https://..."}.' }, 400, origin); }
+  if (body && body.action === 'share') {
+    try { const r = await shareReport(body.report, body.seal, { key: shareKey(), store: await shareStore(), now: Date.now }); return json(r, r.status, origin); }
+    catch { return json({ ok: false, error: 'The result could not be saved just now.' }, 500, origin); }
+  }
   let url = typeof body.url === 'string' ? body.url.trim().slice(0, 1000) : '';
   if (url && !/^[a-z][a-z0-9+.-]*:/i.test(url)) url = 'https://' + url;
   try {
     const report = await candle(url, { fetch, lookup, review: jaguarReview });
-    return json(report, report.ok ? 200 : 400, origin);
+    const key = shareKey();
+    const sealed = report.ok && key && JSON.stringify(report).length <= MAX_SHARE_BYTES ? { ...report, seal: sealReport(report, key) } : report;
+    return json(sealed, report.ok ? 200 : 400, origin);
   } catch {
     return json({ ok: false, error: 'The check failed on our side. That one is on the chickens.' }, 500, origin);
   }
