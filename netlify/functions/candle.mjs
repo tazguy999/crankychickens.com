@@ -827,22 +827,26 @@ export function buildTwin(profile, seed, avoid = []) {
   };
   const range = { 'total-space': [band.a, 10], 'room-count': [band.n, 1], 'venue-count': [band.n, 1], 'guest-rooms': [band.g, 1], 'ballroom-count': [[2, 6], 1], 'breakout-count': [band.n, 1] };
   let roomAt = 0;
+  // What is true of this made-up venue. Where the twin states a fact two ways, the first is taken as the true one.
+  const truth = { venue, place, host, rooms: [] };
   for (const c of profile.conflicts) {
     if (c.kind === 'room-capacity') {
       const room = rooms[roomAt++ % rooms.length], vals = spread(c.ratios, band.c[0], band.c[1], 1);
       vals.forEach((v, k) => put(c.where[k], room + ' ' + VERBS[k % VERBS.length] + ' ' + fmt(v) + ' guests.'));
+      truth.rooms.push({ name: room, cap: vals[0] });
     } else if (say[c.kind]) {
       const [[lo, hi], step] = range[c.kind], vals = spread(c.ratios, lo, hi, step);
       vals.forEach((v, k) => put(c.where[k], say[c.kind](v)));
+      if (!(c.kind in truth)) truth[c.kind] = vals[0];
     }
   }
   const has = kind => profile.conflicts.some(c => c.kind === kind);
-  if (profile.planner[1] === 'yes' && !has('total-space')) put('page text', say['total-space'](fresh(band.a[0], band.a[1], 10)));
-  if (profile.planner[2] === 'yes') put('page text', say['room-count'](fresh(band.n[0], band.n[1])));
-  if (profile.planner[3] === 'yes' && !has('guest-rooms')) put('page text', say['guest-rooms'](fresh(band.g[0], band.g[1])));
+  if (profile.planner[1] === 'yes' && !has('total-space')) put('page text', say['total-space'](truth['total-space'] = fresh(band.a[0], band.a[1], 10)));
+  if (profile.planner[2] === 'yes') { const n = fresh(band.n[0], band.n[1]); put('page text', say['room-count'](n)); if (!('room-count' in truth)) truth['room-count'] = n; }
+  if (profile.planner[3] === 'yes' && !has('guest-rooms')) put('page text', say['guest-rooms'](truth['guest-rooms'] = fresh(band.g[0], band.g[1])));
   const plain = Math.max(0, profile.namedRooms - profile.conflicts.filter(c => c.kind === 'room-capacity').length);
-  for (let i = 0; i < plain; i++) meet.push(rooms[roomAt++ % rooms.length] + ' ' + VERBS[i % VERBS.length] + ' ' + fmt(fresh(band.c[0], band.c[1], 5)) + ' guests.');
-  if (profile.unnamedCapacity) meet.push('For the largest events, the grounds take up to ' + fmt(fresh(band.c[1], band.c[1] * 2, 10)) + ' guests.');
+  for (let i = 0; i < plain; i++) { const name = rooms[roomAt++ % rooms.length], cap = fresh(band.c[0], band.c[1], 5); meet.push(name + ' ' + VERBS[i % VERBS.length] + ' ' + fmt(cap) + ' guests.'); truth.rooms.push({ name, cap }); }
+  if (profile.unnamedCapacity) meet.push('For the largest events, the grounds take up to ' + fmt(truth.wholeVenue = fresh(band.c[1], band.c[1] * 2, 10)) + ' guests.');
 
   const links = [];
   if (profile.files.chart) links.push('<a href="/files/capacity-chart.pdf">Capacity chart</a>');
@@ -865,7 +869,47 @@ export function buildTwin(profile, seed, avoid = []) {
     '/meetings/': page('Meetings and events | ' + venue, meta.length ? meta.join(' ') : 'Plan a meeting, retreat or celebration at a fictional venue.', meetBody, profile.thin ? ldTag : ''),
     '/robots.txt': profile.botsBlocked.length ? profile.botsBlocked.map(t => 'User-agent: ' + t + '\nDisallow: /\n').join('\n') : 'User-agent: *\nAllow: /\n',
   };
-  return { seed, name: venue + ', ' + place, url: 'https://' + host + '/', files };
+  // Fill in whatever the twin left unsaid, as the venue would when asked. The room list is the room count,
+  // and the rooms' floor areas add up to the total, so the Fact Sheet cannot disagree with itself.
+  if (!('guest-rooms' in truth)) truth['guest-rooms'] = fresh(band.g[0], band.g[1]);
+  if (!('total-space' in truth)) truth['total-space'] = fresh(band.a[0], band.a[1], 10);
+  const wanted = Math.min(60, Math.max(3, truth.rooms.length, truth['room-count'] || truth['venue-count'] || int(4, 8)));
+  const seen = new Set(truth.rooms.map(x => x.name));
+  const spare = rooms.filter(n => !seen.has(n)).concat('ABCDEFGHJKLMNPQRSTUVWXYZ'.split('').map(l => 'Nest Box ' + l), 'ABCDEFGHJKLMNPQRSTUVWXYZ'.split('').map(l => 'Roost Row ' + l));
+  while (truth.rooms.length < wanted) truth.rooms.push({ name: spare.shift(), cap: fresh(Math.max(8, Math.round(band.c[0] / 3)), band.c[1], 2) });
+  truth['room-count'] = truth.rooms.length;
+  truth.rooms.sort((x, y) => y.cap - x.cap);
+  const capSum = truth.rooms.reduce((n, x) => n + x.cap, 0);
+  let left = truth['total-space'];
+  truth.rooms.forEach((x, i) => { x.sqft = i === truth.rooms.length - 1 ? left : Math.max(10, Math.round(truth['total-space'] * x.cap / capSum / 10) * 10); left -= x.sqft; });
+  if (truth.rooms[truth.rooms.length - 1].sqft < 10) { truth['total-space'] += 10 - truth.rooms[truth.rooms.length - 1].sqft; truth.rooms[truth.rooms.length - 1].sqft = 10; }
+  return { seed, name: venue + ', ' + place, url: 'https://' + host + '/', files, truth };
+}
+
+// Our "after": one page that states each fact a planner asks for exactly once, in plain text a bot can read,
+// with the same facts as structured data. For a real venue the facts would come from the venue. For a twin
+// they come from the twin's own made-up truth.
+export function buildFactSheet(truth) {
+  const fmt = n => Number(n).toLocaleString('en-US');
+  const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+  const big = truth.rooms[0];
+  const ld = {
+    '@context': 'https://schema.org', '@type': 'Hotel', name: truth.venue, numberOfRooms: truth['guest-rooms'], maximumAttendeeCapacity: big.cap,
+    containsPlace: truth.rooms.map(x => ({ '@type': 'MeetingRoom', name: x.name, maximumAttendeeCapacity: x.cap, floorSize: { '@type': 'QuantitativeValue', value: x.sqft, unitCode: 'FTK' } })),
+  };
+  return '<!DOCTYPE html>\n<html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>' + esc(truth.venue) + ': venue fact sheet</title>\n' +
+    '<meta name="description" content="The facts an event planner asks for first about ' + esc(truth.venue) + ', ' + esc(truth.place) + ': capacities, space, rooms and how to reach group sales.">\n' +
+    '<script type="application/ld+json">' + JSON.stringify(ld).replace(/</g, '\\u003c') + '</script></head>\n<body>\n<main>\n<h1>' + esc(truth.venue) + ': venue fact sheet</h1>\n' +
+    '<p><em>This venue is fictional. It is a test page made by Cranky Chickens Consulting. For a real venue, the venue confirms every fact on this page.</em></p>\n' +
+    '<h2>At a glance</h2>\n<dl>\n' +
+    '<dt>Guest rooms</dt><dd>' + esc(truth.venue) + ' has ' + fmt(truth['guest-rooms']) + ' guest rooms.</dd>\n' +
+    '<dt>Meeting and event rooms</dt><dd>There are ' + truth.rooms.length + ' meeting rooms, each listed below.</dd>\n' +
+    '<dt>Total event space</dt><dd>Together they come to ' + fmt(truth['total-space']) + ' sq ft of event space.</dd>\n' +
+    '<dt>Largest space</dt><dd>' + esc(big.name) + ' holds ' + fmt(big.cap) + ' guests and is the largest space.</dd>\n' +
+    (truth.wholeVenue ? '<dt>Whole venue</dt><dd>For one event across the whole grounds, the limit is ' + fmt(truth.wholeVenue) + ' guests.</dd>\n' : '') + '</dl>\n' +
+    '<h2>Capacity chart</h2>\n<table>\n<thead><tr><th scope="col">Room name</th><th scope="col">How many it holds</th><th scope="col">Floor area</th></tr></thead>\n<tbody>\n' +
+    truth.rooms.map(x => '<tr><th scope="row">' + esc(x.name) + '</th><td>' + fmt(x.cap) + ' guests</td><td>' + fmt(x.sqft) + ' sq ft</td></tr>').join('\n') + '\n</tbody>\n</table>\n' +
+    '<h2>Group sales</h2>\n<p>Write to sales@' + esc(truth.host) + ' or <a href="/plan/request-for-proposal/">request a proposal</a>.</p>\n</main>\n</body></html>\n';
 }
 
 const numbersIn = t => [...new Set((String(t).match(/\d[\d,]*\d/g) || []).map(n => n.replace(/,/g, '')).filter(n => n.length >= 3))];
@@ -896,15 +940,20 @@ export async function makeTwin(report, firstSeed) {
   let last = null;
   for (let i = 0; i < 30; i++) {
     const twin = buildTwin(profile, (firstSeed + i * 7919) >>> 0, avoid);
-    const privacy = privacyCheck(report, twin);
+    const sheetHtml = buildFactSheet(twin.truth);
+    const privacy = privacyCheck(report, { name: twin.name, files: { ...twin.files, '/fact-sheet/': sheetHtml } });
     const deps = {
       lookup: async () => [{ address: '93.184.216.34' }],
       fetch: async (u) => { const body = twin.files[new URL(u).pathname]; return body == null ? new Response('', { status: 404 }) : new Response(body, { headers: { 'content-type': u.endsWith('.txt') ? 'text/plain' : 'text/html' } }); },
     };
     const twinReport = await candle(twin.url, deps);
     const diffs = profileDiff(profile, defectProfile(twinReport));
+    const sheetReport = await candle(twin.url + 'fact-sheet/', { lookup: deps.lookup, fetch: async (u) => new URL(u).pathname === '/fact-sheet/' ? new Response(sheetHtml, { headers: { 'content-type': 'text/html' } }) : new Response('', { status: 404 }) });
+    const side = rep => ({ planner: (rep.planner || []).map(q => ({ q: q.q, status: q.status, answer: q.answer })), found: (rep.planner || []).filter(q => q.status === 'yes').length, flags: rep.facts.filter(g => g.check).length, oddLinks: (rep.oddLinks || []).length, filesOnly: (rep.documents || []).filter(d => d.factual).length });
     last = { ok: true, status: 200, profile: profileLines(profile), twin, tries: i + 1, fidelity: { ok: !diffs.length, diffs }, privacy,
       twinSummary: { planner: (twinReport.planner || []).filter(q => q.status === 'yes').length + ' of ' + (twinReport.planner || []).length, flags: twinReport.facts.filter(g => g.check).length } };
+    last.before = side(twinReport); last.after = side(sheetReport); last.factSheet = sheetHtml;
+    delete last.twin.truth;
     last.twinSummary.flagsText = last.twinSummary.flags === 1 ? '1 number to check' : last.twinSummary.flags + ' numbers to check';
     if (privacy.ok && !diffs.length) break;
   }

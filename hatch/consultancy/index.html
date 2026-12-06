@@ -236,7 +236,7 @@
 
   // The fictional twin: a made-up venue site with the same defects and none of the same names or numbers.
   function twinBlock(r) {
-    var b = block('For builders: a fictional twin', 'Builds a made-up venue website that fails the same checks as this one, for the same reasons, while sharing no name, number or sentence with it. Use it to test and demo without pointing at a real venue.');
+    var b = block('For builders: a fictional twin and its Fact Sheet', 'Builds a made-up venue website that fails the same checks as this one, for the same reasons, while sharing no name, number or sentence with it. Then builds our Fact Sheet for that made-up venue and candles both, so you can see before and after without pointing at a real venue.');
     var btn = el('button', '', 'Build the twin'), box = el('div');
     btn.type = 'button';
     btn.addEventListener('click', function () {
@@ -258,11 +258,29 @@
           });
           head.appendChild(el('div', 'src', 'The twin scores ' + a.twinSummary.planner + ' planner answers with ' + a.twinSummary.flagsText + '. We cannot search the web for the twin\u2019s wording from here, so do that once before publishing one.'));
           box.appendChild(head);
+          if (a.before && a.after) {
+            var ba = el('div', 'card'), TG = { yes: ['good', 'found'], conflict: ['warn', 'more than one answer'], file: ['warn', 'in a file only'], no: ['bad', 'not found'] };
+            ba.appendChild(el('h3', '', 'Before and after'));
+            var wrap = el('div', 'scroll'), tb = el('table'), hr = el('tr');
+            ['A planner asks', 'The twin (before)', 'Our Fact Sheet (after)'].forEach(function (x) { hr.appendChild(el('th', '', x)); });
+            tb.appendChild(hr);
+            var cell = function (q) { var td = el('td'), g = TG[q.status] || TG.no; td.appendChild(el('span', 'tag ' + g[0], g[1])); td.appendChild(el('div', 'src', q.answer)); return td; };
+            a.before.planner.forEach(function (q, i) { var tr = el('tr'), first = el('td', '', q.q); first.style.whiteSpace = 'normal'; first.style.fontFamily = 'inherit'; first.style.fontSize = '0.9rem'; tb.appendChild(add(tr, first, cell(q), cell(a.after.planner[i]))); });
+            var sum = function (x) { return x.found + ' of 6 answered, ' + x.flags + ' numbers that disagree, ' + x.filesOnly + ' facts in files, ' + x.oddLinks + ' mistaken links'; };
+            add(ba, add(wrap, tb), el('div', 'src', 'Before: ' + sum(a.before) + '.'), el('div', 'src', 'After: ' + sum(a.after) + '.'),
+              el('div', 'src', 'The Fact Sheet was written to pass these checks, so a clean score here proves the page is well formed, not that it helps. Whether assistants answer better from it is the outside test.'));
+            box.appendChild(ba);
+            var pv = el('div', 'card'); pv.appendChild(el('h3', '', 'The Fact Sheet, as a person sees it'));
+            var fr = document.createElement('iframe'); fr.setAttribute('sandbox', ''); fr.setAttribute('title', 'Fact Sheet preview'); fr.srcdoc = a.factSheet;
+            fr.style.cssText = 'width:100%;height:26rem;border:1px solid #333;border-radius:6px;background:#fff';
+            pv.appendChild(fr); box.appendChild(pv);
+            a.twin.files['/fact-sheet/ (ours)'] = a.factSheet;
+          }
           var prof = el('div', 'card'); prof.appendChild(el('h3', '', 'What crossed over: the pattern only'));
           a.profile.forEach(function (line) { prof.appendChild(el('div', 'src', line)); });
           box.appendChild(prof);
           Object.keys(a.twin.files).forEach(function (path) {
-            var d = el('details'), sum = el('summary', '', 'Twin file: ' + path), pre = el('pre', '', a.twin.files[path]), cp = el('button', '', 'Copy'); cp.type = 'button';
+            var d = el('details'), sum = el('summary', '', (path.indexOf('ours') > 0 ? 'Fact Sheet file: ' : 'Twin file: ') + path), pre = el('pre', '', a.twin.files[path]), cp = el('button', '', 'Copy'); cp.type = 'button';
             cp.addEventListener('click', function () { var done = function () { cp.textContent = 'Copied'; }; if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(a.twin.files[path]).then(done, function () { cp.textContent = 'Select the text to copy'; }); else cp.textContent = 'Select the text to copy'; });
             box.appendChild(add(d, sum, pre, cp));
           });

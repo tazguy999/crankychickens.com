@@ -1,7 +1,7 @@
 // Checks for netlify/functions/candle.mjs. No network: the fetch and the DNS lookup are stand-ins.
 // Run: node scripts/candle-test.mjs
 import assert from 'node:assert/strict';
-import { defectProfile, profileDiff, buildTwin, privacyCheck, makeTwin, plannerQuestions, sealReport, openSealed, shareReport, loadShare, checkedReview, jaguarRequest, readReview, candle, parseRobots, robotsVerdict, isPrivateAddress, findFacts, groupFacts, htmlToText, readPage } from '../netlify/functions/candle.mjs';
+import { buildFactSheet, defectProfile, profileDiff, buildTwin, privacyCheck, makeTwin, plannerQuestions, sealReport, openSealed, shareReport, loadShare, checkedReview, jaguarRequest, readReview, candle, parseRobots, robotsVerdict, isPrivateAddress, findFacts, groupFacts, htmlToText, readPage } from '../netlify/functions/candle.mjs';
 
 let passed = 0;
 const t = async (name, fn) => { await fn(); passed++; console.log('  ok  ' + name); };
@@ -363,9 +363,30 @@ for (const [name, report] of Object.entries(reports)) {
       assert.equal(made.privacy.ok, true, 'seed ' + seed + ' ' + JSON.stringify(made.privacy));
       assert.match(made.twin.files['/meetings/'], /This venue is fictional/);
       assert.match(made.twin.url, /\.example\/$/);
+      // The Fact Sheet built for the twin answers all six questions, once each, with nothing left to flag.
+      assert.deepEqual(made.after.planner.map(q => q.status), ['yes', 'yes', 'yes', 'yes', 'yes', 'yes'], 'seed ' + seed + ' ' + JSON.stringify(made.after.planner));
+      assert.equal(made.after.flags, 0, 'seed ' + seed);
+      assert.equal(made.after.oddLinks + made.after.filesOnly, 0);
+      assert.deepEqual(made.before.planner.map(q => q.status), defectProfile(report).planner);
+      assert.match(made.factSheet, /This venue is fictional/);
+      assert.equal(made.twin.truth, undefined);
     }
   });
 }
+
+await t('a Fact Sheet agrees with itself: the rooms listed are the room count, and their areas add up to the total', () => {
+  for (const seed of [3, 44, 555, 6666]) for (const report of Object.values(reports)) {
+    const twin = buildTwin(defectProfile(report), seed), tr = twin.truth;
+    assert.equal(tr.rooms.length, tr['room-count']);
+    assert.ok(tr.rooms.length >= 3);
+    assert.equal(tr.rooms.reduce((n, x) => n + x.sqft, 0), tr['total-space']);
+    assert.ok(tr.rooms.every(x => x.sqft > 0 && x.cap > 0));
+    assert.equal(new Set(tr.rooms.map(x => x.name)).size, tr.rooms.length);
+    const html = buildFactSheet(tr);
+    assert.equal((html.match(/<tr><th scope="row">/g) || []).length, tr.rooms.length);
+    assert.equal(JSON.parse(html.match(/ld\+json">([\s\S]*?)<\/script>/)[1]).containsPlace.length, tr.rooms.length);
+  }
+});
 
 await t('the privacy test catches a shared number or a shared name', async () => {
   const made = await makeTwin(reports.wine, 5);
