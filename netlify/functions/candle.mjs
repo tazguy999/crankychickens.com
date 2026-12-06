@@ -1,0 +1,433 @@
+// ─────────────────────────────────────────────────────────────
+//  candle.mjs  —  Netlify function (v2)
+//  The Candling: hold a website up to the light and report what a plain, non-browser bot receives.
+//
+//  It fetches the page the visitor names (and up to two same-site pages that look like fact pages),
+//  without running any JavaScript, and reports only things anyone can check by hand:
+//    • what came back (status, how much readable text, title, description)
+//    • what robots.txt says to the main AI crawlers
+//    • numbers the site states more than once, side by side, so a person can see if they disagree
+//    • facts that live in a PDF or an outside viewer instead of on the page
+//    • whether the contact email is readable
+//  No model is called and nothing is stored. It makes no claim about rankings, citations or revenue.
+//
+//  POST /.netlify/functions/candle   {url}   → report (see candle())
+//  GET  /.netlify/functions/candle           → {ok:true}
+//
+//  Safety: http/https on the default ports only; every hop of every redirect is resolved and refused
+//  if it points at a private or local address; replies are capped in size and time; the bot names
+//  itself honestly and stops if robots.txt asks it to stay out.
+// ─────────────────────────────────────────────────────────────
+import { lookup } from 'node:dns/promises';
+import net from 'node:net';
+
+const UA = 'CrankyChickensCandler/1.0 (+https://hatch.crankychickens.com/consultancy/; one page check asked for by a person)';
+const UA_TOKEN = 'CrankyChickensCandler';
+const MAX_BYTES = 1500000;
+const ALLOWED_ORIGINS = new Set(['https://hatch.crankychickens.com', 'https://crankychickens.com', 'https://www.crankychickens.com']);
+
+// The names are the robots.txt tokens each operator documents. Google-Extended is a control token only:
+// it never shows up in a server log, because the fetching is done by Google's ordinary crawlers.
+export const AI_BOTS = [
+  { token: 'OAI-SearchBot', who: 'OpenAI', job: 'builds the index ChatGPT search answers from' },
+  { token: 'ChatGPT-User', who: 'OpenAI', job: 'fetches a page when a person asks ChatGPT about it', onDemand: true },
+  { token: 'GPTBot', who: 'OpenAI', job: 'collects training data' },
+  { token: 'Claude-SearchBot', who: 'Anthropic', job: 'builds the index Claude search answers from' },
+  { token: 'Claude-User', who: 'Anthropic', job: 'fetches a page when a person asks Claude about it', onDemand: true },
+  { token: 'ClaudeBot', who: 'Anthropic', job: 'collects training data' },
+  { token: 'PerplexityBot', who: 'Perplexity', job: 'builds the index Perplexity answers from' },
+  { token: 'Perplexity-User', who: 'Perplexity', job: 'fetches a page when a person asks Perplexity about it', onDemand: true },
+  { token: 'Googlebot', who: 'Google', job: 'Google Search, which Google\u2019s AI answers draw on' },
+  { token: 'Google-Extended', who: 'Google', job: 'a switch for Gemini training use, not a crawler', control: true },
+  { token: 'CCBot', who: 'Common Crawl', job: 'an open crawl many AI labs train on' },
+];
+
+const json = (o, status = 200, origin = '') => new Response(JSON.stringify(o), {
+  status,
+  headers: {
+    'Content-Type': 'application/json', 'Cache-Control': 'no-store',
+    ...(ALLOWED_ORIGINS.has(origin) ? { 'Access-Control-Allow-Origin': origin, 'Vary': 'Origin' } : {}),
+  },
+});
+
+// In-memory rate limit: a speed bump, not a wall (it resets with the function instance).
+const hits = new Map();
+function limited(ip, max) {
+  const now = Date.now();
+  const a = (hits.get(ip) || []).filter(t => now - t < 60000);
+  if (a.length >= max) { hits.set(ip, a); return true; }
+  a.push(now); hits.set(ip, a);
+  if (hits.size > 5000) hits.clear();
+  return false;
+}
+
+// ── Address safety ───────────────────────────────────────────
+export function isPrivateAddress(ip) {
+  if (net.isIPv4(ip)) {
+    const [a, b] = ip.split('.').map(Number);
+    return a === 0 || a === 10 || a === 127 || (a === 100 && b >= 64 && b <= 127) || (a === 169 && b === 254) ||
+      (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 192 && b === 0) ||
+      (a === 198 && (b === 18 || b === 19)) || a >= 224;
+  }
+  const s = ip.toLowerCase();
+  if (s === '::' || s === '::1') return true;
+  if (s.startsWith('::ffff:')) { const v4 = s.slice(7); return net.isIPv4(v4) ? isPrivateAddress(v4) : true; }
+  return /^(fc|fd|fe[89ab]|ff|64:ff9b)/.test(s);
+}
+
+async function safeUrl(u, deps) {
+  let p;
+  try { p = new URL(u); } catch { return { ok: false, why: 'That is not a web address.' }; }
+  if (p.protocol !== 'http:' && p.protocol !== 'https:') return { ok: false, why: 'Only http and https addresses can be checked.' };
+  if (p.username || p.password) return { ok: false, why: 'Addresses with a login in them cannot be checked.' };
+  if (p.port && p.port !== '80' && p.port !== '443') return { ok: false, why: 'Only the standard web ports can be checked.' };
+  const host = p.hostname.replace(/^\[|\]$/g, '').toLowerCase();
+  if (!host.includes('.') && !net.isIP(host)) return { ok: false, why: 'That is not a public web address.' };
+  if (/(^|\.)(localhost|local|internal|lan|home|corp|test|invalid)$/.test(host)) return { ok: false, why: 'That is not a public web address.' };
+  let addrs;
+  if (net.isIP(host)) addrs = [host];
+  else {
+    try { addrs = (await deps.lookup(host, { all: true })).map(a => a.address); }
+    catch { return { ok: false, why: 'That address does not resolve to a website.' }; }
+  }
+  if (!addrs.length || addrs.some(isPrivateAddress)) return { ok: false, why: 'That is not a public web address.' };
+  return { ok: true, url: p };
+}
+
+// Fetch one address without a browser: redirects are followed by hand so every hop is checked.
+async function fetchCapped(start, ms, deps) {
+  let url = start;
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), ms);
+  try {
+    for (let hop = 0; hop < 5; hop++) {
+      const chk = await safeUrl(url, deps);
+      if (!chk.ok) return { url, error: chk.why };
+      const res = await deps.fetch(url, { redirect: 'manual', signal: ctl.signal, headers: { 'User-Agent': UA, 'Accept': 'text/html,text/plain;q=0.9,*/*;q=0.5' } });
+      const loc = res.headers.get('location');
+      if (res.status >= 300 && res.status < 400 && loc) { url = new URL(loc, url).href; continue; }
+      const contentType = res.headers.get('content-type') || '';
+      let text = '', bytes = 0, truncated = false;
+      if (res.body && (!contentType || /text|html|xml|json/i.test(contentType))) {
+        const reader = res.body.getReader();
+        const dec = new TextDecoder();
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          bytes += value.length;
+          text += dec.decode(value, { stream: true });
+          if (bytes >= MAX_BYTES) { truncated = true; try { await reader.cancel(); } catch { /* already closed */ } break; }
+        }
+      }
+      return { url, status: res.status, contentType, text, bytes, truncated };
+    }
+    return { url, error: 'Too many redirects.' };
+  } catch (e) {
+    return { url, error: e && e.name === 'AbortError' ? 'The site took too long to answer.' : 'The site could not be reached.' };
+  } finally { clearTimeout(timer); }
+}
+
+// ── robots.txt ───────────────────────────────────────────────
+export function parseRobots(txt) {
+  const groups = [];
+  let cur = null, lastWasAgent = false;
+  for (const raw of String(txt || '').split(/\r?\n/)) {
+    const line = raw.replace(/#.*/, '').trim();
+    const m = line.match(/^([A-Za-z-]+)\s*:\s*(.*)$/);
+    if (!m) continue;
+    const k = m[1].toLowerCase(), v = m[2].trim();
+    if (k === 'user-agent') {
+      if (!cur || !lastWasAgent) { cur = { agents: [], rules: [] }; groups.push(cur); }
+      cur.agents.push(v.toLowerCase()); lastWasAgent = true;
+    } else {
+      if ((k === 'allow' || k === 'disallow') && cur) cur.rules.push({ allow: k === 'allow', path: v });
+      lastWasAgent = false;
+    }
+  }
+  return groups;
+}
+
+function ruleMatches(rulePath, path) {
+  if (!rulePath) return false;
+  const end = rulePath.endsWith('$');
+  const body = (end ? rulePath.slice(0, -1) : rulePath).split('*').map(s => s.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('.*');
+  return new RegExp('^' + body + (end ? '$' : '')).test(path);
+}
+
+// Longest matching rule wins; Allow wins a tie. A bot named in the file ignores the * group.
+export function robotsVerdict(groups, token, path) {
+  const t = token.toLowerCase();
+  let rules = [], named = false;
+  for (const g of groups) if (g.agents.includes(t)) { rules = rules.concat(g.rules); named = true; }
+  if (!named) for (const g of groups) if (g.agents.includes('*')) rules = rules.concat(g.rules);
+  let best = null;
+  for (const r of rules) {
+    if (!ruleMatches(r.path, path)) continue;
+    if (!best || r.path.length > best.path.length || (r.path.length === best.path.length && r.allow)) best = r;
+  }
+  return { allowed: !best || best.allow, named, rule: best ? (best.allow ? 'Allow: ' : 'Disallow: ') + best.path : null };
+}
+
+// ── Reading a page the way a non-browser bot does ────────────
+const ENT = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', rsquo: '\u2019', lsquo: '\u2018', ndash: '\u2013', mdash: '\u2014', sup2: '\u00b2' };
+const decode = s => String(s).replace(/&(#x?[0-9a-f]+|[a-z0-9]+);/gi, (m, e) => {
+  if (e[0] === '#') {
+    const n = /^#x/i.test(e) ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
+    return Number.isFinite(n) && n > 31 && n < 0x110000 && (n < 0xd800 || n > 0xdfff) ? String.fromCodePoint(n) : ' ';
+  }
+  return ENT[e.toLowerCase()] ?? m;
+});
+export function htmlToText(html) {
+  return decode(String(html)
+    .replace(/<!--[\s\S]*?-->/g, ' ')
+    .replace(/<(script|style|svg|template|head)\b[\s\S]*?<\/\1\s*>/gi, ' ')
+    .replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim();
+}
+const attr = (tag, name) => {
+  const m = tag.match(new RegExp('\\s' + name + '\\s*=\\s*(?:"([^"]*)"|\'([^\']*)\'|([^\\s>]+))', 'i'));
+  return m ? decode(m[1] ?? m[2] ?? m[3] ?? '').trim() : '';
+};
+
+export function readPage(html, url) {
+  html = String(html || '');
+  const title = htmlToText((html.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1] || '');
+  let metaDescription = '';
+  for (const m of html.matchAll(/<meta\b[^>]*>/gi)) {
+    const n = (attr(m[0], 'name') || attr(m[0], 'property')).toLowerCase();
+    if (!metaDescription && (n === 'description' || n === 'og:description')) metaDescription = attr(m[0], 'content');
+  }
+  const links = [];
+  for (const m of html.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a\s*>/gi)) {
+    const href = attr('<a ' + m[1] + '>', 'href');
+    if (!href || /^(#|javascript:|mailto:|tel:)/i.test(href)) continue;
+    let abs; try { abs = new URL(href, url).href; } catch { continue; }
+    links.push({ href: abs, text: htmlToText(m[2]).slice(0, 120) });
+  }
+  const jsonld = [];
+  for (const m of html.matchAll(/<script\b[^>]*type\s*=\s*["']?application\/ld\+json["']?[^>]*>([\s\S]*?)<\/script\s*>/gi)) {
+    try { jsonld.push(JSON.parse(m[1])); } catch { /* broken structured data is skipped */ }
+  }
+  const text = htmlToText(html);
+  const words = text ? text.split(' ').length : 0;
+  const scripts = (html.match(/<script\b/gi) || []).length;
+  return {
+    url, title, metaDescription, links, jsonld, text, words, scripts,
+    thin: words < 120 && scripts >= 5,
+    emailHidden: /cdn-cgi\/l\/email-protection|__cf_email__|\[email(?:&#160;|&nbsp;|\s)protected\]/i.test(html),
+    emailsPlain: new Set(text.match(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g) || []).size,
+  };
+}
+
+// ── Numbers the site states, side by side ────────────────────
+const WORDNUM = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19, twenty: 20 };
+const NUM = '(\\d[\\d,]*(?:\\.\\d+)?\\s?k?\\+?|' + Object.keys(WORDNUM).join('|') + ')';
+const toNumber = s => {
+  const w = WORDNUM[String(s).toLowerCase().trim()];
+  if (w) return w;
+  const t = String(s).replace(/[,+\s]/g, '');
+  const v = parseFloat(t);
+  return /k$/i.test(t) ? v * 1000 : v;
+};
+const COUNT_RE = new RegExp('\\b' + NUM + '\\s+(?:[a-z-]+\\s+(?:and\\s+)?){0,2}?(meeting rooms?|events? rooms?|events? spaces?|meeting spaces?|breakout rooms?|guest ?rooms?|rooms and suites|ballrooms|venues)\\b', 'gi');
+const AREA_RE = new RegExp('\\b' + NUM + '\\s*(sq\\.?\\s?ft\\.?|square[- ]f(?:ee|oo)t|sqm|m\u00b2|m2|square met(?:er|re)s)(?=[\\s.,;)]|$)', 'gi');
+const PEOPLE_RE = new RegExp('\\b' + NUM + '\\s+(guests|attendees|people|persons|pax)\\b', 'gi');
+const SUBJECT_RE = /\b(ballroom|boardroom|terrace|lawn|rooftop|restaurant|courtyard|pavilion|theat(?:er|re)|hall|garden|lounge|foyer)\b/gi;
+const STOP = new Set(['The', 'Our', 'A', 'An', 'For', 'In', 'At', 'And', 'Of', 'Is', 'This', 'Your']);
+
+function countKey(noun) {
+  const n = noun.toLowerCase().replace(/\s+/g, ' ');
+  if (/breakout/.test(n)) return ['count:breakout', 'Breakout rooms'];
+  if (/guest|rooms and suites/.test(n)) return ['count:guestrooms', 'Guest rooms'];
+  if (/ballroom/.test(n)) return ['count:ballrooms', 'Ballrooms'];
+  if (/^venues$/.test(n)) return ['count:venues', 'Venues'];
+  return ['count:meeting', 'Meeting and event rooms'];
+}
+
+// Which named space is a people-count about? The nearest space noun, with any capitalized name in front of it.
+function subjectNear(text, start, end) {
+  // Stay inside the sentence the number is in, so the room in the sentence before is not blamed.
+  let from = Math.max(0, start - 90), to = Math.min(text.length, end + 45);
+  const cut = text.slice(from, start).search(/[.!?]\s(?![\s\S]*[.!?]\s)/);
+  if (cut >= 0) from += cut + 2;
+  const stop = text.slice(end, to).search(/[.!?](\s|$)/);
+  if (stop >= 0) to = end + stop;
+  const win = text.slice(from, to);
+  let best = null;
+  for (const m of win.matchAll(SUBJECT_RE)) {
+    const pos = from + m.index;
+    const dist = pos < start ? start - (pos + m[0].length) : (pos - end) + 20;   // a noun before the number is preferred
+    if (!best || dist < best.dist) best = { dist, pos, noun: m[0] };
+  }
+  if (!best) return null;
+  const before = text.slice(Math.max(0, best.pos - 40), best.pos).trim().split(/\s+/);
+  const name = [];
+  for (let i = before.length - 1; i >= 0 && name.length < 3; i--) {
+    if (/^[A-Z][\w'\u2019.-]*$/.test(before[i]) && !STOP.has(before[i])) name.unshift(before[i]); else break;
+  }
+  return (name.join(' ') + ' ' + best.noun).trim().replace(/\s+/g, ' ');
+}
+
+export function findFacts(text, page, where) {
+  const out = [];
+  const snip = (i, len) => text.slice(Math.max(0, i - 50), Math.min(text.length, i + len + 50)).trim();
+  for (const m of text.matchAll(COUNT_RE)) {
+    const [key, label] = countKey(m[2]);
+    out.push({ key, label, value: toNumber(m[1]), unit: '', single: true, page, where, snippet: snip(m.index, m[0].length) });
+  }
+  for (const m of text.matchAll(AREA_RE)) {
+    const metric = /m|met/i.test(m[2]) && !/f/i.test(m[2]);
+    const after = text.slice(m.index + m[0].length, m.index + m[0].length + 70);
+    const total = /^\.?\s+of\s+(?:[\w,&-]+\s+){0,6}?(space|facilities|venues?)\b/i.test(after);
+    out.push({
+      key: (total ? 'area:total:' : 'area:any:') + (metric ? 'm2' : 'sqft'),
+      label: (total ? 'Total space claimed' : 'Sizes mentioned') + (metric ? ' (m\u00b2)' : ' (sq ft)'),
+      value: toNumber(m[1]), unit: metric ? ' m\u00b2' : ' sq ft', single: total, page, where, snippet: snip(m.index, m[0].length),
+    });
+  }
+  for (const m of text.matchAll(PEOPLE_RE)) {
+    const value = toNumber(m[1]);
+    if (!(value >= 10)) continue;
+    const subject = subjectNear(text, m.index, m.index + m[0].length);
+    out.push({
+      key: 'people:' + (subject ? subject.toLowerCase() : ''),
+      label: subject ? 'How many people: ' + subject : 'People counts with no room named',
+      value, unit: ' people', single: !!subject, page, where, snippet: snip(m.index, m[0].length),
+    });
+  }
+  return out;
+}
+
+function jsonldFacts(node, page, out, types, depth = 0) {
+  if (!node || depth > 6) return;
+  if (Array.isArray(node)) { for (const n of node) jsonldFacts(n, page, out, types, depth + 1); return; }
+  if (typeof node !== 'object') return;
+  const t = node['@type'];
+  for (const x of Array.isArray(t) ? t : [t]) if (typeof x === 'string') types.add(x.slice(0, 40));
+  const n = Number(node.numberOfRooms && typeof node.numberOfRooms === 'object' ? node.numberOfRooms.value : node.numberOfRooms);
+  if (Number.isFinite(n) && n > 0) out.push({ key: 'count:guestrooms', label: 'Guest rooms', value: n, unit: '', single: true, page, where: 'structured data', snippet: 'numberOfRooms: ' + n });
+  const c = Number(node.maximumAttendeeCapacity);
+  if (Number.isFinite(c) && c > 0) out.push({ key: 'people:', label: 'People counts with no room named', value: c, unit: ' people', single: false, page, where: 'structured data', snippet: 'maximumAttendeeCapacity: ' + c });
+  if (typeof node.description === 'string') out.push(...findFacts(decode(node.description).replace(/\s+/g, ' '), page, 'structured data'));
+  for (const k of Object.keys(node)) if (typeof node[k] === 'object') jsonldFacts(node[k], page, out, types, depth + 1);
+}
+
+// Group every stated number by what it is about. A group is flagged only when it is the kind of thing
+// that should have one answer (a count, a claimed total, one named room) and the site gives more than one.
+export function groupFacts(facts) {
+  const groups = new Map();
+  for (const f of facts) {
+    if (!Number.isFinite(f.value)) continue;
+    let g = groups.get(f.key);
+    if (!g) { g = { key: f.key, label: f.label, single: f.single, unit: f.unit, values: new Map() }; groups.set(f.key, g); }
+    let v = g.values.get(f.value);
+    if (!v) { v = { value: f.value, times: 0, sources: [] }; g.values.set(f.value, v); }
+    v.times++;
+    if (v.sources.length < 3 && !v.sources.some(s => s.page === f.page && s.where === f.where)) v.sources.push({ page: f.page, where: f.where, snippet: f.snippet.slice(0, 180) });
+  }
+  return [...groups.values()].map(g => {
+    const values = [...g.values.values()].sort((a, b) => b.value - a.value);
+    return { key: g.key, label: g.label, unit: g.unit, check: g.single && values.length > 1, values: values.slice(0, 8), more: Math.max(0, values.length - 8) };
+  }).sort((a, b) => (b.check - a.check) || a.label.localeCompare(b.label));
+}
+
+const DOC_HOST = /(^|\.)(acrobat\.adobe\.com|publuu\.com|issuu\.com|flipsnack\.com|heyzine\.com|socialtables\.com)$/i;
+const FACTISH = /capacit|chart|floor|fact|spec|brochure|menu|pric|rate|plan|sheet|packag/i;
+export function findDocuments(pages) {
+  const seen = new Set(), out = [];
+  for (const p of pages) for (const l of p.links || []) {
+    let u; try { u = new URL(l.href); } catch { continue; }
+    const pdf = /\.pdf$/i.test(u.pathname);
+    if (!pdf && !DOC_HOST.test(u.hostname)) continue;
+    if (seen.has(l.href)) continue; seen.add(l.href);
+    out.push({ href: l.href.slice(0, 400), text: l.text || decodeURIComponentSafe(u.pathname.split('/').pop() || ''), kind: pdf ? 'PDF' : 'outside viewer', page: p.url, factual: FACTISH.test(l.text + ' ' + u.pathname) });
+  }
+  return out.sort((a, b) => b.factual - a.factual).slice(0, 25);
+}
+function decodeURIComponentSafe(s) { try { return decodeURIComponent(s); } catch { return s; } }
+
+const FACT_PAGE = /meeting|event|venue|gather|group|wedding|conference|banquet|facilit|about|fact|contact/i;
+function pickFactPages(page, origin) {
+  const seen = new Set([page.url.replace(/[#?].*$/, '').replace(/\/$/, '')]), out = [];
+  for (const l of page.links) {
+    let u; try { u = new URL(l.href); } catch { continue; }
+    if (u.origin !== origin || /\.(pdf|jpe?g|png|gif|webp|zip|docx?)$/i.test(u.pathname)) continue;
+    const clean = (u.origin + u.pathname).replace(/\/$/, '');
+    if (seen.has(clean) || !FACT_PAGE.test(u.pathname + ' ' + l.text)) continue;
+    seen.add(clean);
+    out.push({ href: u.origin + u.pathname + u.search, score: (/meeting|event|venue|gather/i.test(u.pathname) ? 2 : 0) + (u.pathname.split('/').filter(Boolean).length <= 2 ? 1 : 0) });
+  }
+  return out.sort((a, b) => b.score - a.score).slice(0, 2).map(x => x.href);
+}
+
+// ── The whole check ──────────────────────────────────────────
+export async function candle(input, deps = { fetch, lookup }) {
+  const first = await safeUrl(String(input || '').trim(), deps);
+  if (!first.ok) return { ok: false, error: first.why };
+  const start = first.url;
+  start.hash = '';
+  const report = { ok: true, checkedAt: new Date().toISOString(), asked: start.href, botName: UA_TOKEN, robots: null, stoppedByRobots: false, pages: [], facts: [], documents: [], email: null, structuredData: [], reproduce: '' };
+  report.reproduce = "curl -sL '" + start.href.replace(/'/g, '%27') + "'";
+
+  // 1. robots.txt first, so the bot can stop if asked to.
+  const rb = await fetchCapped(start.origin + '/robots.txt', 2500, deps);
+  const hasRobots = !rb.error && rb.status === 200 && !/<html/i.test(rb.text.slice(0, 500));
+  const groups = hasRobots ? parseRobots(rb.text) : [];
+  const path = start.pathname + start.search;
+  report.robots = {
+    found: hasRobots, status: rb.error ? null : rb.status, note: rb.error || '',
+    bots: AI_BOTS.map(b => ({ ...b, ...robotsVerdict(groups, b.token, path) })),
+  };
+  if (!robotsVerdict(groups, UA_TOKEN, path).allowed) { report.stoppedByRobots = true; return report; }
+
+  // 2. The page itself.
+  const main = await fetchCapped(start.href, 4000, deps);
+  const pages = [];
+  const addPage = (r) => {
+    if (r.error || !r.text) { report.pages.push({ url: r.url, status: r.status || null, error: r.error || (r.status >= 400 ? '' : 'The reply was not a readable page.'), words: 0 }); return null; }
+    const p = readPage(r.text, r.url);
+    pages.push(p);
+    report.pages.push({ url: p.url, status: r.status, title: p.title.slice(0, 200), metaDescription: p.metaDescription.slice(0, 400), bytes: r.bytes, truncated: r.truncated, words: p.words, scripts: p.scripts, thin: p.thin, sample: p.text.slice(0, 500) });
+    return p;
+  };
+  const mainPage = addPage(main);
+  if (!mainPage || main.status >= 400) return report;
+
+  // 3. Up to two same-site pages that look like they hold facts.
+  const extra = pickFactPages(mainPage, new URL(main.url).origin).filter(h => robotsVerdict(groups, UA_TOKEN, new URL(h).pathname).allowed);
+  for (const r of await Promise.all(extra.map(h => fetchCapped(h, 2500, deps)))) if (!(r.status >= 400)) addPage(r);
+
+  // 4. What the pages say.
+  const facts = [], types = new Set();
+  for (const p of pages) {
+    facts.push(...findFacts(p.text, p.url, 'page text'));
+    if (p.metaDescription) facts.push(...findFacts(p.metaDescription, p.url, 'meta description'));
+    jsonldFacts(p.jsonld, p.url, facts, types);
+  }
+  report.facts = groupFacts(facts);
+  report.documents = findDocuments(pages);
+  report.email = { hidden: pages.some(p => p.emailHidden), readable: pages.reduce((n, p) => n + p.emailsPlain, 0) };
+  report.structuredData = [...types].slice(0, 20);
+  return report;
+}
+
+export default async (req, context) => {
+  const origin = req.headers.get('origin') || '';
+  if (req.method === 'OPTIONS') {
+    return new Response(null, { status: 204, headers: ALLOWED_ORIGINS.has(origin) ? { 'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Methods': 'POST', 'Access-Control-Allow-Headers': 'Content-Type', 'Vary': 'Origin' } : {} });
+  }
+  if (req.method === 'GET') return json({ ok: true }, 200, origin);
+  if (req.method !== 'POST') return json({ ok: false, error: 'Use POST.' }, 405, origin);
+  const ip = (context && context.ip) || req.headers.get('x-nf-client-connection-ip') || 'unknown';
+  if (limited(ip, 6)) return json({ ok: false, error: 'That is a lot of eggs. Try again in a minute.' }, 429, origin);
+  let body;
+  try { const raw = await req.text(); if (raw.length > 4000) throw new Error('too long'); body = JSON.parse(raw); }
+  catch { return json({ ok: false, error: 'Send {"url": "https://..."}.' }, 400, origin); }
+  let url = typeof body.url === 'string' ? body.url.trim().slice(0, 1000) : '';
+  if (url && !/^[a-z][a-z0-9+.-]*:/i.test(url)) url = 'https://' + url;
+  try {
+    const report = await candle(url);
+    return json(report, report.ok ? 200 : 400, origin);
+  } catch {
+    return json({ ok: false, error: 'The check failed on our side. That one is on the chickens.' }, 500, origin);
+  }
+};

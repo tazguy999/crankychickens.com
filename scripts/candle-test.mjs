@@ -1,0 +1,173 @@
+// Checks for netlify/functions/candle.mjs. No network: the fetch and the DNS lookup are stand-ins.
+// Run: node scripts/candle-test.mjs
+import assert from 'node:assert/strict';
+import { candle, parseRobots, robotsVerdict, isPrivateAddress, findFacts, groupFacts, htmlToText, readPage } from '../netlify/functions/candle.mjs';
+
+let passed = 0;
+const t = async (name, fn) => { await fn(); passed++; console.log('  ok  ' + name); };
+
+const HOME = `<!doctype html><html><head><title>The Henhouse Hotel &amp; Conference Coop</title>
+<meta name="description" content="A hotel with 15,000+ sq ft of event space and 240 guest rooms.">
+<script type="application/ld+json">{"@type":"Hotel","numberOfRooms":255,"description":"Home of the Grand Ballroom."}</script>
+<script>var x = "999 guests should never be read from a script";</script></head>
+<body><nav><a href="/meetings/">Meetings &amp; Events</a> <a href="/about">About</a> <a href="/rooms/deluxe-king">Rooms</a>
+<a href="https://elsewhere.example/meetings">Partner</a></nav>
+<h1>Welcome</h1><p>Our 240 guest rooms sit above 10 event rooms. For up to 300 guests, our Ballroom is the place.</p>
+<p>Write to <a href="/cdn-cgi/l/email-protection#abc">[email&#160;protected]</a></p></body></html>`;
+
+const MEET = `<html><head><title>Meetings</title></head><body>
+<p>Explore our 10 meeting and events rooms across 10,830 square feet. We have 9 MEETING SPACES to choose from.</p>
+<p>The pillar-free Ballroom hosts up to 450 guests. The Egg Room is 1,200 sq ft and seats 40 people.</p>
+<p>With 22,000 square feet of flexible meeting and event space, there is room to roost.</p>
+<a href="/files/Capacity-Chart-DRAFT.pdf">Capacity chart</a> <a href="/files/lunch.pdf">Lunch</a>
+<a href="https://acrobat.adobe.com/id/urn:abc">Floor plans</a></body></html>`;
+
+const SITE = {
+  'https://henhouse.example/robots.txt': { body: 'User-agent: *\nDisallow: /private/\n\nUser-agent: GPTBot\nDisallow: /\n', type: 'text/plain' },
+  'https://henhouse.example/': { body: HOME },
+  'https://henhouse.example/meetings/': { body: MEET },
+  'https://henhouse.example/about': { status: 404, body: 'nope' },
+  'https://moved.example/robots.txt': { status: 404, body: '' },
+  'https://moved.example/': { status: 302, location: 'http://169.254.169.254/latest/meta-data/' },
+  'https://closed.example/robots.txt': { body: 'User-agent: *\nDisallow: /\n', type: 'text/plain' },
+  'https://closed.example/': { body: HOME },
+  'https://wall.example/robots.txt': { status: 404, body: '' },
+  'https://wall.example/': { status: 403, body: '<html><body>Access denied</body></html>' },
+};
+const asked = [];
+const deps = {
+  lookup: async (host) => host.endsWith('.example') ? [{ address: '93.184.216.34' }] : (() => { throw new Error('no such host'); })(),
+  fetch: async (url) => {
+    asked.push(url);
+    const r = SITE[url];
+    if (!r) return new Response('missing', { status: 404 });
+    return new Response(r.body ?? '', { status: r.status || 200, headers: { 'content-type': r.type || 'text/html', ...(r.location ? { location: r.location } : {}) } });
+  },
+};
+
+console.log('candle checks');
+
+await t('private and local addresses are refused', () => {
+  for (const ip of ['127.0.0.1', '10.1.2.3', '172.16.0.9', '192.168.1.1', '169.254.169.254', '100.64.0.1', '0.0.0.0', '::1', 'fd00::1', 'fe80::1', '::ffff:10.0.0.1', '::ffff:7f00:1']) assert.equal(isPrivateAddress(ip), true, ip);
+  for (const ip of ['93.184.216.34', '8.8.8.8', '2606:4700::1111']) assert.equal(isPrivateAddress(ip), false, ip);
+});
+
+await t('bad addresses never reach the network', async () => {
+  for (const u of ['file:///etc/passwd', 'ftp://henhouse.example/', 'http://localhost/', 'http://127.0.0.1/', 'http://[::1]/', 'http://intranet/', 'https://user:pw@henhouse.example/', 'https://henhouse.example:8080/', 'http://box.internal/', 'not a url', '']) {
+    const before = asked.length;
+    const r = await candle(u, deps);
+    assert.equal(r.ok, false, u);
+    assert.equal(asked.length, before, 'fetched for ' + u);
+  }
+});
+
+await t('a redirect to a private address is stopped', async () => {
+  const r = await candle('https://moved.example/', deps);
+  assert.equal(r.ok, true);
+  assert.ok(r.pages[0].error, 'expected an error on the page');
+  assert.ok(!asked.some(u => u.includes('169.254')), 'the private hop was fetched');
+});
+
+await t('robots.txt: longest rule wins, named bots ignore the * group', () => {
+  const g = parseRobots('User-agent: *\nDisallow: /a/\nAllow: /a/b/\n\nUser-agent: GPTBot\nUser-agent: CCBot\nDisallow: /\n\nUser-agent: ClaudeBot\nDisallow:\n\nUser-agent: Bingbot\nDisallow: /*.pdf$\n');
+  assert.equal(robotsVerdict(g, 'OAI-SearchBot', '/a/x').allowed, false);
+  assert.equal(robotsVerdict(g, 'OAI-SearchBot', '/a/b/x').allowed, true);
+  assert.equal(robotsVerdict(g, 'OAI-SearchBot', '/').allowed, true);
+  assert.equal(robotsVerdict(g, 'gptbot', '/anything').allowed, false);
+  assert.equal(robotsVerdict(g, 'CCBot', '/').named, true);
+  assert.equal(robotsVerdict(g, 'ClaudeBot', '/a/x').allowed, true);
+  assert.equal(robotsVerdict(g, 'Bingbot', '/x/y.pdf').allowed, false);
+  assert.equal(robotsVerdict(g, 'Bingbot', '/x/y.pdf?v=2').allowed, true);
+  assert.equal(robotsVerdict([], 'GPTBot', '/').allowed, true);
+});
+
+await t('the bot stops when robots.txt asks it to', async () => {
+  const before = asked.length;
+  const r = await candle('https://closed.example/', deps);
+  assert.equal(r.stoppedByRobots, true);
+  assert.equal(r.pages.length, 0);
+  assert.deepEqual(asked.slice(before), ['https://closed.example/robots.txt']);
+  assert.ok(r.robots.bots.every(b => !b.allowed));
+});
+
+await t('a 403 is reported as a finding, not an error', async () => {
+  const r = await candle('https://wall.example/', deps);
+  assert.equal(r.ok, true);
+  assert.equal(r.pages[0].status, 403);
+  assert.equal(r.facts.length, 0);
+});
+
+await t('text is read without scripts, and entities are decoded', () => {
+  const p = readPage(HOME, 'https://henhouse.example/');
+  assert.equal(p.title, 'The Henhouse Hotel & Conference Coop');
+  assert.ok(!p.text.includes('999 guests'));
+  assert.ok(p.emailHidden);
+  assert.equal(htmlToText('<p>a&nbsp;b &#8212; c<script>x</script></p>'), 'a b — c');
+});
+
+const full = await candle('henhouse.example' === '' ? '' : 'https://henhouse.example/', deps);
+const group = k => full.facts.find(f => f.key === k);
+const vals = k => group(k).values.map(v => v.value);
+
+await t('the full check reads the page plus the fact page', () => {
+  assert.equal(full.ok, true);
+  assert.deepEqual(full.pages.map(p => p.url), ['https://henhouse.example/', 'https://henhouse.example/meetings/']);
+  assert.ok(!asked.includes('https://elsewhere.example/meetings'), 'left the site');
+  assert.equal(full.robots.bots.find(b => b.token === 'GPTBot').allowed, false);
+  assert.equal(full.robots.bots.find(b => b.token === 'OAI-SearchBot').allowed, true);
+});
+
+await t('one named room with two capacities is flagged', () => {
+  assert.deepEqual(vals('people:ballroom'), [450, 300]);
+  assert.equal(group('people:ballroom').check, true);
+});
+
+await t('room counts that disagree are flagged', () => {
+  assert.deepEqual(vals('count:meeting'), [10, 9]);
+  assert.equal(group('count:meeting').check, true);
+  assert.equal(group('count:meeting').values[0].times, 2);
+});
+
+await t('guest rooms: page text and structured data are compared', () => {
+  assert.deepEqual(vals('count:guestrooms'), [255, 240]);
+  assert.ok(group('count:guestrooms').values[0].sources.some(s => s.where === 'structured data'));
+});
+
+await t('claimed totals are flagged; per-room sizes are only listed', () => {
+  assert.deepEqual(vals('area:total:sqft'), [22000, 15000]);
+  assert.equal(group('area:total:sqft').check, true);
+  assert.deepEqual(vals('area:any:sqft'), [10830, 1200]);
+  assert.equal(group('area:any:sqft').check, false);
+  assert.ok(group('area:total:sqft').values[1].sources.some(s => s.where === 'meta description'));
+});
+
+await t('different rooms with different capacities are not flagged', () => {
+  const egg = full.facts.find(f => f.key === 'people:egg room');
+  assert.equal(egg, undefined, 'Room is not a tracked space noun, so it lands in the unnamed list');
+  assert.ok(vals('people:').includes(40));
+  assert.equal(group('people:').check, false);
+  const f = groupFacts(findFacts('The Grand Ballroom holds 800 guests. The Oval Ballroom holds 120 guests.', 'p', 'page text'));
+  assert.ok(f.every(g => !g.check), JSON.stringify(f));
+});
+
+await t('number words and K are read', () => {
+  const f = groupFacts(findFacts('Five flexible meeting rooms and 316K sq. ft. of venue space.', 'p', 'page text'));
+  assert.deepEqual(f.find(g => g.key === 'count:meeting').values.map(v => v.value), [5]);
+  assert.deepEqual(f.find(g => g.key === 'area:total:sqft').values.map(v => v.value), [316000]);
+});
+
+await t('documents: PDFs and outside viewers, factual ones first', () => {
+  assert.equal(full.documents.length, 3);
+  assert.equal(full.documents[0].factual, true);
+  assert.ok(full.documents.some(d => d.kind === 'outside viewer'));
+  assert.equal(full.documents[full.documents.length - 1].text, 'Lunch');
+});
+
+await t('hidden email is reported', () => {
+  assert.equal(full.email.hidden, true);
+});
+
+console.log(passed + ' checks passed');
+
+// Optional: save the sample report, to look at the page with real output (CANDLE_DUMP=/tmp/report.json).
+if (process.env.CANDLE_DUMP) (await import('node:fs')).writeFileSync(process.env.CANDLE_DUMP, JSON.stringify(full));
