@@ -166,6 +166,7 @@
 (function () {
   'use strict';
   var API = /^hatch\./.test(location.hostname) ? 'https://crankychickens.com/.netlify/functions/candle' : '/.netlify/functions/candle';
+  var BUILDER = /[?&]builder(=|&|$)/.test(location.search);   // the twin builder is a tool for us, not for visitors
   var form = document.getElementById('f'), input = document.getElementById('u'), go = document.getElementById('go'), out = document.getElementById('out');
 
   // Everything from the checked site is put on the page as text, never as markup.
@@ -255,7 +256,7 @@
             add(row, t, el('div', 'a', tst[1] ? tst[2] : tst[3]));
             head.appendChild(row);
           });
-          head.appendChild(el('div', 'src', 'The twin scores ' + a.twinSummary.planner + ' planner answers with ' + a.twinSummary.flags + ' numbers to check. We cannot search the web for the twin\u2019s wording from here, so do that once before publishing one.'));
+          head.appendChild(el('div', 'src', 'The twin scores ' + a.twinSummary.planner + ' planner answers with ' + a.twinSummary.flagsText + '. We cannot search the web for the twin\u2019s wording from here, so do that once before publishing one.'));
           box.appendChild(head);
           var prof = el('div', 'card'); prof.appendChild(el('h3', '', 'What crossed over: the pattern only'));
           a.profile.forEach(function (line) { prof.appendChild(el('div', 'src', line)); });
@@ -395,7 +396,7 @@
       out.appendChild(eb);
     }
 
-    if (r.seal && !shared && !turnedAway) out.appendChild(twinBlock(r));
+    if (BUILDER && r.seal && !shared && !turnedAway) out.appendChild(twinBlock(r));
 
     var cb = block('Check our work', 'Run this yourself and search the output for any number above. If it is not in there, a bot without a browser did not get it either.');
     cb.appendChild(el('pre', '', r.reproduce));

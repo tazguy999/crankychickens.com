@@ -253,6 +253,7 @@ const COUNT_RE = new RegExp('\\b' + NUM + '\\s+(?:(?!(?:our|the|your|their|its|o
 const AREA_RE = new RegExp('\\b' + NUM + '\\s*(sq\\.?\\s?ft\\.?|square[- ]f(?:ee|oo)t|sqm|m\u00b2|m2|square met(?:er|re)s)(?=[\\s.,;)]|$)', 'gi');
 const PEOPLE_RE = new RegExp('\\b' + NUM + '\\s+(guests|attendees|people|persons|pax)\\b', 'gi');
 const SUBJECT_RE = /\b(ballroom|boardroom|terrace|lawn|rooftop|restaurant|courtyard|pavilion|theat(?:er|re)|hall|garden|lounge|foyer)\b/gi;
+const UNIT_WORDS = new Set(['rooms', 'room', 'guests', 'guest', 'venues', 'venue', 'suites', 'people', 'attendees', 'feet', 'sqft', 'spaces', 'acres', 'floors', 'restaurants']);
 const STOP = new Set(['The', 'Our', 'A', 'An', 'For', 'In', 'At', 'And', 'Of', 'Is', 'This', 'Your']);
 
 function countKey(noun) {
@@ -273,7 +274,8 @@ function subjectNear(text, start, end) {
     const the = words.lastIndexOf('The');
     if (the >= 0) words = words.slice(the + 1);
     while (words.length && STOP.has(words[0])) words.shift();
-    if (words.length) return words.join(' ');
+    // "108 Rooms 500 Guests" is a strip of headline figures: "Rooms" is the label of the number before it, not a room.
+    if (words.length && !words.every(w => UNIT_WORDS.has(w.toLowerCase()))) return words.join(' ');
   }
   // Stay inside the sentence the number is in, so the room in the sentence before is not blamed.
   let from = Math.max(0, start - 90), to = Math.min(text.length, end + 45);
@@ -903,6 +905,7 @@ export async function makeTwin(report, firstSeed) {
     const diffs = profileDiff(profile, defectProfile(twinReport));
     last = { ok: true, status: 200, profile: profileLines(profile), twin, tries: i + 1, fidelity: { ok: !diffs.length, diffs }, privacy,
       twinSummary: { planner: (twinReport.planner || []).filter(q => q.status === 'yes').length + ' of ' + (twinReport.planner || []).length, flags: twinReport.facts.filter(g => g.check).length } };
+    last.twinSummary.flagsText = last.twinSummary.flags === 1 ? '1 number to check' : last.twinSummary.flags + ' numbers to check';
     if (privacy.ok && !diffs.length) break;
   }
   return last;

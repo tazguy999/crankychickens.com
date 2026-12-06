@@ -209,6 +209,8 @@ await t('a list of rooms with one capacity each is not a conflict', () => {
   assert.deepEqual(f.filter(g => g.key.startsWith('people:') && g.check), []);
   assert.ok(f.some(g => g.key === 'people:lawn' && g.values[0].value === 325));
   assert.ok(f.some(g => g.key === 'people:grange' && g.values[0].value === 268));
+  assert.ok(!f.some(g => g.key === 'people:rooms'), 'a headline figure was pinned on a room called Rooms');
+  assert.ok(f.find(g => g.key === 'people:').values.some(v => v.value === 500));
 });
 
 await t('"for 500, our venues" is not a count of venues', () => {
