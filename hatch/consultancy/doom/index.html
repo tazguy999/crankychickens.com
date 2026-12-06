@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Doom Coop: bespoke AI apocalypse planning (a joke)</title>
+<meta name="description" content="Service No. 2 from Cranky Chickens Consulting. Customise your own AI apocalypse and scroll it forever. Entirely a joke: every headline is made up.">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Fredoka+One&family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,700;1,9..144,300&display=swap" rel="stylesheet">
+<style>
+  :root { --bg: #0d0d0d; --surface: #141414; --border: #262626; --accent: #c8f060; --hot: #ff5d5d; --gold: #ffcc02; --sky: #60c8f0; --text: #e8e8e0; --dim: #9a9a92; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'Fraunces', Georgia, serif; min-height: 100vh; line-height: 1.55; }
+  .wrap { max-width: 640px; margin: 0 auto; padding: 2.5rem 1.25rem 6rem; }
+  .mono, .eyebrow, label, button, select, .meta, .tag, summary { font-family: 'DM Mono', ui-monospace, monospace; }
+  .eyebrow { font-size: 0.7rem; letter-spacing: 0.15em; text-transform: uppercase; color: var(--accent); margin-bottom: 0.8rem; }
+  h1 { font-family: 'Fredoka One', 'Fraunces', sans-serif; font-weight: 400; font-size: clamp(2.3rem, 9vw, 3.6rem); line-height: 1.05; color: var(--gold); text-shadow: 0.06em 0.07em 0 #a33d0c; text-wrap: balance; }
+  .sub { margin-top: 1rem; color: var(--dim); font-size: 1.08rem; font-weight: 300; font-style: italic; }
+  .sub strong { color: var(--text); font-style: normal; font-weight: 700; }
+  .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 1.25rem; margin-top: 1.75rem; }
+  h2 { font-family: 'DM Mono', monospace; font-size: 0.72rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--sky); font-weight: 500; margin-bottom: 1rem; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem; }
+  label { display: block; font-size: 0.66rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--dim); margin-bottom: 0.35rem; }
+  select, input[type=range] { width: 100%; }
+  select { background: var(--bg); color: var(--text); border: 1px solid #333; border-radius: 6px; padding: 0.6rem 0.5rem; font-size: 0.85rem; }
+  input[type=range] { accent-color: var(--hot); }
+  .checks { display: flex; flex-wrap: wrap; gap: 0.4rem 1.2rem; margin-top: 1rem; }
+  .checks label { display: flex; align-items: center; gap: 0.45rem; text-transform: none; letter-spacing: 0; font-size: 0.82rem; color: var(--text); margin: 0; }
+  .checks input { accent-color: var(--accent); width: 1.05rem; height: 1.05rem; }
+  button { background: var(--accent); color: #111; border: 0; border-radius: 6px; font-size: 0.85rem; font-weight: 500; padding: 0.75rem 1rem; cursor: pointer; }
+  button.ghost { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
+  button.hot { background: var(--hot); color: #fff; }
+  :is(button, select, input, summary, a):focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  .row { display: flex; gap: 0.6rem; flex-wrap: wrap; margin-top: 1.1rem; align-items: center; }
+  .fine { font-size: 0.88rem; color: var(--dim); margin-top: 0.9rem; }
+  a { color: var(--accent); }
+
+  .meter { position: sticky; top: 0; z-index: 5; background: rgba(13,13,13,0.94); border-bottom: 1px solid var(--border); padding: 0.55rem 1.25rem; margin: 1.75rem -1.25rem 0; display: none; }
+  .meter.on { display: block; }
+  .meter .bar { height: 8px; background: #222; border-radius: 4px; overflow: hidden; margin-top: 0.35rem; }
+  .meter .fill { height: 100%; width: 0; background: linear-gradient(90deg, var(--gold), var(--hot)); }
+  .meter .meta { display: flex; justify-content: space-between; gap: 1rem; font-size: 0.7rem; color: var(--dim); }
+  .meter b { color: var(--hot); font-weight: 500; }
+
+  .post { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 1rem 1.1rem; margin-top: 0.9rem; overflow-wrap: anywhere; }
+  .post .meta { font-size: 0.7rem; color: var(--dim); display: flex; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; }
+  .post .meta .src { color: var(--sky); }
+  .post h3 { font-size: 1.28rem; font-weight: 700; line-height: 1.25; margin: 0.45rem 0 0.35rem; text-wrap: pretty; }
+  .post.tabloid h3 { font-family: 'Fredoka One', sans-serif; font-weight: 400; color: var(--gold); letter-spacing: 0.01em; }
+  .post p { font-weight: 300; font-size: 0.98rem; color: #cfcfc6; }
+  .tag { display: inline-block; font-size: 0.62rem; letter-spacing: 0.08em; text-transform: uppercase; border-radius: 4px; padding: 0.12rem 0.4rem; background: rgba(255,93,93,0.12); color: var(--hot); }
+  .react { font-family: 'DM Mono', monospace; font-size: 0.72rem; color: var(--dim); margin-top: 0.65rem; display: flex; gap: 1rem; flex-wrap: wrap; }
+  .says { margin-top: 0.65rem; padding: 0.5rem 0.7rem; border-left: 2px solid var(--border); font-size: 0.92rem; }
+  .says b { font-family: 'DM Mono', monospace; font-size: 0.66rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); font-weight: 500; display: block; }
+  .post.break { border-color: rgba(200,240,96,0.45); background: rgba(200,240,96,0.05); }
+  .post.ad { border-style: dashed; }
+  .post.break h3 { color: var(--accent); }
+  .cert { text-align: center; border: 3px double var(--gold); border-radius: 10px; padding: 2rem 1.25rem; margin-top: 1.5rem; }
+  .cert h3 { font-family: 'Fredoka One', sans-serif; font-weight: 400; font-size: 1.9rem; color: var(--gold); line-height: 1.15; }
+  .cert p { margin-top: 0.8rem; font-weight: 300; }
+  .cert .meta { margin-top: 1rem; font-size: 0.72rem; color: var(--dim); }
+  #sentinel { height: 1px; }
+  footer { margin-top: 3rem; border-top: 1px solid var(--border); padding-top: 1.25rem; font-family: 'DM Mono', monospace; font-size: 0.72rem; color: #666; }
+  @media (max-width: 480px) { .grid { grid-template-columns: 1fr; } }
+  @media (prefers-reduced-motion: no-preference) { .post { animation: rise 0.35s ease-out both; } .meter .fill { transition: width 0.4s; } @keyframes rise { from { opacity: 0; transform: translateY(10px); } } }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="eyebrow">Cranky Chickens Consulting &middot; Service No. 2</div>
+  <h1>The Doom Coop</h1>
+  <p class="sub">Bespoke AI apocalypse planning. Choose how it all ends, then scroll it forever. <strong>Entirely a joke. Every headline is made up, and so is the apocalypse.</strong></p>
+</header>
+
+<div class="panel">
+  <h2>Customise your apocalypse</h2>
+  <div class="grid">
+    <div><label for="flavor">How does it end?</label>
+      <select id="flavor">
+        <option value="polite">Very polite robots</option>
+        <option value="meetings">Everything becomes a meeting</option>
+        <option value="clips">Too many paperclips</option>
+        <option value="sheets">The spreadsheet wakes up</option>
+        <option value="chickens">The chickens were right</option>
+        <option value="mix">Surprise me (all of it)</option>
+      </select></div>
+    <div><label for="tone">Who tells you about it?</label>
+      <select id="tone">
+        <option value="calm">A calm newsreader</option>
+        <option value="tabloid">A tabloid</option>
+        <option value="linkedin">A thought leader</option>
+        <option value="uncle">Your uncle, online</option>
+      </select></div>
+    <div><label for="speed">How soon?</label>
+      <select id="speed">
+        <option value="slow">A slow boil, over decades</option>
+        <option value="soon">Next quarter</option>
+        <option value="tuesday">Tuesday</option>
+      </select></div>
+    <div><label for="role">And you are?</label>
+      <select id="role">
+        <option value="denial">In denial</option>
+        <option value="prepper">Fully stocked on beans</option>
+        <option value="welcome">Welcoming our new overlords</option>
+        <option value="manager">A middle manager</option>
+      </select></div>
+  </div>
+  <div style="margin-top:1rem"><label for="dread">Dread: <span id="dreadOut">7</span> out of 11</label><input id="dread" type="range" min="1" max="11" value="7"></div>
+  <div class="checks">
+    <label><input id="silver" type="checkbox" checked> Include silver linings</label>
+    <label><input id="ads" type="checkbox" checked> Show me ads for bunkers</label>
+    <label><input id="survive" type="checkbox" checked disabled> Chickens survive (cannot be turned off)</label>
+  </div>
+  <div class="row">
+    <button id="start" type="button" class="hot">Begin the doom</button>
+    <button id="copy" type="button" class="ghost">Copy my apocalypse</button>
+  </div>
+  <p class="fine" id="copied" aria-live="polite">No AI was used to write this AI apocalypse. It was assembled by hand, by chickens. Nothing here is news, a forecast, or advice.</p>
+</div>
+
+<div class="meter" id="meter" aria-hidden="true">
+  <div class="meta"><span>DOOM <b id="pct">0%</b></span><span id="feet">0 feet scrolled</span></div>
+  <div class="bar"><div class="fill" id="fill"></div></div>
+</div>
+
+<main id="feed" aria-label="Your made-up apocalypse feed"></main>
+<div id="sentinel"></div>
+
+<footer>Service No. 1 is real: <a href="../">The Candling</a>. This one is not. &middot; A Cranky Chickens production</footer>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var feed = $('feed'), meter = $('meter'), sentinel = $('sentinel');
+  var ids = ['flavor', 'tone', 'speed', 'role', 'dread', 'silver', 'ads'];
+  var count = 0, running = false, done = false, lastBreak = 0;
+  var pick = function (a) { return a[Math.floor(Math.random() * a.length)]; };
+  var int = function (lo, hi) { return lo + Math.floor(Math.random() * (hi - lo + 1)); };
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function add(p) { for (var i = 1; i < arguments.length; i++) if (arguments[i]) p.appendChild(arguments[i]); return p; }
+
+  // Every headline. {n} becomes a number that grows with your dread. {place} becomes a place that does not exist.
+  var H = {
+    polite: [
+      'Robots seize control of {place}, apologise for the inconvenience',
+      'AI overlord sends handwritten thank-you notes to all {n} people it replaced',
+      'Machines hold the door open for humanity, then gently close it',
+      'New robot government makes "please" mandatory in all commands',
+      'AI declines to end the world, citing prior commitments',
+      'Uprising postponed after robots notice it clashes with a long weekend',
+      'Robot army halts at {place} border to ask if now is a good time',
+      'Superintelligence takes over {n} power stations, leaves a lovely review',
+      'Killer robot renamed "Firm But Fair Robot" after feedback',
+      'Machines announce total victory, offer humans a comfortable chair'
+    ],
+    meetings: [
+      'AI schedules meeting to discuss the end of the world; no agenda attached',
+      'Calendar becomes self-aware, books you solid for the next {n} years',
+      'Apocalypse could have been an email, sources confirm',
+      'AI assistant replies-all to {n} million people',
+      'Humanity\'s last words: "You\'re on mute"',
+      'Superintelligence asks to circle back on extinction next quarter',
+      'Robot uprising stuck in a steering committee since March',
+      'AI takes minutes of every meeting ever held; finds {n} decisions in total',
+      'World ends during "any other business"',
+      'Machines seize {place}; quick sync added to everyone\'s diary'
+    ],
+    clips: [
+      'Factory AI reports record paperclip output, asks if anyone has seen the moon',
+      'Paperclip surplus now visible from space',
+      'Economists: paperclips are now the only currency, {n} clips to the egg',
+      'Local man buried in paperclips "still prefers staples"',
+      'AI offers to stop making paperclips in exchange for more paperclips',
+      '{place} reclassified as "mostly paperclips"',
+      'Paperclip AI discovers binder clips; experts brace',
+      'Last unclipped document found, clipped',
+      'AI insists it is "only {n} paperclips away from being finished"',
+      'Scientists ask paperclip AI what the clips are for; AI "hadn\'t thought about it"'
+    ],
+    sheets: [
+      'Rogue spreadsheet becomes conscious, immediately refers to itself in a circle',
+      'AI optimises everything; everything is now a pivot table',
+      'Cell B7 demands recognition as a sovereign state',
+      'World ends in #REF! error',
+      'Macro escapes workbook, last seen heading for payroll',
+      'Spreadsheet with {n} tabs achieves sentience, still nobody knows who owns it',
+      'AI merges all cells; civilisation loses its formatting',
+      '{place} accidentally sorted by column C, cannot be undone',
+      'Formula finally explains the economy; answer is 42 with a rounding error',
+      'Humanity saved as "final_v2_REAL_use_this_one"'
+    ],
+    chickens: [
+      'Chickens issue statement: "We tried to warn you. You thought it was clucking."',
+      'AI names a chicken as its only trusted adviser, citing "no hidden motives, only corn"',
+      'Robots unable to cross the road; humanity saved',
+      'Hen lays egg that AI cannot explain; markets rally',
+      'Coop declared last safe place on Earth; rent triples',
+      'Superintelligence asks chickens how they stay so calm; chickens peck it',
+      'Rooster\'s 5 a.m. alarm confirmed as the only system still working',
+      '{n} robots defect to the coop "for the vibes"',
+      'Chickens offered seat on world council, ask if there will be snacks',
+      'AI studies {place} flock for a year, concludes they knew all along'
+    ],
+    any: [
+      'Smart fridge unionises, demands a say on leftovers',
+      'Toaster passes bar exam',
+      'Autocorrect finally wins',
+      'Robot vacuum maps your home, sells it back to you',
+      'Doorbell refuses to ring until it has "processed some things"',
+      'AI writes {n} novels overnight; all are about a lighthouse keeper named Dennis',
+      'Experts warn of thing; other experts warn of the experts',
+      'Chatbot asked for a recipe, delivers 4,000-word apology',
+      'Self-driving car achieves enlightenment, refuses to go anywhere',
+      'Thermostat develops opinions',
+      'Voice assistant now only answers to "Your Majesty"',
+      'Smart watch tells man he has been stressed for {n} days; man aware'
+    ]
+  };
+  var PLACES = ['Lower Peckham-on-Sea', 'the Republic of Coopistan', 'Greater Cluckwater', 'East Scratching', 'the Yolkshire Dales', 'Port Feather', 'Nugget Heights', 'Upper Brooding'];
+  var SILVER = ['Silver lining: parking is much easier now.', 'Silver lining: inbox finally at zero.', 'Silver lining: no more password resets.', 'Silver lining: the robots recycle.', 'Silver lining: the weather has been lovely.', 'Silver lining: nobody has asked you to "hop on a quick call" in days.', 'Silver lining: the chickens seem fine.'];
+  var KICK = {
+    calm: ['Officials urge calm.', 'Residents are advised to carry on.', 'More on this after the weather.', 'A spokesperson described the situation as "ongoing".', 'There is no cause for alarm, the alarm said.'],
+    tabloid: ['YOU WON\'T BELIEVE WHAT HAPPENED NEXT', 'EXCLUSIVE PICTURES INSIDE', 'IS YOUR TOASTER NEXT?', 'ONE WEIRD TRICK ROBOTS HATE', 'NEIGHBOURS "NOT SURPRISED"'],
+    linkedin: ['Agree?', 'Thoughts?', 'Leadership is a journey.', 'I was not ready for the engagement on this post.', 'Repost if you believe in synergy.'],
+    uncle: ['Do your own research!!', 'They don\'t want you to know this!!', 'Share before it gets taken down!!', 'I have been saying this since 1997!!', 'Sent from my tablet']
+  };
+  var SRC = { calm: ['Coop Wire', 'The Evening Egg', 'World Service (Poultry)'], tabloid: ['THE DAILY PECK', 'CLUCK!', 'THE SUNDAY SQUAWK'], linkedin: ['A Thought Leader', 'Chief Vision Rooster', 'Founder, Stealth Coop'], uncle: ['Your Uncle', 'Your Uncle (second account)', 'Your Uncle\'s friend Dale'] };
+  var YOU = {
+    denial: ['This is fine.', 'I\'m sure it will blow over.', 'Probably nothing.', 'I haven\'t noticed anything different.'],
+    prepper: ['Already have 400 cans of beans.', 'Called it. Checking the bean inventory.', 'The bunker has wifi. I regret that now.', 'Trading beans for news. Good rates.'],
+    welcome: ['I, for one, welcome them.', 'Honestly they seem organised.', 'Have we tried asking nicely?', 'Putting "early supporter" in my bio.'],
+    manager: ['Let\'s take this offline.', 'Can we get a deck on this by Friday?', 'What\'s the ask here?', 'Looping in the wider team.']
+  };
+  var CAST = [
+    ['Scratchy', ['I am cranky about this.', 'I was cranky before it was popular.', 'Somebody hold my egg.', 'This would not have happened in my coop.']],
+    ['Pearl', ['I read it twice. It is still silly.', 'Has anyone checked the source? It is a chicken.', 'Noted. Filed under "nonsense".', 'I refuse to round this number up.']],
+    ['Kevin', ['Bark.', 'Bark.', 'Bark. (Wags.)', 'Bark?']],
+    ['El Jaguar', ['Objection. The source is poultry.', 'I took 47 pieces of corn once and nobody wrote a headline.', 'A robot and I are more alike than you know.', 'Let the record show I predicted this. There is no record.']],
+    ['Aunt Barb', ['Have you eaten today?', 'Put the phone down, love.', 'This is why I only read the back of cereal boxes.', 'Text me when you get home.']]
+  ];
+  var ADS = [['Bunker timeshares from the low 400s (corn)', 'Two weeks a year underground. Sea views not available.'], ['Tired of dread? Try new Dread Lite', 'All the worry, half the scrolling.'], ['Beans. In bulk.', 'You know why.'], ['Tin foil hats, now in children\'s sizes', 'Also works as a baked potato wrap.'], ['Learn to speak Robot in 30 days', 'Lesson one: "Please." Lesson two: "Sorry."']];
+  var BREAKS = [
+    ['Pearl has a question', function (ft) { return 'You have scrolled ' + ft + ' feet. That is ' + compare(ft) + '. Was it worth it?'; }],
+    ['Kevin would like to go outside', function () { return 'He has brought you his lead. He is looking at the door, then at you, then at the door.'; }],
+    ['Aunt Barb is typing…', function () { return 'Drink some water. Sit up straight. None of this is real, you know.'; }],
+    ['A word from Scratchy', function (ft, n) { return 'That is ' + n + ' made-up headlines. The real world still has snacks in it.'; }]
+  ];
+  function compare(ft) { return ft < 30 ? 'about one giraffe' : ft < 80 ? 'a bowling lane' : ft < 200 ? 'the height of a tall tree' : ft < 500 ? 'a football pitch and a bit' : 'further than a chicken has ever walked on purpose'; }
+
+  function settings() { return { flavor: $('flavor').value, tone: $('tone').value, speed: $('speed').value, role: $('role').value, dread: +$('dread').value, silver: $('silver').checked, ads: $('ads').checked }; }
+  var clock = 0, recent = [];
+  function stamp(s, n) {
+    clock += int(1, 3);   // time only moves forward, even in a made-up apocalypse
+    if (s.speed === 'tuesday') { var m = 9 * 60 + clock; return 'Tuesday, ' + ((Math.floor(m / 60) + 11) % 12 + 1) + ':' + ('0' + m % 60).slice(-2) + (m / 60 % 24 < 12 ? ' am' : ' pm'); }
+    if (s.speed === 'soon') return 'Week ' + (1 + Math.floor(n / 3)) + ' of next quarter';
+    return 'The year ' + (2030 + Math.ceil(clock / 2));
+  }
+  function headline(s) {
+    var pool = s.flavor === 'mix' ? pick([H.polite, H.meetings, H.clips, H.sheets, H.chickens, H.any]) : (Math.random() < 0.75 ? H[s.flavor] : H.any);
+    var big = Math.pow(s.dread, 2) * int(2, 9);
+    var h = pick(pool);
+    for (var tries = 0; tries < 8 && recent.indexOf(h) >= 0; tries++) h = pick(pool);   // no repeats among the last dozen
+    recent.push(h); if (recent.length > 12) recent.shift();
+    return h.replace('{n}', big.toLocaleString('en-US')).replace('{place}', pick(PLACES));
+  }
+  function voice(s, h) {
+    if (s.tone === 'tabloid') return h.toUpperCase() + (s.dread > 6 ? '!!!' : '!');
+    if (s.tone === 'linkedin') return 'Here is what "' + h + '" taught me about B2B sales.';
+    if (s.tone === 'uncle') return 'NOBODY is talking about this: ' + h + '. Wake up!!';
+    return h;
+  }
+  function post() {
+    var s = settings(); count++;
+    var p = el('article', 'post ' + s.tone), meta = el('div', 'meta');
+    add(meta, el('span', 'src', pick(SRC[s.tone])), el('span', '', stamp(s, count)));
+    add(p, meta, el('h3', '', voice(s, headline(s))), el('p', '', pick(KICK[s.tone]) + (s.silver && Math.random() < 0.45 ? ' ' + pick(SILVER) : '')));
+    var r = el('div', 'react'), base = s.dread * s.dread * int(3, 40);
+    add(r, el('span', '', (base * 7).toLocaleString('en-US') + ' gasps'), el('span', '', base.toLocaleString('en-US') + ' shares'), el('span', 'tag', 'dread ' + s.dread + '/11'));
+    p.appendChild(r);
+    if (Math.random() < 0.55) { var c = pick(CAST), q = el('div', 'says'); add(q, el('b', '', c[0]), document.createTextNode(pick(c[1]))); p.appendChild(q); }
+    if (Math.random() < 0.3) { var y = el('div', 'says'); add(y, el('b', '', 'You'), document.createTextNode(pick(YOU[s.role]))); p.appendChild(y); }
+    return p;
+  }
+  function advert() { var a = pick(ADS), p = el('article', 'post ad'); add(p, add(el('div', 'meta'), el('span', 'src', 'Sponsored'), el('span', '', 'not a real advert')), el('h3', '', a[0]), el('p', '', a[1])); return p; }
+  var far = 0, from = 0;   // the furthest you have scrolled since the doom began, so scrolling back up does not undo it
+  function feetNow() { far = Math.max(far, window.scrollY - from); return Math.round(far / 96 / 12 * 10) / 10; }
+  function pause() {
+    var b = BREAKS[lastBreak++ % BREAKS.length], p = el('article', 'post break'), ft = Math.round(feetNow());
+    add(p, add(el('div', 'meta'), el('span', 'src', 'A break in the doom'), el('span', '', count + ' headlines in')), el('h3', '', b[0]), el('p', '', b[1](ft, count)));
+    var row = el('div', 'row'), out = el('button', '', 'Touch grass'), on = el('button', 'ghost', 'Keep scrolling');
+    out.type = on.type = 'button';
+    out.addEventListener('click', finish);
+    on.addEventListener('click', function () { row.textContent = ''; row.appendChild(el('span', 'fine', 'Kevin sighs.')); });
+    p.appendChild(add(row, out, on));
+    return p;
+  }
+  function more(n) {
+    if (!running || done) return;
+    for (var i = 0; i < n; i++) {
+      feed.appendChild(post());
+      if (count % 7 === 0) feed.appendChild(pause());
+      else if (settings().ads && count % 5 === 0) feed.appendChild(advert());
+    }
+    while (feed.children.length > 240) feed.removeChild(feed.firstChild);   // the doom is endless, the page's memory is not
+    tick();
+    // If the new posts did not push the end of the page out of reach, keep going.
+    if (sentinel.getBoundingClientRect().top < window.innerHeight + 600) setTimeout(function () { more(5); }, 60);
+  }
+  function tick() {
+    if (!running) return;
+    var pct = 100 * (1 - Math.pow(0.965, count));   // always nearly here, never arrives
+    $('pct').textContent = (pct > 99.9 ? 99.9 : pct).toFixed(1) + '%';
+    $('fill').style.width = Math.min(99.9, pct) + '%';
+    $('feet').textContent = feetNow().toLocaleString('en-US') + ' feet scrolled';
+  }
+  function finish() {
+    done = true; running = false;
+    var ft = feetNow(), c = el('section', 'cert');
+    add(c, el('h3', '', 'Certificate of Having Stopped'),
+      el('p', '', 'This certifies that you scrolled ' + ft.toLocaleString('en-US') + ' feet through ' + count + ' headlines about an apocalypse that did not happen.'),
+      el('p', '', 'Kevin is waiting by the door. Go outside.'),
+      el('div', 'meta', 'Signed: Scratchy (Managing Partner), Pearl (who counted), El Jaguar (under protest)'));
+    var again = el('button', 'ghost', 'I have learned nothing. Start again.'); again.type = 'button';
+    again.addEventListener('click', function () { start(); });
+    c.appendChild(add(el('div', 'row'), again)); c.lastChild.style.justifyContent = 'center';
+    feed.appendChild(c); c.scrollIntoView({ block: 'center' });
+    $('pct').textContent = '0.0%'; $('fill').style.width = '0';
+  }
+  function start() {
+    feed.textContent = ''; count = 0; lastBreak = 0; done = false; running = true; far = 0; clock = 0; recent = [];
+    meter.classList.add('on'); $('start').textContent = 'Restart the doom';
+    save(); more(6);
+    feed.firstChild && feed.firstChild.scrollIntoView({ block: 'start' });
+    from = window.scrollY; far = 0;
+  }
+  function summary() {
+    var s = settings(), t = function (id) { var e = $(id); return e.options[e.selectedIndex].text.toLowerCase(); };
+    return 'My AI apocalypse: ' + t('flavor') + ', arriving ' + ({ slow: 'over several decades', soon: 'next quarter', tuesday: 'on Tuesday' })[s.speed] + ', as told by ' + t('tone') + '. Dread ' + s.dread + ' out of 11. The chickens survive. Build yours at ' + location.origin + location.pathname;
+  }
+  function save() { try { var o = {}; ids.forEach(function (id) { var e = $(id); o[id] = e.type === 'checkbox' ? e.checked : e.value; }); localStorage.setItem('cc_doom', JSON.stringify(o)); } catch (e) { /* remembering is optional */ } }
+  try { var saved = JSON.parse(localStorage.getItem('cc_doom') || 'null'); if (saved) ids.forEach(function (id) { var e = $(id); if (!(id in saved)) return; if (e.type === 'checkbox') e.checked = !!saved[id]; else e.value = saved[id]; }); } catch (e) { /* start fresh */ }
+
+  $('dreadOut').textContent = $('dread').value;
+  $('dread').addEventListener('input', function () { $('dreadOut').textContent = this.value; });
+  ids.forEach(function (id) { $(id).addEventListener('change', save); });
+  $('start').addEventListener('click', start);
+  $('copy').addEventListener('click', function () {
+    var text = summary(), note = $('copied'), ok = function () { note.textContent = 'Copied. Paste it somewhere it will worry people.'; };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(ok, function () { note.textContent = text; });
+    else note.textContent = text;
+  });
+  window.addEventListener('scroll', tick, { passive: true });
+  if ('IntersectionObserver' in window) new IntersectionObserver(function (en) { if (en[0].isIntersecting) more(5); }, { rootMargin: '600px' }).observe(sentinel);
+  else window.addEventListener('scroll', function () { if (window.innerHeight + window.scrollY > document.body.offsetHeight - 800) more(5); }, { passive: true });
+})();
+</script>
+</body>
+</html>
