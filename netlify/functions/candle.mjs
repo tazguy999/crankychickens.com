@@ -228,7 +228,7 @@ const toNumber = s => {
   const v = parseFloat(t);
   return /k$/i.test(t) ? v * 1000 : v;
 };
-const COUNT_RE = new RegExp('\\b' + NUM + '\\s+(?:[a-z-]+\\s+(?:and\\s+)?){0,2}?(meeting rooms?|events? rooms?|events? spaces?|meeting spaces?|breakout rooms?|guest ?rooms?|rooms and suites|ballrooms|venues)\\b', 'gi');
+const COUNT_RE = new RegExp('\\b' + NUM + '\\s+(?:[a-z-]+\\s+(?:and\\s+)?){0,2}?(meeting rooms|events? rooms|events? spaces|meeting spaces|breakout rooms|guest ?rooms|rooms and suites|ballrooms|venues)\\b', 'gi');
 const AREA_RE = new RegExp('\\b' + NUM + '\\s*(sq\\.?\\s?ft\\.?|square[- ]f(?:ee|oo)t|sqm|m\u00b2|m2|square met(?:er|re)s)(?=[\\s.,;)]|$)', 'gi');
 const PEOPLE_RE = new RegExp('\\b' + NUM + '\\s+(guests|attendees|people|persons|pax)\\b', 'gi');
 const SUBJECT_RE = /\b(ballroom|boardroom|terrace|lawn|rooftop|restaurant|courtyard|pavilion|theat(?:er|re)|hall|garden|lounge|foyer)\b/gi;
@@ -271,13 +271,17 @@ export function findFacts(text, page, where) {
   const out = [];
   const snip = (i, len) => text.slice(Math.max(0, i - 50), Math.min(text.length, i + len + 50)).trim();
   for (const m of text.matchAll(COUNT_RE)) {
+    // A count inside brackets is a breakdown of the number before it ("108 guest rooms (99 guest rooms and 9 suites)").
+    const open = text.lastIndexOf('(', m.index);
+    if (open >= 0 && m.index - open < 80 && text.lastIndexOf(')', m.index) < open) continue;
     const [key, label] = countKey(m[2]);
     out.push({ key, label, value: toNumber(m[1]), unit: '', single: true, page, where, snippet: snip(m.index, m[0].length) });
   }
   for (const m of text.matchAll(AREA_RE)) {
     const metric = /m|met/i.test(m[2]) && !/f/i.test(m[2]);
     const after = text.slice(m.index + m[0].length, m.index + m[0].length + 70);
-    const total = /^\.?\s+of\s+(?:[\w,&-]+\s+){0,6}?(space|facilities|venues?)\b/i.test(after);
+    const strip = /(?:\b\d[\d,]*\+?\s+[A-Z][A-Za-z]+\s+){2,}$/.test(text.slice(Math.max(0, m.index - 80), m.index));
+    const total = strip || /^\.?\s+of\s+(?:[\w,&-]+\s+){0,6}?(space|facilities|venues?)\b/i.test(after);
     out.push({
       key: (total ? 'area:total:' : 'area:any:') + (metric ? 'm2' : 'sqft'),
       label: (total ? 'Total space claimed' : 'Sizes mentioned') + (metric ? ' (m\u00b2)' : ' (sq ft)'),
@@ -345,16 +349,38 @@ export function findDocuments(pages) {
 }
 function decodeURIComponentSafe(s) { try { return decodeURIComponent(s); } catch { return s; } }
 
+// A link whose path still holds quote marks or a whole second address was pasted wrong by whoever built the page.
+const isBrokenPath = p => /%22|%27|["']|https?:/i.test(p);
+const TEST_HOST = /(^|[.-])(uat|staging|stage|stg|dev|preprod|qa|test)([.-])/i;
+export function findOddLinks(pages) {
+  const seen = new Set(), out = [];
+  for (const p of pages) {
+    let site; try { site = new URL(p.url).hostname.replace(/^www\./, ''); } catch { continue; }
+    for (const l of p.links || []) {
+      let u; try { u = new URL(l.href); } catch { continue; }
+      const broken = isBrokenPath(u.pathname);
+      const testSite = TEST_HOST.test(u.hostname) && !u.hostname.endsWith(site);
+      const leak = broken && TEST_HOST.test(decodeURIComponentSafe(u.pathname));
+      if (!broken && !testSite) continue;
+      const key = u.hostname + u.pathname;
+      if (seen.has(key)) continue; seen.add(key);
+      out.push({ href: l.href.slice(0, 300), text: l.text, page: p.url, why: (testSite || leak) ? 'points at a test site' : 'malformed address' });
+    }
+  }
+  return out.slice(0, 15);
+}
+
 const FACT_PAGE = /meeting|event|venue|gather|group|wedding|conference|banquet|facilit|about|fact|contact/i;
-function pickFactPages(page, origin) {
+function pickFactPages(page, origin, askedPath = '/') {
+  const dir = askedPath.replace(/[^/]*$/, '');
   const seen = new Set([page.url.replace(/[#?].*$/, '').replace(/\/$/, '')]), out = [];
   for (const l of page.links) {
     let u; try { u = new URL(l.href); } catch { continue; }
-    if (u.origin !== origin || /\.(pdf|jpe?g|png|gif|webp|zip|docx?)$/i.test(u.pathname)) continue;
+    if (u.origin !== origin || /\.(pdf|jpe?g|png|gif|webp|zip|docx?)$/i.test(u.pathname) || isBrokenPath(u.pathname)) continue;
     const clean = (u.origin + u.pathname).replace(/\/$/, '');
     if (seen.has(clean) || !FACT_PAGE.test(u.pathname + ' ' + l.text)) continue;
     seen.add(clean);
-    out.push({ href: u.origin + u.pathname + u.search, score: (/meeting|event|venue|gather/i.test(u.pathname) ? 2 : 0) + (u.pathname.split('/').filter(Boolean).length <= 2 ? 1 : 0) });
+    out.push({ href: u.origin + u.pathname + u.search, score: (/meeting|conference/i.test(u.pathname) ? 3 : /event|venue|banquet/i.test(u.pathname) ? 2 : /gather|group|wedding/i.test(u.pathname) ? 1 : 0) + (dir.length > 1 && u.pathname.startsWith(dir) ? 1 : 0) });
   }
   return out.sort((a, b) => b.score - a.score).slice(0, 2).map(x => x.href);
 }
@@ -365,7 +391,7 @@ export async function candle(input, deps = { fetch, lookup }) {
   if (!first.ok) return { ok: false, error: first.why };
   const start = first.url;
   start.hash = '';
-  const report = { ok: true, checkedAt: new Date().toISOString(), asked: start.href, botName: UA_TOKEN, robots: null, stoppedByRobots: false, pages: [], facts: [], documents: [], email: null, structuredData: [], reproduce: '' };
+  const report = { ok: true, checkedAt: new Date().toISOString(), asked: start.href, botName: UA_TOKEN, robots: null, stoppedByRobots: false, pages: [], facts: [], documents: [], oddLinks: [], email: null, structuredData: [], reproduce: '' };
   report.reproduce = "curl -sL '" + start.href.replace(/'/g, '%27') + "'";
 
   // 1. robots.txt first, so the bot can stop if asked to.
@@ -393,8 +419,12 @@ export async function candle(input, deps = { fetch, lookup }) {
   if (!mainPage || main.status >= 400) return report;
 
   // 3. Up to two same-site pages that look like they hold facts.
-  const extra = pickFactPages(mainPage, new URL(main.url).origin).filter(h => robotsVerdict(groups, UA_TOKEN, new URL(h).pathname).allowed);
-  for (const r of await Promise.all(extra.map(h => fetchCapped(h, 2500, deps)))) if (!(r.status >= 400)) addPage(r);
+  const extra = pickFactPages(mainPage, new URL(main.url).origin, new URL(main.url).pathname).filter(h => robotsVerdict(groups, UA_TOKEN, new URL(h).pathname).allowed);
+  for (const r of await Promise.all(extra.map(h => fetchCapped(h, 2500, deps)))) {
+    // A link that lands back on a page already read (a redirect home, say) is not read twice.
+    if (r.status >= 400 || report.pages.some(p => p.url.replace(/\/$/, '') === String(r.url).replace(/\/$/, ''))) continue;
+    addPage(r);
+  }
 
   // 4. What the pages say.
   const facts = [], types = new Set();
@@ -405,6 +435,7 @@ export async function candle(input, deps = { fetch, lookup }) {
   }
   report.facts = groupFacts(facts);
   report.documents = findDocuments(pages);
+  report.oddLinks = findOddLinks(pages);
   report.email = { hidden: pages.some(p => p.emailHidden), readable: pages.reduce((n, p) => n + p.emailsPlain, 0) };
   report.structuredData = [...types].slice(0, 20);
   return report;

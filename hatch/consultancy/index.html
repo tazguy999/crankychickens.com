@@ -201,7 +201,7 @@
     if (first.error) verdict = 'We could not read that page: ' + first.error;
     else if (first.status >= 400) verdict = 'Your server answered ' + first.status + ' to a bot that said plainly who it was. Bots that get that answer have nothing to read.';
     else if (first.thin) verdict = 'Almost no text came back without running scripts. A bot without a browser gets very little from this page.';
-    else if (checks.length || factDocs.length || blockedBots.length || (r.email && r.email.hidden)) verdict = 'The page reads fine. A few things are worth a look.';
+    else if (checks.length || factDocs.length || blockedBots.length || (r.oddLinks && r.oddLinks.length) || (r.email && r.email.hidden)) verdict = 'The page reads fine. A few things are worth a look.';
     else verdict = 'Nothing to flag. Your egg is fine, and we would rather say so than invent a problem.';
     out.appendChild(el('p', 'verdict', verdict));
 
@@ -235,6 +235,18 @@
         });
         out.appendChild(db);
       }
+    }
+
+    if (!turnedAway && r.oddLinks && r.oddLinks.length) {
+      var ob = block('Links that look like mistakes', 'These addresses hold stray quote marks, a second address inside the first, or the name of a test site. A person may never click them. A bot follows every link.');
+      r.oddLinks.forEach(function (l) {
+        var c = el('div', 'card');
+        var h = el('h3', '', l.text || 'Link with no text');
+        h.appendChild(el('span', 'tag warn', l.why));
+        add(c, h, el('div', 'src', l.href), el('div', 'src', 'found on ' + pathOf(l.page)));
+        ob.appendChild(c);
+      });
+      out.appendChild(ob);
     }
 
     var pb = block('What the bot got', 'One plain request per page, with no scripts run.');

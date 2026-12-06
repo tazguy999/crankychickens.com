@@ -167,6 +167,42 @@ await t('hidden email is reported', () => {
   assert.equal(full.email.hidden, true);
 });
 
+// From the first real site that was run through the live page.
+await t('a breakdown in brackets and photo captions are not counts', () => {
+  const f = groupFacts(findFacts('The hotel offers 108 guest rooms (99 guest rooms and 9 suites) across 12 buildings. Open gallery photo 29 A guest room with veranda. Open gallery photo 8 Guestroom closet with robes. Open gallery photo 12 Guest room with two beds.', 'p', 'page text'));
+  const g = f.find(x => x.key === 'count:guestrooms');
+  assert.deepEqual(g.values.map(v => v.value), [108]);
+  assert.equal(g.check, false);
+});
+
+await t('a headline strip of figures counts as a claimed total', () => {
+  const f = groupFacts([
+    ...findFacts('to inspire your next big idea. 11 Venues 108 Rooms 500 Guests 10,830 square feet The Grange Up to 268 guests. The Lawn is 4,400 square feet.', 'p', 'page text'),
+    ...findFacts('15,000+ sq ft of event space in wine country.', 'p', 'meta description')]);
+  const g = f.find(x => x.key === 'area:total:sqft');
+  assert.deepEqual(g.values.map(v => v.value), [15000, 10830]);
+  assert.equal(g.check, true);
+  assert.deepEqual(f.find(x => x.key === 'area:any:sqft').values.map(v => v.value), [4400]);
+});
+
+await t('fact pages: the meetings page wins, a mangled link is never followed but is reported', async () => {
+  const home = '<html><head><title>Hotel</title></head><body>' +
+    '<a href="/gather/">Gather</a> <a href="%22https://coop-uat.builder.example/hotels/ca/gather.html%22">Gather</a> ' +
+    '<a href="/hotels/ca/meetings.html">Meetings</a> <a href="/hotels/ca/weddings.html">Weddings</a> <a href="/gather">Gather again</a></body></html>';
+  const got = [];
+  const d = { lookup: deps.lookup, fetch: async (url) => {
+    got.push(url);
+    if (url.endsWith('/robots.txt')) return new Response('', { status: 404 });
+    if (url === 'https://coop.example/gather') return new Response('', { status: 301, headers: { location: 'https://coop.example/gather/' } });
+    return new Response(url.endsWith('/hotels/ca/') ? home : '<html><head><title>' + url + '</title></head><body>ok</body></html>', { headers: { 'content-type': 'text/html' } });
+  } };
+  const r = await candle('https://coop.example/hotels/ca/', d);
+  assert.deepEqual(r.pages.map(p => p.url), ['https://coop.example/hotels/ca/', 'https://coop.example/hotels/ca/meetings.html', 'https://coop.example/hotels/ca/weddings.html']);
+  assert.ok(!got.some(u => /%22|uat/.test(u)), 'followed the mangled link');
+  assert.equal(r.oddLinks.length, 1);
+  assert.equal(r.oddLinks[0].why, 'points at a test site');
+});
+
 console.log(passed + ' checks passed');
 
 // Optional: save the sample report, to look at the page with real output (CANDLE_DUMP=/tmp/report.json).
