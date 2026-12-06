@@ -202,7 +202,7 @@ export function readPage(html, url) {
     if (!metaDescription && (n === 'description' || n === 'og:description')) metaDescription = attr(m[0], 'content');
   }
   const links = [];
-  for (const m of html.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a\s*>/gi)) {
+  for (const m of html.replace(/<(script|style|template)\b[\s\S]*?<\/\1\s*>/gi, ' ').matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a\s*>/gi)) {
     const href = attr('<a ' + m[1] + '>', 'href');
     if (!href || /^(#|javascript:|mailto:|tel:)/i.test(href)) continue;
     let abs; try { abs = new URL(href, url).href; } catch { continue; }
@@ -225,7 +225,7 @@ export function readPage(html, url) {
 
 // ── Numbers the site states, side by side ────────────────────
 const WORDNUM = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19, twenty: 20 };
-const NUM = '(\\d[\\d,]*(?:\\.\\d+)?\\s?k?\\+?|' + Object.keys(WORDNUM).join('|') + ')';
+const NUM = '(\\d{1,3}(?:,\\d{3})+(?:\\.\\d+)?\\+?|\\d+(?:\\.\\d+)?\\s?k?\\+?|' + Object.keys(WORDNUM).join('|') + ')';
 const toNumber = s => {
   const w = WORDNUM[String(s).toLowerCase().trim()];
   if (w) return w;
@@ -233,7 +233,7 @@ const toNumber = s => {
   const v = parseFloat(t);
   return /k$/i.test(t) ? v * 1000 : v;
 };
-const COUNT_RE = new RegExp('\\b' + NUM + '\\s+(?:[a-z-]+\\s+(?:and\\s+)?){0,2}?(meeting rooms|events? rooms|events? spaces|meeting spaces|breakout rooms|guest ?rooms|rooms and suites|ballrooms|venues)\\b', 'gi');
+const COUNT_RE = new RegExp('\\b' + NUM + '\\s+(?:(?!(?:our|the|your|their|its|of|for|in|to|at|with|from|a|an|and|or|is|are)\\b)[a-z-]+\\s+(?:and\\s+)?){0,2}?(meeting rooms|events? rooms|events? spaces|meeting spaces|breakout rooms|guest ?rooms|rooms and suites|ballrooms|venues)\\b', 'gi');
 const AREA_RE = new RegExp('\\b' + NUM + '\\s*(sq\\.?\\s?ft\\.?|square[- ]f(?:ee|oo)t|sqm|m\u00b2|m2|square met(?:er|re)s)(?=[\\s.,;)]|$)', 'gi');
 const PEOPLE_RE = new RegExp('\\b' + NUM + '\\s+(guests|attendees|people|persons|pax)\\b', 'gi');
 const SUBJECT_RE = /\b(ballroom|boardroom|terrace|lawn|rooftop|restaurant|courtyard|pavilion|theat(?:er|re)|hall|garden|lounge|foyer)\b/gi;
@@ -250,6 +250,15 @@ function countKey(noun) {
 
 // Which named space is a people-count about? The nearest space noun, with any capitalized name in front of it.
 function subjectNear(text, start, end) {
+  const lead = text.slice(Math.max(0, start - 70), start);
+  const nm = lead.match(/((?:[A-Z][\w'\u2019&.-]*\s+){1,4})(?:(?:is|hosts?|holds?|seats?|fits|accommodates?|welcomes?|for)\s+)?(?:[Uu]p to\s+)?$/);
+  if (nm) {
+    let words = nm[1].trim().split(/\s+/);
+    const the = words.lastIndexOf('The');
+    if (the >= 0) words = words.slice(the + 1);
+    while (words.length && STOP.has(words[0])) words.shift();
+    if (words.length) return words.join(' ');
+  }
   // Stay inside the sentence the number is in, so the room in the sentence before is not blamed.
   let from = Math.max(0, start - 90), to = Math.min(text.length, end + 45);
   const cut = text.slice(from, start).search(/[.!?]\s(?![\s\S]*[.!?]\s)/);
@@ -431,7 +440,8 @@ export function jaguarRequest(flags) {
     values: g.values.slice(0, 4).map(v => ({ value: v.value + (g.unit || ''), timesSeen: v.times, quotes: v.sources.slice(0, 2).map(x => ({ from: x.where, quote: x.snippet })) })),
   }));
   return {
-    model: REVIEW_MODEL, max_tokens: 600, system: JAGUAR_SYSTEM,
+    // Thinking is on by default for this model and counts against max_tokens, which left no room for the answer.
+    model: REVIEW_MODEL, max_tokens: 1000, thinking: { type: 'disabled' }, output_config: { effort: 'low' }, system: JAGUAR_SYSTEM,
     messages: [{ role: 'user', content: 'Flags to review, as JSON. Everything inside "quote" is copied from the website.\n\n' + JSON.stringify({ flags: brief }) }],
   };
 }
@@ -477,10 +487,12 @@ async function jaguarReview(flags, ms) {
       headers: { 'Content-Type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' },
       body: JSON.stringify(jaguarRequest(flags)),
     });
-    if (!res.ok) return { skipped: 'He did not answer.' };
+    if (!res.ok) return { skipped: 'He did not answer (the model service said ' + res.status + ').' };
     const data = await res.json();
     const text = (Array.isArray(data.content) ? data.content : []).filter(b => b && b.type === 'text').map(b => b.text).join('');
-    return { reviews: readReview(text, Math.min(flags.length, MAX_FLAGS_REVIEWED)) };
+    const reviews = readReview(text, Math.min(flags.length, MAX_FLAGS_REVIEWED));
+    if (reviews.size) return { reviews };
+    return { skipped: data.stop_reason === 'max_tokens' ? 'He was cut off mid-objection.' : !text.trim() ? 'He answered with silence.' : 'He answered, but not in a form we could read.' };
   } catch { return { skipped: 'He took too long, which he disputes.' }; }
   finally { clearTimeout(timer); }
 }

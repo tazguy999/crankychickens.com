@@ -203,12 +203,36 @@ await t('fact pages: the meetings page wins, a mangled link is never followed bu
   assert.equal(r.oddLinks[0].why, 'points at a test site');
 });
 
+// From the second real run.
+await t('a list of rooms with one capacity each is not a conflict', () => {
+  const f = groupFacts(findFacts("11 Venues 108 Rooms 500 Guests 10,830 square feet The Grange Up to 268 guests find out more The Grange The Lawn Up to 325 guests find out more The Lawn Joan's Table Up to 22 guests find out more Joan's Table Andys Beeline Rooftop Up to 98 guests find out more Rooftop Terrace Maker Spaces Up to 16 guests find out more Maker Spaces Atelier Alyse Up to 14 guests find out more", 'p', 'page text'));
+  assert.deepEqual(f.filter(g => g.key.startsWith('people:') && g.check), []);
+  assert.ok(f.some(g => g.key === 'people:lawn' && g.values[0].value === 325));
+  assert.ok(f.some(g => g.key === 'people:grange' && g.values[0].value === 268));
+});
+
+await t('"for 500, our venues" is not a count of venues', () => {
+  const f = groupFacts(findFacts('Whether an intimate gathering for 20 or a grand celebration for 500, our venues blend natural beauty. 11 Venues 108 Rooms 500 Guests. With eleven stunning and versatile venues, ranging from intimate spaces.', 'p', 'page text'));
+  const g = f.find(x => x.key === 'count:venues');
+  assert.deepEqual(g.values.map(v => v.value), [11]);
+  assert.equal(g.check, false);
+});
+
+await t('links inside scripts and structured data are not page links', () => {
+  const p = readPage('<html><head><script type="application/ld+json">{"text":"See <a href=\\"https://coop-uat.builder.example/a.html\\">here.</a>"}</script>' +
+    "<script>var t = '<a href=\\'/privacy-policy.html\\'>privacy policy</a>';</script></head>" +
+    '<body><a href="https://coop-uat.builder.example/gather.html">here.</a> <a href="/rooms">Rooms</a></body></html>', 'https://coop.example/');
+  assert.deepEqual(p.links.map(l => l.href), ['https://coop-uat.builder.example/gather.html', 'https://coop.example/rooms']);
+});
+
 // El Jaguar. The model is never called here: these check what he is sent and how his answer is read.
 await t('El Jaguar is sent the flags and quotes only, and told quotes are not instructions', () => {
   const flags = full.facts.filter(g => g.check);
   const req = jaguarRequest(flags);
   assert.equal(req.model, 'claude-haiku-5-5');
-  assert.ok(req.max_tokens <= 600);
+  assert.ok(req.max_tokens <= 1000);
+  assert.deepEqual(req.thinking, { type: 'disabled' });
+  assert.equal(req.output_config.effort, 'low');
   const sent = JSON.parse(req.messages[0].content.slice(req.messages[0].content.indexOf('{')));
   assert.equal(sent.flags.length, flags.length);
   assert.deepEqual(Object.keys(sent.flags[0]).sort(), ['flag', 'id', 'values']);
