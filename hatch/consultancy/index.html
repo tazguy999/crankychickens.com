@@ -187,7 +187,9 @@
       var j = el('div', 'jag'), who = el('div', 'who', 'El Jaguar, adversarial review');
       var v = g.review.verdict;
       who.appendChild(el('span', 'tag ' + (v === 'stands' ? 'bad' : v === 'explained' ? 'good' : 'dim'), v === 'stands' ? 'could not knock it down' : v === 'explained' ? 'objects: probably innocent' : 'cannot tell'));
-      c.appendChild(add(j, who, el('p', '', g.review.says)));
+      add(j, who, el('p', '', g.review.says));
+      if (g.review.evidence) j.appendChild(el('div', 'src', 'His evidence, found in the quotes above: \u201c' + g.review.evidence + '\u201d'));
+      c.appendChild(j);
     }
     return c;
   }
@@ -225,7 +227,7 @@
         ? 'Your site gives more than one answer for these. Sometimes there is a good reason, such as two rooms sharing a name. A bot cannot tell, and neither can we, so look at each one.'
         : 'We found no number that your site states two different ways.');
       if (checks.length && r.review) nb.appendChild(el('p', '', r.review.ran
-        ? 'El Jaguar is a small AI model told to argue that each flag is innocent. He sees only the quotes shown here. His opinion can be wrong and can change from one run to the next. The numbers and quotes are not his: they come straight from your pages.'
+        ? 'El Jaguar is a small AI model told to argue that each flag is innocent. He sees only the quotes shown here, and an objection only counts if he can point to words in them. His opinion can still be wrong and can change from one run to the next. The numbers and quotes are not his: they come straight from your pages.'
         : 'El Jaguar did not review these. ' + r.review.note));
       checks.forEach(function (g) { nb.appendChild(factCard(g)); });
       var rest = r.facts.filter(function (g) { return !g.check; });

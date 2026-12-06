@@ -1,7 +1,7 @@
 // Checks for netlify/functions/candle.mjs. No network: the fetch and the DNS lookup are stand-ins.
 // Run: node scripts/candle-test.mjs
 import assert from 'node:assert/strict';
-import { jaguarRequest, readReview, candle, parseRobots, robotsVerdict, isPrivateAddress, findFacts, groupFacts, htmlToText, readPage } from '../netlify/functions/candle.mjs';
+import { checkedReview, jaguarRequest, readReview, candle, parseRobots, robotsVerdict, isPrivateAddress, findFacts, groupFacts, htmlToText, readPage } from '../netlify/functions/candle.mjs';
 
 let passed = 0;
 const t = async (name, fn) => { await fn(); passed++; console.log('  ok  ' + name); };
@@ -256,13 +256,28 @@ await t('his answer is read strictly', () => {
 await t('he can add an opinion but never remove or change a flag', async () => {
   const before = full.facts.filter(g => g.check).map(g => g.key + ':' + g.values.map(v => v.value));
   let sentFlags = 0;
-  const r = await candle('https://henhouse.example/', { ...deps, review: async (flags) => { sentFlags = flags.length; return { reviews: new Map([[1, { verdict: 'explained', says: 'Innocent. As am I.' }], [2, { verdict: 'stands', says: 'It stands. This brings me no joy.' }]]) }; } });
+  const firstQuote = full.facts.filter(g => g.check)[0].values[0].sources[0].snippet.split(' ').slice(0, 3).join(' ');
+  const r = await candle('https://henhouse.example/', { ...deps, review: async (flags) => { sentFlags = flags.length; return { reviews: new Map([[1, { verdict: 'explained', says: 'Innocent. As am I.', evidence: firstQuote }], [2, { verdict: 'stands', says: 'It stands. This brings me no joy.' }]]) }; } });
   const after = r.facts.filter(g => g.check);
   assert.equal(sentFlags, before.length);
   assert.deepEqual(after.map(g => g.key + ':' + g.values.map(v => v.value)).sort(), [...before].sort());
   assert.equal(after[0].review.verdict, 'stands', 'the flag he could not knock down comes first');
   assert.equal(after[after.length - 1].review.verdict, 'explained');
   assert.equal(r.review.ran, true);
+});
+
+// From the third real run: he called two totals "different things" with nothing in the quotes to show it.
+await t('an objection without real evidence from the quotes is withdrawn', () => {
+  const flag = { values: [{ sources: [{ snippet: 'with 15,000+ sq ft of event space in Healdsburg, Sonoma County.' }] }, { sources: [{ snippet: '11 Venues 108 Rooms 500 Guests 10,830 square feet The Grange Up to 268 guests' }] }] };
+  const says = 'Different totals, different things.';
+  assert.equal(checkedReview({ verdict: 'explained', says, evidence: '' }, flag).verdict, 'unsure');
+  assert.equal(checkedReview({ verdict: 'explained', says, evidence: 'indoor space only' }, flag).verdict, 'unsure');
+  assert.equal(checkedReview({ verdict: 'explained', says, evidence: '!!' }, flag).verdict, 'unsure');
+  assert.notEqual(checkedReview({ verdict: 'explained', says, evidence: 'made up' }, flag).says, says);
+  const ok = checkedReview({ verdict: 'explained', says, evidence: 'The Grange  up to 268 guests' }, flag);
+  assert.equal(ok.verdict, 'explained');
+  assert.equal(ok.says, says);
+  assert.equal(checkedReview({ verdict: 'stands', says: 'It stands.', evidence: '' }, flag).verdict, 'stands');
 });
 
 await t('if he fails or there is nothing to review, the report still goes out', async () => {
