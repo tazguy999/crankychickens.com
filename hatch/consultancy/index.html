@@ -111,7 +111,7 @@
         <button id="go" type="submit">Hold it up to the light</button>
       </div>
     </form>
-    <p class="fine">We fetch your page once, plus up to two pages it links to, the way a bot without a browser does. The findings come from plain rules, not AI. Then El Jaguar, who is a small AI model, argues with them. Nothing is saved unless you press Share, which keeps that one result for 30 days at a link only you have.</p>
+    <p class="fine">We fetch your page once, plus up to two pages it links to, the way a bot without a browser does. The findings come from plain rules, not AI. Then El Jaguar, who is a small AI model, argues with them. Nothing is saved unless you press Share, which keeps that one result for 48 hours at a link only you have.</p>
     <div id="out" aria-live="polite"></div>
   </div>
 </section>
@@ -200,9 +200,9 @@
     return c;
   }
 
-  // Share: sends the sealed report back to be kept for 30 days, and shows the link.
+  // Share: sends the sealed report back to be kept for 48 hours, and shows the link.
   function shareBar(r) {
-    var bar = el('div', 'share'), btn = el('button', '', 'Share this result'), note = el('div', 'src', 'Keeps this result, as it is now, for 30 days at a private link.');
+    var bar = el('div', 'share'), btn = el('button', '', 'Share this result'), note = el('div', 'src', 'Keeps this result, as it is now, for 48 hours at a private link.');
     btn.type = 'button';
     btn.addEventListener('click', function () {
       btn.disabled = true; btn.textContent = 'Saving\u2026';
@@ -221,7 +221,7 @@
             else { try { document.execCommand('copy'); done(); } catch (e) { copy.textContent = 'Select and copy'; } }
           });
           bar.textContent = '';
-          add(bar, box, copy, el('div', 'src', 'Anyone with this link sees this result as it stood just now. It expires in 30 days. The site may have changed by the time they look.'));
+          add(bar, box, copy, el('div', 'src', 'Anyone with this link sees this result as it stood just now. It expires in 48 hours. The site may have changed by the time they look.'));
           box.focus(); box.select();
         })
         .catch(function (e) { btn.disabled = false; btn.textContent = 'Share this result'; note.textContent = e.message || 'The result could not be saved. Try again in a moment.'; });
@@ -233,7 +233,7 @@
     out.textContent = '';
     if (shared) {
       var sb = el('div', 'shared');
-      sb.appendChild(document.createTextNode('A shared result for ' + r.asked + ', checked ' + new Date(r.checkedAt).toLocaleString() + '. This is what the site sent that day, not today. The link expires ' + new Date(shared.expiresAt).toLocaleDateString() + '.'));
+      sb.appendChild(document.createTextNode('A shared result for ' + r.asked + ', checked ' + new Date(r.checkedAt).toLocaleString() + '. This is what the site sent that day, not today. The link expires ' + new Date(shared.expiresAt).toLocaleString() + '.'));
       sb.appendChild(document.createElement('br'));
       var again = el('button', '', 'Run a fresh check'); again.type = 'button';
       again.addEventListener('click', function () { history.replaceState(null, '', location.pathname); input.value = r.asked; form.requestSubmit ? form.requestSubmit() : go.click(); });

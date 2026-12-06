@@ -19,7 +19,7 @@
 //  Sharing: a report is kept only when the person who ran it presses Share. Every report leaves here with a
 //  seal (a signature made with a server secret). To share, the page sends the report and its seal back; a
 //  report whose seal does not match is refused, so nobody can post findings we never produced. A shared
-//  report is kept for 30 days under a random id, then it is gone.
+//  report is kept for 48 hours under a random id, then it is gone.
 //
 //  POST /.netlify/functions/candle   {url}                          → report (see candle()), with a seal
 //  POST /.netlify/functions/candle   {action:'share', report, seal} → {ok, id}
@@ -603,7 +603,7 @@ export async function candle(input, deps = { fetch, lookup }) {
 }
 
 // ── Sharing a result ─────────────────────────────────────────
-const SHARE_DAYS = 30;
+const SHARE_HOURS = 48;
 const MAX_SHARES_PER_DAY = 200;
 const MAX_SHARE_BYTES = 300000;
 const ID_ALPHA = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
@@ -641,12 +641,12 @@ export async function shareReport(raw, seal, deps) {
   return { ok: true, status: 200, id };
 }
 export async function loadShare(id, deps) {
-  const gone = { ok: false, status: 404, error: 'That shared result has expired or never existed. Shared results last ' + SHARE_DAYS + ' days.' };
+  const gone = { ok: false, status: 404, error: 'That shared result has expired or never existed. Shared results last ' + SHARE_HOURS + ' hours.' };
   if (!SHARE_ID.test(String(id))) return gone;
   let saved;
   try { saved = JSON.parse(await deps.store.get('r:' + id) || 'null'); } catch { saved = null; }
   if (!saved || !saved.report) return gone;
-  const expiresAt = saved.sharedAt + SHARE_DAYS * 86400000;
+  const expiresAt = saved.sharedAt + SHARE_HOURS * 3600000;
   if (deps.now() > expiresAt) { try { await deps.store.delete('r:' + id); } catch { /* it is unreadable either way */ } return gone; }
   return { ok: true, status: 200, report: saved.report, sharedAt: saved.sharedAt, expiresAt };
 }

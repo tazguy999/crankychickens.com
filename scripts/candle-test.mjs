@@ -313,17 +313,17 @@ await t('only a report sealed here, unchanged, can be shared', async () => {
   assert.equal((await shareReport(viaBrowser, seal, { key: null, store, now: () => 1 })).status, 503);
 });
 
-await t('a shared result opens by its id for 30 days, then is gone', async () => {
+await t('a shared result opens by its id for 48 hours, then is gone', async () => {
   const store = fakeStore(), t0 = Date.UTC(2026, 11, 6);
   const raw = JSON.stringify(full), seal = sealReport(full, KEY);
   const made = await shareReport(raw, seal, { key: KEY, store, now: () => t0 });
   assert.equal(made.ok, true);
   assert.match(made.id, /^[A-HJKMNP-Z2-9]{16}$/);
-  const open = await loadShare(made.id, { store, now: () => t0 + 29 * 86400000 });
+  const open = await loadShare(made.id, { store, now: () => t0 + 47 * 3600000 });
   assert.equal(open.ok, true);
   assert.deepEqual(open.report, JSON.parse(raw));
   assert.equal(open.sharedAt, t0);
-  assert.equal((await loadShare(made.id, { store, now: () => t0 + 31 * 86400000 })).status, 404);
+  assert.equal((await loadShare(made.id, { store, now: () => t0 + 49 * 3600000 })).status, 404);
   assert.equal(store.m.has('r:' + made.id), false, 'the expired result was not removed');
   for (const id of ['', 'nope', '../count:2026-12-06', 'count:2026-12-06', made.id.toLowerCase()]) assert.equal((await loadShare(id, { store, now: () => t0 })).ok, false, id);
 });
