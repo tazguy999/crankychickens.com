@@ -65,6 +65,9 @@
   details { margin-top: 0.6rem; }
   summary { cursor: pointer; font-family: 'DM Mono', monospace; font-size: 0.78rem; color: var(--text-dim); padding: 0.3rem 0; }
   .err { color: var(--bad); margin-top: 1rem; }
+  .jag { margin-top: 0.7rem; padding: 0.7rem 0.8rem; border-left: 2px solid var(--accent2); background: rgba(96,200,240,0.05); border-radius: 0 6px 6px 0; }
+  .jag .who { font-family: 'DM Mono', monospace; font-size: 0.65rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent2); }
+  .jag p { font-size: 1rem; font-style: italic; margin-top: 0.25rem; }
   .verdict { font-size: 1.15rem; font-style: italic; color: #d8eea0; margin-bottom: 1.25rem; }
 
   .contrast { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; }
@@ -102,7 +105,7 @@
         <button id="go" type="submit">Hold it up to the light</button>
       </div>
     </form>
-    <p class="fine">We fetch your page once, plus up to two pages it links to, the way a bot without a browser does. No AI is used in the check, and nothing is saved.</p>
+    <p class="fine">We fetch your page once, plus up to two pages it links to, the way a bot without a browser does. The findings come from plain rules, not AI. Then El Jaguar, who is a small AI model, argues with them. Nothing is saved.</p>
     <div id="out" aria-live="polite"></div>
   </div>
 </section>
@@ -138,7 +141,7 @@
     <div class="partner"><b>Scratchy</b><i>Managing Partner</i><p>Holds the egg. Has never once dropped a client, mostly because there are none yet.</p></div>
     <div class="partner"><b>Pearl</b><i>Head of Delivery</i><p>Reads every page twice. Will not round a number to make a slide look better.</p></div>
     <div class="partner"><b>Kevin</b><i>Senior Analyst</i><p>Full written findings on every engagement to date: &ldquo;Bark.&rdquo;</p></div>
-    <div class="partner"><b>El Jaguar</b><i>Adversarial Review</i><p>Paid to prove us wrong. Works for free. We find this suspicious.</p></div>
+    <div class="partner"><b>El Jaguar</b><i>Adversarial Review</i><p>Argues with every flag we raise. Is an AI model, and has been told only the quotes you can see. Considers this a legal distinction.</p></div>
   </div>
 </section>
 
@@ -180,6 +183,12 @@
       c.appendChild(add(row, n, s));
     });
     if (g.more) c.appendChild(el('div', 'src', 'and ' + g.more + ' more'));
+    if (g.review) {
+      var j = el('div', 'jag'), who = el('div', 'who', 'El Jaguar, adversarial review');
+      var v = g.review.verdict;
+      who.appendChild(el('span', 'tag ' + (v === 'stands' ? 'bad' : v === 'explained' ? 'good' : 'dim'), v === 'stands' ? 'could not knock it down' : v === 'explained' ? 'objects: probably innocent' : 'cannot tell'));
+      c.appendChild(add(j, who, el('p', '', g.review.says)));
+    }
     return c;
   }
 
@@ -215,6 +224,9 @@
       var nb = block('Numbers to check', checks.length
         ? 'Your site gives more than one answer for these. Sometimes there is a good reason, such as two rooms sharing a name. A bot cannot tell, and neither can we, so look at each one.'
         : 'We found no number that your site states two different ways.');
+      if (checks.length && r.review) nb.appendChild(el('p', '', r.review.ran
+        ? 'El Jaguar is a small AI model told to argue that each flag is innocent. He sees only the quotes shown here. His opinion can be wrong and can change from one run to the next. The numbers and quotes are not his: they come straight from your pages.'
+        : 'El Jaguar did not review these. ' + r.review.note));
       checks.forEach(function (g) { nb.appendChild(factCard(g)); });
       var rest = r.facts.filter(function (g) { return !g.check; });
       if (rest.length) {

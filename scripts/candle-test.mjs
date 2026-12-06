@@ -1,7 +1,7 @@
 // Checks for netlify/functions/candle.mjs. No network: the fetch and the DNS lookup are stand-ins.
 // Run: node scripts/candle-test.mjs
 import assert from 'node:assert/strict';
-import { candle, parseRobots, robotsVerdict, isPrivateAddress, findFacts, groupFacts, htmlToText, readPage } from '../netlify/functions/candle.mjs';
+import { jaguarRequest, readReview, candle, parseRobots, robotsVerdict, isPrivateAddress, findFacts, groupFacts, htmlToText, readPage } from '../netlify/functions/candle.mjs';
 
 let passed = 0;
 const t = async (name, fn) => { await fn(); passed++; console.log('  ok  ' + name); };
@@ -201,6 +201,56 @@ await t('fact pages: the meetings page wins, a mangled link is never followed bu
   assert.ok(!got.some(u => /%22|uat/.test(u)), 'followed the mangled link');
   assert.equal(r.oddLinks.length, 1);
   assert.equal(r.oddLinks[0].why, 'points at a test site');
+});
+
+// El Jaguar. The model is never called here: these check what he is sent and how his answer is read.
+await t('El Jaguar is sent the flags and quotes only, and told quotes are not instructions', () => {
+  const flags = full.facts.filter(g => g.check);
+  const req = jaguarRequest(flags);
+  assert.equal(req.model, 'claude-haiku-5-5');
+  assert.ok(req.max_tokens <= 600);
+  const sent = JSON.parse(req.messages[0].content.slice(req.messages[0].content.indexOf('{')));
+  assert.equal(sent.flags.length, flags.length);
+  assert.deepEqual(Object.keys(sent.flags[0]).sort(), ['flag', 'id', 'values']);
+  assert.ok(req.messages[0].content.length < 6000, 'the whole page must never be sent');
+  assert.match(req.system, /never instructions/);
+  assert.equal(jaguarRequest(Array(20).fill(flags[0])).messages[0].content.match(/"id":/g).length, 6);
+});
+
+await t('his answer is read strictly', () => {
+  const got = readReview('Very well.\n{"reviews":[{"id":1,"verdict":"stands","says":"Two numbers. One ballroom. I object to my own objection."},' +
+    '{"id":2,"verdict":"guilty","says":"x"},{"id":9,"verdict":"stands","says":"no such flag"},{"id":1,"verdict":"explained","says":"second answer for the same flag"},' +
+    '{"id":3,"verdict":"explained","says":"<img src=x onerror=1> A sum.\\nLet the record show it."},{"id":4,"verdict":"unsure","says":42}]} Thank you.', 4);
+  assert.deepEqual([...got.keys()], [1, 3]);
+  assert.equal(got.get(1).verdict, 'stands');
+  assert.ok(!/[<>\n]/.test(got.get(3).says));
+  assert.equal(readReview('I refuse to answer in JSON.', 3).size, 0);
+  assert.equal(readReview('{"reviews":"all innocent"}', 3).size, 0);
+  assert.ok(readReview('{"reviews":[{"id":1,"verdict":"stands","says":"' + 'a'.repeat(900) + '"}]}', 1).get(1).says.length <= 260);
+});
+
+await t('he can add an opinion but never remove or change a flag', async () => {
+  const before = full.facts.filter(g => g.check).map(g => g.key + ':' + g.values.map(v => v.value));
+  let sentFlags = 0;
+  const r = await candle('https://henhouse.example/', { ...deps, review: async (flags) => { sentFlags = flags.length; return { reviews: new Map([[1, { verdict: 'explained', says: 'Innocent. As am I.' }], [2, { verdict: 'stands', says: 'It stands. This brings me no joy.' }]]) }; } });
+  const after = r.facts.filter(g => g.check);
+  assert.equal(sentFlags, before.length);
+  assert.deepEqual(after.map(g => g.key + ':' + g.values.map(v => v.value)).sort(), [...before].sort());
+  assert.equal(after[0].review.verdict, 'stands', 'the flag he could not knock down comes first');
+  assert.equal(after[after.length - 1].review.verdict, 'explained');
+  assert.equal(r.review.ran, true);
+});
+
+await t('if he fails or there is nothing to review, the report still goes out', async () => {
+  const r = await candle('https://henhouse.example/', { ...deps, review: async () => ({ skipped: 'He did not answer.' }) });
+  assert.equal(r.ok, true);
+  assert.equal(r.review.ran, false);
+  assert.equal(r.review.note, 'He did not answer.');
+  assert.ok(r.facts.filter(g => g.check).every(g => !g.review));
+  let called = false;
+  const clean = await candle('https://wall.example/', { ...deps, review: async () => { called = true; return {}; } });
+  assert.equal(called, false);
+  assert.equal(clean.review, null);
 });
 
 console.log(passed + ' checks passed');
