@@ -1098,7 +1098,7 @@ function speakLine(who,text){
       u.voice=nice||pool[[...who].reduce((a,c)=>a+c.charCodeAt(0),0)%pool.length];
     }
     u.onend=done;u.onerror=e=>{if(e.error==='not-allowed'||e.error==='synthesis-unavailable'||e.error==='synthesis-failed'){ttsBroken=true;vBtn.textContent='Voices: not available here';vBtn.disabled=true}done()};
-    speechSynthesis.speak(u);
+    if(!u.lang)u.lang=(u.voice&&u.voice.lang?u.voice.lang.replace('_','-'):'en-US');speechSynthesis.speak(u);
   }catch(e){ttsBroken=true;speaking=false;return}
   lineTimer=setTimeout(done,clean.split(/\s+/).length*560/rate+2600);
 }

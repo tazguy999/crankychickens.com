@@ -713,7 +713,7 @@
     var u=new SpeechSynthesisUtterance(text), v=VOICE[who]||VOICE.Me;
     var pv=ccPickVoice(CC_NAME[who]||String(who||'Me').toUpperCase(), enVoices());
     if(pv) u.voice=pv;
-    u.pitch=v.pitch; u.rate=v.rate; synth.speak(u);
+    u.pitch=v.pitch; u.rate=v.rate; if(!u.lang)u.lang=(u.voice&&u.voice.lang?u.voice.lang.replace('_','-'):'en-US');synth.speak(u);
   }
   function speakPage(){
     if(!synth) return;

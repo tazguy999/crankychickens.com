@@ -152,7 +152,7 @@
       var u=new SpeechSynthesisUtterance(L.text), p=PROFILES[L.who]||{pitch:1,rate:1}, v=ccPickVoice(L.who,enVoices());
       if(v) u.voice=v; u.pitch=p.pitch; u.rate=p.rate; u.volume=0.95;
       u.onend=next; u.onerror=function(ev){ if(ev&&(ev.error==='canceled'||ev.error==='interrupted')) return; next(); };
-      synth.speak(u);
+      if(!u.lang)u.lang=(u.voice&&u.voice.lang?u.voice.lang.replace('_','-'):'en-US');synth.speak(u);
       // some devices never fire onend; move on after a generous wait
       setTimeout(function(){ if(my===token) next(); }, 4000+L.text.length*130);
     }catch(e){ setTimeout(next,1500); }

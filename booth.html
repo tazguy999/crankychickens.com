@@ -563,7 +563,7 @@ function speakLine(L,next,my){
   try{ var u=new SpeechSynthesisUtterance(L[1]), pr=PROFILES[L[0]]||{pitch:1,rate:1}, v=ccPickVoice(L[0],enVoices());
     if(v) u.voice=v; u.pitch=pr.pitch; u.rate=pr.rate; u.volume=0.95;
     u.onend=next; u.onerror=function(ev){ if(ev&&(ev.error==='canceled'||ev.error==='interrupted')) return; next(); };
-    synth.speak(u); setTimeout(function(){ if(my===LS.tok) next(); },4000+L[1].length*130);
+    if(!u.lang)u.lang=(u.voice&&u.voice.lang?u.voice.lang.replace('_','-'):'en-US');synth.speak(u); setTimeout(function(){ if(my===LS.tok) next(); },4000+L[1].length*130);
   }catch(e){ setTimeout(next,1500); }
 }
 async function listenStep(){

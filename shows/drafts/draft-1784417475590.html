@@ -81,7 +81,7 @@ function speakLine(who,text){
     const idx=Math.abs(who.split('').reduce((a,ch)=>a+ch.charCodeAt(0),0))%voicePool.length;
     u.voice=voicePool[idx];
   }
-  speechSynthesis.speak(u);
+  if(!u.lang)u.lang=(u.voice&&u.voice.lang?u.voice.lang.replace('_','-'):'en-US');speechSynthesis.speak(u);
 }
 function stopSpeech(){if('speechSynthesis' in window)speechSynthesis.cancel();}
 

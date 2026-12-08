@@ -2248,10 +2248,10 @@ const Voice={pool:[],pick:null,
       for(const w of want){const v=this.pool.find(p=>p.name.indexOf(w)>=0);if(v){this.pick=v;break;}}
       if(!this.pick)this.pick=this.pool.find(p=>p.lang==='en-US')||this.pool[0]||null;}catch(e){}};
     load();try{speechSynthesis.onvoiceschanged=load;}catch(e){}},
-  unlock(){try{const u=new SpeechSynthesisUtterance('');u.volume=0;speechSynthesis.speak(u);}catch(e){}},
+  unlock(){try{const u=new SpeechSynthesisUtterance('');u.volume=0;if(!u.lang)u.lang=(u.voice&&u.voice.lang?u.voice.lang.replace('_','-'):'en-US');speechSynthesis.speak(u);}catch(e){}},
   say(who,text){if(!S.sound||!('speechSynthesis' in window))return;try{speechSynthesis.cancel();
       let t=text;const letters=t.replace(/[^A-Za-z]/g,'');if(letters&&t.replace(/[^A-Z]/g,'').length/letters.length>0.6)t=t.toLowerCase();
-      const u=new SpeechSynthesisUtterance(t),p=VOICES[who]||VOICES.NARRATOR;u.pitch=p.pitch;u.rate=p.rate;if(this.pick)u.voice=this.pick;speechSynthesis.speak(u);}catch(e){}},
+      const u=new SpeechSynthesisUtterance(t),p=VOICES[who]||VOICES.NARRATOR;u.pitch=p.pitch;u.rate=p.rate;if(this.pick)u.voice=this.pick;if(!u.lang)u.lang=(u.voice&&u.voice.lang?u.voice.lang.replace('_','-'):'en-US');speechSynthesis.speak(u);}catch(e){}},
   stop(){try{speechSynthesis.cancel();}catch(e){}}};
 
 // ── hero & state ──

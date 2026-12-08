@@ -130,7 +130,7 @@ function speakLine(who,text){
   if(voicePool.length>0){
     const pv=ccPickVoice(who,voicePool);if(pv)u.voice=pv;
   }
-  speechSynthesis.speak(u);
+  if(!u.lang)u.lang=(u.voice&&u.voice.lang?u.voice.lang.replace('_','-'):'en-US');speechSynthesis.speak(u);
 }
 function stopSpeech(){if('speechSynthesis' in window)speechSynthesis.cancel();}
 

@@ -60,7 +60,7 @@
       var u=new SpeechSynthesisUtterance(LINES[who]), p=PROFILES[who];
       u.pitch=p.pitch; u.rate=p.rate; u.volume=0.9;
       if(pool.length) u.voice=pool[idxFor(who)];
-      synth.speak(u);
+      if(!u.lang)u.lang=(u.voice&&u.voice.lang?u.voice.lang.replace('_','-'):'en-US');synth.speak(u);
     }catch(e){}
   }
   function render(){
