@@ -351,25 +351,30 @@
   function eachPanel(id,fn){ pagesOf(id).forEach(function(pg,pi){ pg.panels.forEach(function(p,qi){ fn(p,pg,pi,qi); }); }); }
   function allOpen(){ return ROOMS.every(function(r){ return has(r.id); }); }
 
-  // ---------- voices: read out loud with the device's own voice ----------
+  // ---------- voices: read out loud with each device's own voices, same casting as the episodes ----------
   var synth=null; try{ synth=('speechSynthesis' in window && 'SpeechSynthesisUtterance' in window)?window.speechSynthesis:null; }catch(e){ synth=null; }
-  // LOCKED: pitch and speed for the four main voices are the episode values (see /voice-check.html). The voice itself is the device's own English voice; see say().
+  // LOCKED: the four main voices are the reference voices from /voice-check.html and the episodes (pitch, rate, accent). Do not retune them here.
   var VOICE={Me:{pitch:1.0,rate:0.92},Scratchy:{pitch:0.7,rate:0.95},Pearl:{pitch:1.5,rate:1.15},Kevin:{pitch:1.3,rate:1.0},Ernesto:{pitch:0.5,rate:0.85},'Monster Building':{pitch:0.2,rate:0.8},'Mecha Building':{pitch:0.1,rate:0.75},'Opposite Scratchy':{pitch:1.6,rate:1.15},'Creator-Tron 2000':{pitch:1.8,rate:1.0}};
+  var CC_ACCENTS=['en-au','en-gb','en-us','en-ng','en-us'];
+  var CC_FALLBACK={'en-au':['en-gb','en-us'],'en-gb':['en-au','en-us'],'en-ng':['en-gb','en-us'],'en-us':['en-gb','en-au']};
+  var CC_NAME={Me:'NARRATOR',Scratchy:'SCRATCHY',Pearl:'PEARL',Ernesto:'EL JAGUAR'};
   function voices(pre){ var all=[],out=[],i; try{ all=synth.getVoices()||[]; }catch(e){} for(i=0;i<all.length;i++){ if(all[i].lang&&all[i].lang.toLowerCase().indexOf(pre)===0) out.push(all[i]); } return out; }
-  function homeEnglish(){
-    var all=[],i,l; try{ all=synth.getVoices()||[]; }catch(e){}
-    for(i=0;i<all.length;i++){ l=(all[i].lang||'').replace('_','-'); if(all[i].default&&/^en/i.test(l)) return l; }
-    l=(navigator.language||''); return /^en/i.test(l)?l:'en-US';
+  function ccPickVoice(who,pool){
+    if(!pool||!pool.length) return null;
+    var h=0,i,j; for(i=0;i<who.length;i++) h+=who.charCodeAt(i);
+    var want=CC_ACCENTS[h%CC_ACCENTS.length], tries=[want].concat(CC_FALLBACK[want]||[]);
+    for(i=0;i<tries.length;i++){ var m=[]; for(j=0;j<pool.length;j++){ if((pool[j].lang||'').replace('_','-').toLowerCase()===tries[i]) m.push(pool[j]); }
+      if(m.length){ for(j=0;j<m.length;j++){ if(/google/i.test(m[j].name)) return m[j]; } return m[0]; } }
+    return pool[h%pool.length];
   }
   function say(text,who,fr){
     if(!synth||!text) return;
     try{
       var u=new SpeechSynthesisUtterance(String(text)), v=VOICE[who]||VOICE.Me, pv;
-      // English lines use the device's own everyday English voice, the way the original episodes sounded on the
-      // reference Android phone: one voice, and each character is made by pitch and speed only. No accent is forced.
-      if(fr){ pv=voices('fr')[0]; if(pv) u.voice=pv; u.lang='fr-FR'; }
-      else u.lang=homeEnglish();
-      u.pitch=v.pitch; u.rate=fr?0.8:v.rate; u.volume=0.9;
+      if(fr){ pv=voices('fr')[0]; u.lang='fr-FR'; }
+      else pv=ccPickVoice(CC_NAME[who]||String(who||'Me').toUpperCase(),voices('en'));
+      if(pv) u.voice=pv;
+      u.pitch=v.pitch; u.rate=fr?0.8:v.rate; u.volume=0.9; if(!u.lang) u.lang=(u.voice&&u.voice.lang?u.voice.lang.replace('_','-'):'en-US');
       synth.speak(u);
     }catch(e){}
   }

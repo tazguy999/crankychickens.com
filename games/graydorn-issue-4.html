@@ -1098,7 +1098,7 @@ function speakLine(who,text){
       u.voice=nice||pool[[...who].reduce((a,c)=>a+c.charCodeAt(0),0)%pool.length];
     }
     u.onend=done;u.onerror=e=>{if(e.error==='not-allowed'||e.error==='synthesis-unavailable'||e.error==='synthesis-failed'){ttsBroken=true;vBtn.textContent='Voices: not available here';vBtn.disabled=true}done()};
-    if(!u.lang){u.voice=null;u.lang=(function(){try{var a=speechSynthesis.getVoices()||[],i,l;for(i=0;i<a.length;i++){l=(a[i].lang||'').replace('_','-');if(a[i].default&&/^en/i.test(l))return l;}}catch(e){}var n=navigator.language||'';return /^en/i.test(n)?n:'en-US';})();}/* cc-voices: the device's own English voice, as on the reference phone on or before 2026-11-26. No pinned accents. */speechSynthesis.speak(u);
+    if(!u.lang)u.lang=(u.voice&&u.voice.lang?u.voice.lang.replace('_','-'):'en-US');speechSynthesis.speak(u);
   }catch(e){ttsBroken=true;speaking=false;return}
   lineTimer=setTimeout(done,clean.split(/\s+/).length*560/rate+2600);
 }

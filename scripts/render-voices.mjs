@@ -28,9 +28,9 @@ const PROFILES = {
   'AUNT BARB': { pitch: 1.2, rate: 0.9 }, 'NARRATOR': { pitch: 1.0, rate: 0.92 }, 'KEVIN': { pitch: 1.3, rate: 1.0 },
 };
 // Same accent rule the pages use, so a character gets the accent it has on the reference phone.
-const ACCENTS = ['en-AU', 'en-GB', 'en-IN', 'en-NG', 'en-US'];
-const FALLBACK = { 'en-AU': ['en-GB', 'en-US'], 'en-GB': ['en-AU', 'en-US'], 'en-IN': ['en-GB', 'en-US'], 'en-NG': ['en-GB', 'en-IN', 'en-US'], 'en-US': ['en-GB', 'en-AU'] };
-// Optional: force an exact service voice per character once one is picked by ear, e.g. { 'PEARL': 'en-IN-Standard-A' }.
+const ACCENTS = ['en-AU', 'en-GB', 'en-US', 'en-NG', 'en-US']; // slot 3 was en-IN until 2026-12-19: no Indian English voices
+const FALLBACK = { 'en-AU': ['en-GB', 'en-US'], 'en-GB': ['en-AU', 'en-US'], 'en-NG': ['en-GB', 'en-US'], 'en-US': ['en-GB', 'en-AU'] };
+// Optional: force an exact service voice per character once one is picked by ear, e.g. { 'PEARL': 'en-US-Standard-C' }.
 const VOICE_OVERRIDE = {};
 
 const accentFor = (who) => ACCENTS[[...who].reduce((a, ch) => a + ch.charCodeAt(0), 0) % ACCENTS.length];

@@ -602,8 +602,8 @@
   try{ synth = ('speechSynthesis' in window && 'SpeechSynthesisUtterance' in window) ? window.speechSynthesis : null; }catch(e){ synth=null; }
   var VOICE={Me:{pitch:1.0,rate:0.95}, Scratchy:{pitch:0.6,rate:0.85}, Pearl:{pitch:1.9,rate:1.2}, Kevin:{pitch:1.4,rate:1.1}, Ernesto:{pitch:0.3,rate:0.9}, Booger:{pitch:0.1,rate:0.6}, Farmer:{pitch:0.4,rate:0.9}};
   // Pin each character to an accent, so every device casts the same voices as the episodes do.
-  var CC_ACCENTS=['en-au','en-gb','en-in','en-ng','en-us'];
-  var CC_FALLBACK={'en-au':['en-gb','en-us'],'en-gb':['en-au','en-us'],'en-in':['en-gb','en-us'],'en-ng':['en-gb','en-in','en-us'],'en-us':['en-gb','en-au']};
+  var CC_ACCENTS=['en-au','en-gb','en-us','en-ng','en-us'];
+  var CC_FALLBACK={'en-au':['en-gb','en-us'],'en-gb':['en-au','en-us'],'en-ng':['en-gb','en-us'],'en-us':['en-gb','en-au']};
   var CC_NAME={Me:'NARRATOR',Scratchy:'SCRATCHY',Pearl:'PEARL',Ernesto:'EL JAGUAR'};
   function ccPickVoice(who,pool){
     if(!pool||!pool.length) return null;
@@ -624,7 +624,7 @@
     var u=new SpeechSynthesisUtterance(text), v=VOICE[who]||VOICE.Me;
     var pv=ccPickVoice(CC_NAME[who]||String(who||'Me').toUpperCase(), enVoices());
     if(pv) u.voice=pv;
-    u.pitch=v.pitch; u.rate=v.rate; if(!u.lang){u.voice=null;u.lang=(function(){try{var a=speechSynthesis.getVoices()||[],i,l;for(i=0;i<a.length;i++){l=(a[i].lang||'').replace('_','-');if(a[i].default&&/^en/i.test(l))return l;}}catch(e){}var n=navigator.language||'';return /^en/i.test(n)?n:'en-US';})();}/* cc-voices: the device's own English voice, as on the reference phone on or before 2026-11-26. No pinned accents. */synth.speak(u);
+    u.pitch=v.pitch; u.rate=v.rate; if(!u.lang)u.lang=(u.voice&&u.voice.lang?u.voice.lang.replace('_','-'):'en-US');synth.speak(u);
   }
   function speakPage(){
     if(!synth) return;

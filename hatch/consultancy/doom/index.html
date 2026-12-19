@@ -411,7 +411,7 @@ function dKevin(x,y,fr,fc=1,excited=false){
       if (noVoice) { setTimeout(next, isBark ? 500 : 900); return; }
       var u = new SpeechSynthesisUtterance(line), moved = false;
       function on() { if (moved) return; moved = true; next(); }
-      {u.lang=(function(){try{var a=speechSynthesis.getVoices()||[],i,l;for(i=0;i<a.length;i++){l=(a[i].lang||'').replace('_','-');if(a[i].default&&/^en/i.test(l))return l;}}catch(e){}var n=navigator.language||'';return /^en/i.test(n)?n:'en-US';})();}/* cc-voices: the device's own English voice, as on the reference phone on or before 2026-11-26. No pinned accents. */
+      if (voices.length) { u.voice = voices[0]; u.lang = voices[0].lang; } else u.lang = 'en-US';
       u.rate = 1.05; u.pitch = isBark ? 0.6 : 1; u.volume = 1;
       u.onstart = function () { heard = true; };
       u.onend = on; u.onerror = on;
