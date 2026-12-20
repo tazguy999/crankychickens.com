@@ -6,7 +6,8 @@ quietly redefine its own terms. Change a definition only in a commit of its own,
 in that commit which records it affects.
 
 Status on the day this was written (2026-12-19): no baseline record exists. Call records
-(Step 2) are defined here. Run records come next and will add their field list below.
+(Step 2) are defined in section 3. Run records and intervention records (Step 3) are defined
+in sections 5 to 8, added the same day, still before any baseline record.
 
 ## 1. Constructs
 
@@ -136,7 +137,11 @@ keys from `meta`. A request with no `meta` is recorded with door `unknown`.
 Skill and step names in use: `nick` → `config-gen` / `generate`, `generate-2`;
 `portal:cannon-master` → `submission-interpret` / `interpret`;
 `portal:dragon-scribe` → `scribe-brief` / `brief`, `scribe-chat` / `chat`, `write-spec` / `generate`;
-`candling` → `jaguar-review` / `review`. Mission Control's calls are not tagged yet.
+`candling` → `jaguar-review` / `review`.
+`mission-control` → `write-spec` / `interpret`; `sprite-gen` / `generate-new`, `generate`, `repair`, `review`;
+`orbital` / `generate`; `new-screen` / `generate`; `config-entry` / `generate`; `episode-draft` / `act`;
+`build-it` / `patch`. `type-resolution` and `feature-build` make no model call today, so they have
+steps in a run record but no call records.
 
 ## 4. Privacy rules (enforced in code, not only written here)
 
@@ -149,3 +154,176 @@ Skill and step names in use: `nick` → `config-gen` / `generate`, `generate-2`;
 5. Error bodies are never stored, because they can echo prompt text. Only a status or short code.
 6. A ledger failure never changes what the caller gets. The write is tried, retried once,
    then counted as dropped. The dropped-write log line carries no record contents.
+
+## 5. Run record
+
+Written by `mission-control.html` through the proxy action `ledger_run`, which requires the
+Mission Control key (the same check as `save_file`; without the key the answer is 401 and
+nothing is written). Stored as `run/<YYYY-MM-DD>/<ts-compact>-<run_id>`, one key per record,
+written once. Logic: `js/ledger-run.js` (browser) and `netlify/functions/lib/ledger-runs.js` (server).
+
+**What counts as a run here.** A run opens when Mission Control's live preview pipeline starts
+for a submission (today: enemy submissions, "Preview & Approve"). Regenerate stays in the same
+run. The run closes, and one record is sent, when the approve flow that followed the preview
+finishes (success, failure or an error), or when the preview is closed without approving.
+
+Fields — exactly these, no others:
+
+| Field | Type | Definition |
+|---|---|---|
+| `run_id` | string | made in the browser when the run opens (a UUID); the same id is on the run's call records |
+| `ts` | string | ISO 8601 UTC time the record was written, set on the server |
+| `door` | string | a Door value; `mission-control` for every run today |
+| `actor_handle` | string | the portal the submission came through: `cannon-master`, `dragon-scribe` or `other`. A portal handle, never a person's name |
+| `pipeline` | string or null | `pipeline-v3` |
+| `started` | string or null | when the preview pipeline started (browser clock) |
+| `ended` | string or null | when the run closed (browser clock) |
+| `steps` | object | one status for each of `write-spec`, `type-resolution`, `sprite-gen`, `feature-build` (table below) |
+| `dinged_skills` | array | the delivery log's `dingedSkills`, limited to known skill names |
+| `infra_error_steps` | array | skills that had a model call fail with a rate limit, a 5xx reply or no reply during the run |
+| `delivery_type` | string or null | the delivery log's `deliveryType`; null when nothing was delivered or logged |
+| `is_new_type` | boolean | the delivery log's `isNewType` |
+| `mapped_from` | string or null | the delivery log's `mappedFrom` when it matches `/^[a-z0-9_-]{1,24}$/i`, else null |
+| `outcome` | string | an Outcome value (table below) |
+| `regenerate_count` | number or null | Regenerate clicks during the run |
+| `spec_quality` | number or null | 0–3, or null when not scored. Provisional: see section 7 |
+| `exploratory` | boolean | true when `spec_quality` is 0 or 1. Worked out on the server from `spec_quality` |
+
+Known skill names: `write-spec`, `type-resolution`, `sprite-gen`, `feature-build`, `orbital`,
+`new-screen`, `config-entry`, `episode-draft`, `build-it`.
+
+**Cost is not a field** (a deviation from the plan, which listed cost on the run record). A record
+is written once and never read back, and a run's calls are separate records, so the sum cannot be
+known at write time without a read. Cost per run is derived afterwards by `summarizeRuns` from
+the call records that share the `run_id`.
+
+**Step status** — Mission Control writes each step into the delivery log's `stepResults` as a
+sentence that begins with a mark. Only the mark is kept; the sentence is never sent or stored.
+
+| The app writes | Status |
+|---|---|
+| starts with ✅ or ✨ | `ok` |
+| starts with ❌ | `failed` |
+| starts with ⏭ | `skipped` |
+| starts with ⚠️ and says "defaulted" (type-resolution fell back to a default type) | `fallback` |
+| starts with ⚠️ otherwise (the preview's "⚠️ failed" for a sprite) | `failed` |
+| nothing recorded for the step (it did not run, or the run closed first), or anything else | `unknown` |
+
+Steps come from the delivery-log entry; where it has none (a cancelled preview, or a delivery
+type that logs no steps) they come from what the preview had produced by then. In today's code
+type-resolution never reports a failure, so `fallback` is not expected to appear yet.
+
+**Outcome** — from whether the preview was cancelled and from the delivery log's `deliveryType`:
+
+| Situation | Outcome |
+|---|---|
+| preview closed without approving | `cancelled_at_preview` |
+| `failed` | `failed` |
+| approve finished but wrote no delivery-log entry (it threw) | `failed` |
+| `orbital`, `config_only` (the sprite was replaced by an orbital or a default) | `fallback_used` |
+| any step status is `fallback` | `fallback_used` |
+| `full_code`, `new_screen`, `secret`, `queued_for_build`, `artwork_saved`, `episode_greenlight` | `approved` |
+| any other value | `failed` (the record keeps `delivery_type`, so this can be re-read later) |
+
+Other `deliveryType` values exist in the log but are not written by the approve flow of a
+tracked run: `episode_draft`, `built_deployed`, `ai_pass`, `intervention_required`.
+
+**Infrastructure errors and dings.** Today a rate limit or API error on a model call is thrown
+and becomes a ding on that skill. That is left as it is. The run record carries both lists, so
+a ding on a skill that is also in `infra_error_steps` can be set aside when judging the skill.
+
+## 6. Intervention record
+
+Written through the proxy action `ledger_intervention` (Mission Control key required). Stored
+as `intervention/<YYYY-MM-DD>/<ts-compact>-<intervention_id>`. Always a new record under a new
+key: the run record is never rewritten.
+
+| Field | Type | Definition |
+|---|---|---|
+| `intervention_id` | string | unique id generated on the server |
+| `ts` | string | time the record was written, set on the server |
+| `run_id` | string or null | the run the submission last went through, when this browser tab still knows it; else null |
+| `skill` | string | a known skill name |
+| `reason_code` | string | a Reason code; anything else is stored as `other` |
+| `rater` | string | `owner` or `el-jaguar` |
+| `retried` | boolean | true when the owner chose "Log & Retry" |
+
+Source today: Mission Control's "Not quite right" form, in addition to what that form already
+writes to the delivery log. One submit makes one record per skill it names. Two ticked reasons
+that point at the same skill make one record, and a specific code wins over `other`. The
+owner's note is not sent. Every record so far is single-rater (`owner`); see section 2.
+
+Mapping from the form's reasons (provisional; the owner has not reviewed it):
+
+| Form reason | Skill (the form's own map) | Reason code | Why |
+|---|---|---|---|
+| `missed_intent` | `write-spec` | `wrong_intent` | direct match |
+| `wrong_behavior` | `feature-build` | `wrong_intent` | "did something different than described" |
+| `wrong_look` | `sprite-gen` | `off_style` | "visual doesn't match the idea" |
+| `fell_back` | `sprite-gen` | `wrong_type` | "got iguana or orbital instead of the real thing" |
+| `wrong_placement` | `feature-build` | `other` | no code covers placement |
+| anything else | — | `other` | |
+
+`unsafe_content` and `broken_output` have no form reason today, so they cannot be recorded
+from Mission Control yet. "Pass & Ding AI" (`ai_pass`) is a ding and writes no intervention record.
+
+## 7. Spec Quality as scored today — PROVISIONAL
+
+**Awaiting the owner's confirmation.** Section 1 defines Spec Quality as a three-point checklist
+(acceptance criteria, edge cases, no conflicting instructions). A kid's submission carries none
+of those, so for Mission Control runs a stand-in is scored instead, in the browser, when the
+run opens, from the submission's inputs. One point each:
+
+1. the description has at least 8 words;
+2. a target zone or a target game is set;
+3. a drawing caption or a style choice is present.
+
+0 or 1 = low = exploratory. The description is only counted; no text is sent. If the inputs are
+not available the score is null and the run is not called exploratory.
+
+What this means in practice today, and should be weighed before the score is trusted:
+- Point 2 is almost always earned, because the Dragon Scribe portal fills in a default target game.
+- Point 3 cannot be earned by a tracked run: Mission Control has no separate caption field, and
+  the style choice is only set for submission types that skip the live preview.
+- So scores are 1 or 2 in practice, and a run is exploratory exactly when its description is
+  shorter than 8 words.
+
+Until the owner confirms or replaces this, any Intervention Rate that leans on `exploratory`
+must be reported as resting on a provisional score.
+
+## 8. Stats (`summarizeRuns` in `js/ledger-run.js`) and known limits
+
+`summarizeRuns({ runs, calls, interventions })` gives, per skill:
+
+| Value | Definition |
+|---|---|
+| `runs` | runs that used the skill: its step status is `ok`, `failed` or `fallback`, or a call record with the run's id names the skill |
+| `non_exploratory_runs` | those runs with `exploratory` false |
+| `interventions` | distinct (run, skill) pairs with an intervention record, so two raters on one case count once; plus every intervention that cannot be tied to a run |
+| `unlinked_interventions` | the interventions with a null or unknown `run_id` |
+| `intervention_rate` | interventions tied to a non-exploratory run ÷ `non_exploratory_runs`; null when that is 0. Exploratory runs and unlinked interventions are left out |
+| `valuable_runs` | runs with outcome `approved`, no intervention on any skill, and no step with status `fallback` |
+| `cost_per_run` | mean cost of the skill's runs; null while any of them has an unknown cost |
+
+and per run: `cost_usd` — the sum of `cost_usd` over its call records, null when any of them is
+null or when the run has no call records at all — with `calls`, `interventions`, `exploratory`, `valuable`.
+
+Known limits of run records:
+- Closing the tab or reloading mid-preview writes no run record. Its call records exist with a
+  `run_id` that has no run record.
+- A run record is sent only once the Mission Control key has been entered in that browser
+  session. Until then it waits in memory (it is lost if the tab closes first). The ledger never
+  asks for the key itself.
+- Only one run is tracked at a time. If a preview is cancelled while its model calls are still
+  in flight and another preview is opened, the late calls are tagged with the newer run's id.
+  If a new preview is opened while an approve is still running, the older run's record is lost.
+- Approving without the live preview (other submission types, or "Log & Retry") is not a
+  tracked run: its calls have `run_id: null` and no run record is written.
+- An intervention knows its `run_id` only in the browser tab that ran the run. After a reload
+  it is recorded with `run_id: null` and stays out of Intervention Rate.
+- `actor_handle` follows Mission Control's own rule: a submission whose original came from the
+  Cannon Master portal is `cannon-master`, even when the Dragon Scribe wrote it up.
+- `started` and `ended` come from the browser's clock; `ts` comes from the server's.
+- The privacy rules in section 4 apply to run and intervention records unchanged. The short-label
+  fields (`pipeline`, `delivery_type`, `mapped_from`) accept only one short word-like token each.
+
