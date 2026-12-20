@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Red Bead Experiment: Cranky Chickens Consulting</title>
+<meta name="claude:search" content="The Red Bead Experiment, a Cranky Chickens Consulting walkthrough. A playable version of W. Edwards Deming's red bead experiment: the visitor is hired as a willing worker at the White Bead Company, dips a 50-hole paddle into a box of 4,000 beads of which 800 are red, and is praised, put on probation or let go by El Jaguar the foreman over four days. Ends with a control chart of the visitor's own draws and a lab that runs 1,000 plants and changes the share of red beads. Dark page with a bead paddle, daily result tables and a chart. Also called the red bead game, Deming bead experiment or a lesson on common cause variation.">
+<meta name="description" content="A consultancy of chickens walks you through Deming's Red Bead Experiment. Take a job at the White Bead Company, dip the paddle for four days, get praised and blamed for luck, then see the chart that explains it.">
+<link rel="icon" href="/brand/cranky-chickens-favicon.png">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,700;1,9..144,300&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0d0d; --surface: #141414; --border: #222; --accent: #c8f060; --accent2: #60c8f0;
+    --warn: #f0b860; --bad: #ff8080; --muted: #666; --text: #e8e8e0; --text-dim: #9a9a92; --red: #ff5a4a;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'Fraunces', Georgia, serif; min-height: 100vh; padding: 3rem 1.5rem 5rem; max-width: 760px; margin: 0 auto; line-height: 1.6; }
+  .eyebrow, h2, label, button, .tag, th, .src, .who, .poster, .stat span, input { font-family: 'DM Mono', ui-monospace, monospace; }
+  header { border-bottom: 1px solid var(--border); padding-bottom: 2rem; margin-bottom: 2.5rem; }
+  .eyebrow { font-size: 0.7rem; letter-spacing: 0.15em; text-transform: uppercase; color: var(--accent); margin-bottom: 1rem; }
+  .eyebrow a { color: inherit; }
+  h1 { font-size: clamp(2.2rem, 6vw, 3.5rem); font-weight: 700; line-height: 1.1; letter-spacing: -0.02em; text-wrap: balance; }
+  h1 em { font-style: italic; color: var(--red); }
+  .subtitle { margin-top: 1rem; color: var(--text-dim); font-size: 1.1rem; font-weight: 300; font-style: italic; }
+  .subtitle strong { color: var(--text); font-style: normal; font-weight: 700; }
+  h2 { font-size: 0.72rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent2); margin-bottom: 0.9rem; font-weight: 500; }
+  h3 { font-size: 1.05rem; font-weight: 700; margin-bottom: 0.4rem; }
+  section { margin-bottom: 3rem; }
+  p { font-weight: 300; font-size: 1.05rem; }
+  p + p { margin-top: 0.8rem; }
+  a { color: var(--accent); }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  [hidden] { display: none !important; }
+
+  .tool { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 1.5rem; }
+  button { background: var(--accent); color: #111; border: 0; border-radius: 6px; font-size: 0.85rem; font-weight: 500; padding: 0.8rem 1.1rem; cursor: pointer; }
+  button[disabled] { opacity: 0.45; cursor: default; }
+  button.ghost { background: transparent; color: var(--accent); border: 1px solid #3a4a20; }
+  .row { display: flex; gap: 0.6rem; flex-wrap: wrap; align-items: center; margin-top: 1.1rem; }
+  .fine { margin-top: 0.9rem; font-size: 0.9rem; color: var(--text-dim); }
+  .src { font-size: 0.76rem; color: var(--text-dim); line-height: 1.5; }
+
+  .days { display: flex; gap: 0.35rem; margin-bottom: 1.2rem; flex-wrap: wrap; }
+  .days span { font-family: 'DM Mono', monospace; font-size: 0.65rem; letter-spacing: 0.1em; text-transform: uppercase; padding: 0.2rem 0.5rem; border-radius: 4px; background: #1c1c1c; color: var(--muted); }
+  .days span.on { background: rgba(200,240,96,0.12); color: var(--accent); }
+  .days span.done { color: var(--text-dim); }
+
+  .poster { border: 2px solid var(--warn); color: var(--warn); text-align: center; padding: 0.8rem 0.6rem; border-radius: 4px; font-size: 0.95rem; letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 1.1rem; transform: rotate(-0.6deg); }
+  .poster small { display: block; font-size: 0.62rem; letter-spacing: 0.1em; color: var(--text-dim); margin-top: 0.3rem; }
+
+  .say { padding: 0.7rem 0.9rem; border-left: 2px solid var(--accent2); background: rgba(96,200,240,0.05); border-radius: 0 6px 6px 0; margin-bottom: 0.6rem; }
+  .say.pearl { border-color: var(--accent); background: rgba(200,240,96,0.04); }
+  .say.kevin { border-color: var(--warn); background: rgba(240,184,96,0.05); }
+  .say.memo { border: 1px dashed #3a3a2a; background: #111; border-radius: 6px; }
+  .who { font-size: 0.65rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent2); }
+  .say.pearl .who { color: var(--accent); } .say.kevin .who, .say.memo .who { color: var(--warn); }
+  .say p { font-size: 1rem; margin-top: 0.2rem; }
+  .say:not(.pearl):not(.memo) p { font-style: italic; }
+
+  .bench { margin: 1.1rem 0; }
+  .paddle { display: grid; grid-template-columns: repeat(10, 1fr); gap: 5px; background: #2a2118; border: 1px solid #4a3a28; border-radius: 10px; padding: 12px; max-width: 420px; }
+  .hole { aspect-ratio: 1; border-radius: 50%; background: #17120c; box-shadow: inset 0 2px 3px rgba(0,0,0,0.7); }
+  .hole.w { background: radial-gradient(circle at 35% 30%, #ffffff, #cfcfc4 70%); box-shadow: none; }
+  .hole.r { background: radial-gradient(circle at 35% 30%, #ff9a8a, var(--red) 65%); box-shadow: 0 0 6px rgba(255,90,74,0.5); }
+  @media (prefers-reduced-motion: no-preference) {
+    .hole.w, .hole.r { animation: drop 0.28s ease-out both; }
+    @keyframes drop { from { transform: scale(0.2); opacity: 0; } to { transform: none; opacity: 1; } }
+    button:not([disabled]):hover { filter: brightness(1.08); }
+  }
+  .count { font-family: 'DM Mono', monospace; font-size: 0.8rem; color: var(--text-dim); margin-top: 0.6rem; min-height: 1.3em; }
+  .count b { color: var(--red); font-size: 1.1rem; }
+
+  .scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.92rem; margin-top: 0.4rem; }
+  th { text-align: left; font-size: 0.65rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); font-weight: 400; padding: 0.4rem 0.5rem; }
+  td { padding: 0.45rem 0.5rem; border-top: 1px solid var(--border); vertical-align: middle; font-weight: 300; font-variant-numeric: tabular-nums; }
+  td.n, th.n { text-align: right; }
+  tr.me td:first-child { color: var(--accent); font-weight: 700; }
+  tr.gone td { color: var(--muted); }
+  .tag { display: inline-block; font-size: 0.62rem; letter-spacing: 0.08em; text-transform: uppercase; border-radius: 4px; padding: 0.15rem 0.45rem; margin-left: 0.35rem; white-space: nowrap; }
+  .tag.warn { background: rgba(240,184,96,0.12); color: var(--warn); }
+  .tag.bad { background: rgba(255,128,128,0.1); color: var(--bad); }
+  .tag.good { background: rgba(200,240,96,0.1); color: var(--accent); }
+  .tag.dim { background: #1c1c1c; color: var(--text-dim); }
+
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 0.6rem; margin-bottom: 1.2rem; }
+  .stat { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 0.8rem 0.9rem; }
+  .stat b { display: block; font-size: 1.7rem; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .stat span { font-size: 0.66rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-dim); }
+  .stat.hot b { color: var(--red); }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 1rem 1.1rem; margin-bottom: 0.8rem; }
+  .card p { font-size: 1rem; }
+  .card p.src { font-size: 0.76rem; }
+  svg.chart { display: block; width: 100%; height: auto; background: #0a0a0a; border: 1px solid var(--border); border-radius: 6px; }
+  svg.chart text { font-family: 'DM Mono', monospace; font-size: 11px; fill: #9a9a92; }
+
+  label { display: block; font-size: 0.7rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-dim); margin-bottom: 0.5rem; }
+  input[type=range] { width: 100%; accent-color: var(--red); }
+
+  .contrast { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; }
+  .contrast > div { border-radius: 6px; padding: 1rem 1.1rem; }
+  .yes { background: rgba(200,240,96,0.06); border: 1px solid rgba(200,240,96,0.18); }
+  .no { background: rgba(255,80,80,0.05); border: 1px solid rgba(255,80,80,0.15); }
+  .contrast h3 { font-family: 'DM Mono', monospace; font-size: 0.68rem; letter-spacing: 0.1em; text-transform: uppercase; font-weight: 500; margin-bottom: 0.6rem; }
+  .yes h3 { color: var(--accent); } .no h3 { color: var(--bad); }
+  .contrast li { font-weight: 300; font-size: 0.97rem; margin: 0 0 0.45rem 1.1rem; }
+  footer { border-top: 1px solid var(--border); padding-top: 1.5rem; font-family: 'DM Mono', monospace; font-size: 0.72rem; color: var(--muted); }
+  @media (max-width: 520px) { .contrast { grid-template-columns: 1fr; } .paddle { gap: 3px; padding: 8px; } }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="eyebrow"><a href="../">Cranky Chickens Consulting</a> &middot; Service No. 4</div>
+  <h1>The <em>Red Bead</em> Experiment.</h1>
+  <p class="subtitle">W. Edwards Deming ran this with real beads and volunteers from his seminar audiences. We run it with chickens and you. Take a job, work four days, get praised and blamed, then look at the chart. <strong>The foreman is a joke. The arithmetic is not.</strong></p>
+</header>
+
+<section>
+  <div class="tool">
+    <h2 id="stageTitle">Now hiring: willing workers</h2>
+    <div id="stage" aria-live="polite"></div>
+  </div>
+  <p class="fine">Every bead is drawn in your browser when you press the button: 50 beads, without putting any back, from a box of 4,000. Nothing is scripted and nothing is saved. <a href="#" id="skip">Skip the job and see the debrief</a>.</p>
+</section>
+
+<div id="after" hidden>
+
+<section id="debrief">
+  <h2>The debrief, by Pearl</h2>
+  <div class="stats" id="dStats"></div>
+  <div class="card">
+    <h3>Every paddle, in the order it was drawn</h3>
+    <div id="chartBox"></div>
+    <p id="chartSay" style="margin-top:0.8rem"></p>
+    <p class="src" id="chartHow" style="margin-top:0.6rem"></p>
+  </div>
+  <div class="card">
+    <h3>What the awards were worth</h3>
+    <div id="awards"></div>
+  </div>
+  <div class="card">
+    <h3>The record</h3>
+    <div class="scroll" id="record"></div>
+  </div>
+  <p>Nobody in that building could draw fewer red beads by trying. The red beads were in the box before the first worker arrived, and the box was management's. The procedure was fixed, the paddle was fixed, and the only thing left to vary was luck. The foreman spent four days managing luck.</p>
+</section>
+
+<section id="lab">
+  <h2>The lab: check it yourself</h2>
+  <div class="card">
+    <h3>One plant could be a fluke. Run a thousand.</h3>
+    <p>This runs the same four days 1,000 times with a fresh crew each time and counts what happened after each award.</p>
+    <div class="row"><button type="button" id="run1k">Run 1,000 plants</button></div>
+    <div id="out1k" aria-live="polite" style="margin-top:0.9rem"></div>
+  </div>
+  <div class="card">
+    <h3>Now do the one thing the foreman never tried</h3>
+    <p>Change the box. This is the supplier, the material, the design: the part of the job the workers cannot reach.</p>
+    <div style="margin-top:1rem">
+      <label for="share">Red beads in the box: <span id="shareOut">20%</span></label>
+      <input type="range" id="share" min="0" max="40" step="1" value="20">
+    </div>
+    <div class="row"><button type="button" id="runBox">Run four days with this box</button></div>
+    <div id="outBox" aria-live="polite" style="margin-top:0.9rem"></div>
+  </div>
+</section>
+
+<section>
+  <h2>What the experiment can and cannot tell you</h2>
+  <div class="contrast">
+    <div class="yes">
+      <h3>It shows</h3>
+      <ul>
+        <li>A stable process produces different numbers for different people with no difference between the people.</li>
+        <li>Ranking those numbers, rewarding the top and punishing the bottom changes nothing that follows.</li>
+        <li>Awards look like they work anyway, because an unusually bad day is usually followed by a more ordinary one.</li>
+        <li>The result moves when the system moves, and the system belongs to management.</li>
+      </ul>
+    </div>
+    <div class="no">
+      <h3>It does not show</h3>
+      <ul>
+        <li>That people never differ, or that skill never matters. Here the job was built so it could not.</li>
+        <li>That every bad number is the system's fault. Some have a specific cause worth finding.</li>
+        <li>Which of your own numbers are red beads. For that you need your own chart.</li>
+      </ul>
+    </div>
+  </div>
+  <p style="margin-top:1rem">The chart is the useful part. Points inside the limits are the process being itself, and reacting to them one at a time is what El Jaguar did. A point outside the limits, or a long run on one side of the line, is a reason to go and look.</p>
+</section>
+
+<section>
+  <h2>Where this came from</h2>
+  <p>Deming used a box of 4,000 beads, 800 of them red, and a paddle with 50 holes. Six willing workers, two inspectors, a chief inspector and a recorder came up from the audience, and he played the foreman. He describes it in <i>Out of the Crisis</i> and <i>The New Economics</i>. Our version keeps his numbers and his plot. The corn, the jaguar and the barking are ours.</p>
+</section>
+
+</div>
+
+<footer>Part of <a href="../">Cranky Chickens Consulting</a> &middot; <a href="../../">Hatch</a> &middot; a Cranky Chickens production</footer>
+
+<script>
+(function () {
+  'use strict';
+  var BOX = 4000, HOLES = 50, CREW = ['You', 'Archie', 'Aunt Barb', 'Gary', 'Hollowbeak', 'The Hypnosquirrel'];
+  var POSTERS = { 1: ['The goal: 3 red beads or fewer', 'Per paddle. Per worker. Per the foreman.'], 2: ['Quality is a choice. Choose white.', 'Sponsored by management'], 3: ['Zero Red Bead Day', 'Believe'], 4: ['Only the best remain', 'Double shifts build character'] };
+  var stage = document.getElementById('stage'), title = document.getElementById('stageTitle');
+  var S;
+
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function add(p) { for (var i = 1; i < arguments.length; i++) if (arguments[i]) p.appendChild(arguments[i]); return p; }
+  function f1(n) { return (Math.round(n * 10) / 10).toFixed(1); }
+  function nm(i, mid) { return i === 0 ? (mid ? 'you' : 'You') : i === 5 && mid ? 'the Hypnosquirrel' : CREW[i]; }
+  function say(cls, who, text) { var s = el('div', 'say' + (cls ? ' ' + cls : '')); return add(s, el('div', 'who', who), el('p', '', text)); }
+  function jag(t) { return say('', 'El Jaguar, foreman', t); }
+  function pearl(t) { return say('pearl', 'Pearl, chief inspector', t); }
+  function kevin() { return say('kevin', 'Kevin, inspector', 'Bark.'); }
+  function memo(t) { return say('memo', 'Memo from Scratchy, managing partner', t); }
+  function btn(text, fn, ghost) { var b = el('button', ghost ? 'ghost' : '', text); b.type = 'button'; b.addEventListener('click', fn); return b; }
+
+  // One paddle: 50 beads out of the box without replacement. share is the fraction of the box that is red.
+  function dip(share) {
+    var reds = Math.round(BOX * share), seen = {}, beads = [], red = 0;
+    while (beads.length < HOLES) {
+      var i = Math.floor(Math.random() * BOX);
+      if (seen[i]) continue;
+      seen[i] = 1;
+      beads.push(i < reds); if (i < reds) red++;
+    }
+    return { beads: beads, red: red };
+  }
+  function argBest(a) { var b = 0; for (var i = 1; i < a.length; i++) if (a[i] < a[b]) b = i; return b; }
+  function argWorst(a) { var b = 0; for (var i = 1; i < a.length; i++) if (a[i] > a[b]) b = i; return b; }
+  function sum(a) { return a.reduce(function (x, y) { return x + y; }, 0); }
+
+  // A whole plant with nobody watching: used for Skip and for the lab.
+  function plant(share) {
+    var p = { days: [], draws: [] }, d, w;
+    for (d = 0; d < 3; d++) { p.days.push([]); for (w = 0; w < 6; w++) { var r = dip(share).red; p.days[d].push(r); p.draws.push({ w: w, day: d + 1, red: r }); } }
+    layoff(p);
+    p.day4 = [];
+    p.kept.forEach(function (k) { for (var s = 0; s < 2; s++) { var r = dip(share).red; p.day4.push({ w: k, red: r }); p.draws.push({ w: k, day: 4, red: r }); } });
+    return p;
+  }
+  function layoff(p) {
+    p.totals = CREW.map(function (_, w) { return p.days[0][w] + p.days[1][w] + p.days[2][w]; });
+    var order = CREW.map(function (_, w) { return { w: w, t: p.totals[w], coin: Math.random() }; }).sort(function (a, b) { return a.t - b.t || a.coin - b.coin; });
+    p.coin = order[2].t === order[3].t;
+    p.kept = order.slice(0, 3).map(function (o) { return o.w; });
+    p.fired = order.slice(3).map(function (o) { return o.w; });
+  }
+
+  function paddle() { var p = el('div', 'paddle'); p.setAttribute('role', 'img'); p.setAttribute('aria-label', 'An empty paddle with 50 holes'); for (var i = 0; i < HOLES; i++) p.appendChild(el('div', 'hole')); return p; }
+  function fill(p, d) {
+    for (var i = 0; i < HOLES; i++) { var h = p.children[i]; h.className = 'hole ' + (d.beads[i] ? 'r' : 'w'); h.style.animationDelay = (i * 14) + 'ms'; }
+    p.setAttribute('aria-label', 'A paddle holding ' + d.red + ' red beads and ' + (HOLES - d.red) + ' white beads');
+  }
+  function dayBar(day) {
+    var b = el('div', 'days');
+    ['Day 1', 'Day 2', 'Day 3', 'Day 4'].forEach(function (t, i) { b.appendChild(el('span', i + 1 === day ? 'on' : i + 1 < day ? 'done' : '', t)); });
+    return b;
+  }
+  function poster(day) { var p = el('div', 'poster', POSTERS[day][0]); p.appendChild(el('small', '', POSTERS[day][1])); return p; }
+  function dayTable(reds, tags) {
+    var t = el('table'), h = el('tr');
+    add(h, el('th', '', 'Willing worker'), el('th', 'n', 'Red beads'));
+    t.appendChild(h);
+    reds.forEach(function (r) {
+      var tr = el('tr', r.w === 0 ? 'me' : ''), c = el('td', '', CREW[r.w] + (r.note || ''));
+      if (tags && tags[r.w]) c.appendChild(el('span', 'tag ' + tags[r.w][0], tags[r.w][1]));
+      t.appendChild(add(tr, c, el('td', 'n', String(r.red))));
+    });
+    return add(el('div', 'scroll'), t);
+  }
+  function show() { stage.textContent = ''; for (var i = 0; i < arguments.length; i++) if (arguments[i]) stage.appendChild(arguments[i]); title.focus && title.scrollIntoView && title.getBoundingClientRect().top < 0 && title.scrollIntoView({ block: 'start' }); }
+
+  // ---- scenes ----
+  function intro() {
+    S = { days: [], draws: [] };
+    title.textContent = 'Now hiring: willing workers';
+    show(
+      el('p', '', 'The White Bead Company makes white beads. The customer will not accept red ones. The position is entry level, the foreman is a large cat, and the pay is corn.'),
+      add(el('div', 'row'), btn('Take the job', orientation))
+    );
+  }
+  function orientation() {
+    title.textContent = 'Orientation';
+    show(
+      jag('Welcome. Your procedure is exact. Paddle into the box. Tilt. Lift. Fifty beads, no more, no fewer. You will not stir. You will not shake. You will not have ideas. I did not have ideas, and look at me now.'),
+      pearl('The box holds 4,000 beads. 800 of them are red. I counted. Twice. Kevin and I each inspect your paddle, separately, and I record the result.'),
+      kevin(),
+      jag('Today\u2019s goal is three red beads or fewer per paddle. I chose three because it is a good number.'),
+      add(el('div', 'row'), btn('Clock in for day 1', function () { day(1); }))
+    );
+  }
+
+  function day(n) {
+    title.textContent = 'Day ' + n + ' at the White Bead Company';
+    var pre = [], prev = S.days[n - 2];
+    if (n === 2) {
+      var b = argBest(prev), w = argWorst(prev);
+      S.raise = b; S.probation = w;
+      pre.push(jag(nm(b) + ' drew ' + prev[b] + ' yesterday. Worker of the Day, with a merit raise of one corn kernel. ' + nm(w) + ' drew ' + prev[w] + ' and ' + (w === 0 ? 'are' : 'is') + ' on probation. The rest of you: watch ' + nm(b, 1) + '. Do what ' + nm(b, 1) + (b === 0 ? ' do.' : ' does.')));
+    }
+    if (n === 3) {
+      pre.push(memo('Today is Zero Red Bead Day. I believe in every one of you. If nobody draws a red bead, the whole crew shares a bonus of one (1) corn.'));
+      pre.push(jag('And if today goes badly, three of you will not be here tomorrow. No pressure. Considerable pressure.'));
+    }
+    var pad = paddle(), count = el('div', 'count'), bench = add(el('div', 'bench'), pad, count), after = el('div');
+    var go = btn('Dip the paddle', function () {
+      go.disabled = true;
+      var mine = dip(0.2), reds = [mine.red];
+      for (var w2 = 1; w2 < 6; w2++) reds.push(dip(0.2).red);
+      S.days.push(reds);
+      reds.forEach(function (r, w3) { S.draws.push({ w: w3, day: n, red: r }); });
+      fill(pad, mine);
+      setTimeout(function () {
+        count.textContent = 'Kevin\u2019s count: Bark. Pearl\u2019s count: ';
+        count.appendChild(el('b', '', String(mine.red)));
+        count.appendChild(document.createTextNode(' red. The counts agree, as far as anyone can prove.'));
+        dayResults(n, reds, after);
+      }, 900);
+    });
+    show.apply(null, [dayBar(n), poster(n)].concat(pre, [bench, add(el('div', 'row'), go), after]));
+  }
+
+  function dayResults(n, reds, box) {
+    var b = argBest(reds), w = argWorst(reds), tags = {}, prev = S.days[n - 2];
+    tags[b] = ['good', 'best today']; if (w !== b) tags[w] = ['bad', 'worst today'];
+    box.appendChild(el('h3', '', 'The rest of the crew dipped too'));
+    box.lastChild.style.marginTop = '1.2rem';
+    box.appendChild(dayTable(reds.map(function (r, i) { return { w: i, red: r }; }), tags));
+    var lines = [];
+    if (n === 1) {
+      lines.push(jag(nm(b) + ' drew ' + reds[b] + '. That is a worker who wants it. ' + nm(w) + ' drew ' + reds[w] + '. I am not angry. I am wounded.' + (Math.min.apply(null, reds) > 3 ? ' Nobody met the goal. I will make a poster.' : '')));
+    }
+    if (n === 2) {
+      var rb = S.raise, pb = S.probation;
+      lines.push(jag(reds[rb] > prev[rb] ? nm(rb) + ' took the raise and drew ' + reds[rb] + ', up from ' + prev[rb] + '. Success has made ' + nm(rb, 1) + ' soft.' : nm(rb) + ' drew ' + reds[rb] + ' after the raise. The raise works. I will write a book.'));
+      if (pb !== rb) lines.push(jag(reds[pb] < prev[pb] ? nm(pb) + ' drew ' + reds[pb] + ', down from ' + prev[pb] + '. Probation works. I will write a second book.' : nm(pb) + ' drew ' + reds[pb] + ' on probation. Clearly I was too gentle.'));
+      lines.push(pearl('I recorded the numbers. I did not record a reason, because nobody did anything differently.'));
+    }
+    if (n === 3) {
+      var t = sum(reds), y = sum(prev);
+      lines.push(jag('Crew total today: ' + t + ' red beads. Yesterday: ' + y + '. ' + (t < y ? 'Better. The memo worked. Still not zero.' : t > y ? 'Worse. On Zero Red Bead Day. I take this personally.' : 'Exactly the same. I have never been so insulted by a number.')));
+    }
+    lines.forEach(function (l) { box.appendChild(l); });
+    box.firstChild.nextSibling.style.marginBottom = '1rem';
+    box.appendChild(add(el('div', 'row'), n < 3 ? btn('Clock in for day ' + (n + 1), function () { day(n + 1); }) : btn('Report to the foreman\u2019s office', cuts)));
+  }
+
+  function cuts() {
+    title.textContent = 'The foreman\u2019s office';
+    layoff(S);
+    var t = el('table'), h = el('tr');
+    add(h, el('th', '', 'Willing worker'), el('th', 'n', 'Day 1'), el('th', 'n', 'Day 2'), el('th', 'n', 'Day 3'), el('th', 'n', 'Total'));
+    t.appendChild(h);
+    S.kept.concat(S.fired).forEach(function (w, i) {
+      var tr = el('tr', (w === 0 ? 'me' : '') + (i > 2 ? ' gone' : '')), c = el('td', '', CREW[w]);
+      c.appendChild(el('span', 'tag ' + (i < 3 ? 'good' : 'bad'), i < 3 ? 'stays' : 'let go'));
+      add(tr, c); for (var d = 0; d < 3; d++) tr.appendChild(el('td', 'n', String(S.days[d][w])));
+      t.appendChild(add(tr, el('td', 'n', String(S.totals[w]))));
+    });
+    var out = S.fired.indexOf(0) >= 0;
+    show(
+      dayBar(4),
+      memo('We cannot go on like this. Keep the three best workers and have them work double shifts. Thank the others warmly.'),
+      add(el('div', 'scroll'), t),
+      S.coin ? pearl('There was a tie at the cut. I settled it with a coin. It is as fair as the rest of this.') : null,
+      jag(out ? 'You have been let go. It is not personal. It is your total. You may watch day 4 through the window.' : 'You stay. I always believed in you, starting a moment ago. Two paddles tomorrow.'),
+      add(el('div', 'row'), btn(out ? 'Go and stand at the window' : 'Clock in for day 4', day4))
+    );
+  }
+
+  function day4() {
+    title.textContent = 'Day 4 at the White Bead Company';
+    S.day4 = [];
+    var mine = S.kept.indexOf(0) >= 0, star = mine ? 0 : S.kept[0], shift = 0;
+    var pad = paddle(), count = el('div', 'count'), after = el('div');
+    var go = btn(mine ? 'Dip the paddle (first shift)' : 'Press your beak to the glass', function () {
+      go.disabled = true;
+      var d = dip(0.2); shift++;
+      S.day4.push({ w: star, red: d.red, shift: shift });
+      fill(pad, d);
+      setTimeout(function () {
+        count.textContent = (mine ? 'Your' : nm(star) + '\u2019s') + (shift === 1 ? ' first' : ' second') + ' shift. Kevin: Bark. Pearl: ';
+        count.appendChild(el('b', '', String(d.red)));
+        count.appendChild(document.createTextNode(' red.'));
+        if (shift === 1) { go.disabled = false; go.textContent = mine ? 'Dip the paddle (second shift)' : 'Keep watching'; return; }
+        S.kept.forEach(function (k) { if (k !== star) for (var s = 1; s <= 2; s++) S.day4.push({ w: k, red: dip(0.2).red, shift: s }); });
+        S.day4.forEach(function (x) { S.draws.push({ w: x.w, day: 4, red: x.red }); });
+        var a4 = sum(S.day4.map(function (x) { return x.red; })) / 6, a13 = sum(S.totals) / 18;
+        after.appendChild(dayTable(S.day4.map(function (x) { return { w: x.w, red: x.red, note: ', shift ' + x.shift }; })));
+        after.appendChild(jag(a4 < a13 ? 'Our three finest averaged ' + f1(a4) + ' red beads a paddle, against ' + f1(a13) + ' before. Better, and nowhere near zero. The customer has left.' : 'Our three finest, working twice as hard, averaged ' + f1(a4) + ' red beads a paddle. It was ' + f1(a13) + ' with the full crew. I have no further posters.'));
+        after.appendChild(memo('The White Bead Company is closed. Thank you all for your willingness. Kevin, you can stop inspecting now.'));
+        after.appendChild(kevin());
+        after.appendChild(add(el('div', 'row'), btn('See what actually happened', function () { debrief(true); })));
+      }, 900);
+    });
+    show(dayBar(4), poster(4), mine ? null : el('p', 'fine', 'You are outside. ' + nm(star) + ' is at the box.'), add(el('div', 'bench'), pad, count), add(el('div', 'row'), go), after);
+  }
+
+  // ---- debrief ----
+  function debrief(scroll) {
+    var n = S.draws.length, total = sum(S.draws.map(function (d) { return d.red; })), mean = total / n, p = mean / HOLES;
+    var sd = Math.sqrt(mean * (1 - p)), ucl = mean + 3 * sd, lcl = Math.max(0, mean - 3 * sd);
+    var outside = S.draws.filter(function (d) { return d.red > ucl || d.red < lcl; }).length;
+    var reds = S.draws.map(function (d) { return d.red; });
+
+    var st = document.getElementById('dStats'); st.textContent = '';
+    [[String(n), 'paddles drawn'], [String(total), 'red beads', 1], [f1(mean), 'average per paddle'], ['10.0', 'what a fifth of 50 predicts'], [Math.min.apply(null, reds) + ' to ' + Math.max.apply(null, reds), 'best to worst paddle']].forEach(function (s) {
+      st.appendChild(add(el('div', 'stat' + (s[2] ? ' hot' : '')), el('b', '', s[0]), el('span', '', s[1])));
+    });
+
+    // control chart
+    var W = 700, H = 280, L = 40, R = 12, T = 16, B = 34, top = Math.max(ucl, Math.max.apply(null, reds)) + 2;
+    var x = function (i) { return L + (W - L - R) * (i + 0.5) / n; }, y = function (v) { return T + (H - T - B) * (1 - v / top); };
+    var NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg');
+    var mk = function (tag, at, text) { var e = document.createElementNS(NS, tag); for (var k in at) e.setAttribute(k, at[k]); if (text != null) e.textContent = text; svg.appendChild(e); return e; };
+    svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H); svg.setAttribute('class', 'chart'); svg.setAttribute('role', 'img');
+    svg.setAttribute('aria-label', 'Chart of red beads in each of ' + n + ' paddles. The average is ' + f1(mean) + '. The limits are ' + f1(lcl) + ' and ' + f1(ucl) + '. ' + outside + ' paddles fall outside the limits.');
+    var labels = [];
+    [[ucl, '#f0b860', 'upper limit ' + f1(ucl), '5 4'], [mean, '#60c8f0', 'average ' + f1(mean), ''], [lcl, '#f0b860', 'lower limit ' + f1(lcl), '5 4']].forEach(function (l) {
+      mk('line', { x1: L, x2: W - R, y1: y(l[0]), y2: y(l[0]), stroke: l[1], 'stroke-width': 1, 'stroke-dasharray': l[3] });
+      labels.push([y(l[0]) - 5, l[2]]);
+    });
+    for (var v = 0; v <= top; v += 5) mk('text', { x: L - 8, y: y(v) + 4, 'text-anchor': 'end' }, String(v));
+    [1, 2, 3, 4].forEach(function (d) {
+      var idx = S.draws.map(function (q, i) { return q.day === d ? i : -1; }).filter(function (i) { return i >= 0; });
+      mk('text', { x: (x(idx[0]) + x(idx[idx.length - 1])) / 2, y: H - 10, 'text-anchor': 'middle' }, 'Day ' + d);
+      if (d > 1) mk('line', { x1: x(idx[0]) - (W - L - R) / n / 2, x2: x(idx[0]) - (W - L - R) / n / 2, y1: T, y2: H - B, stroke: '#222' });
+    });
+    mk('polyline', { points: S.draws.map(function (d, i) { return x(i) + ',' + y(d.red); }).join(' '), fill: 'none', stroke: '#555', 'stroke-width': 1 });
+    S.draws.forEach(function (d, i) {
+      var c = mk('circle', { cx: x(i), cy: y(d.red), r: 5, fill: d.w === 0 ? '#c8f060' : '#ff5a4a', stroke: '#0a0a0a', 'stroke-width': 1.5 });
+      c.appendChild(document.createElementNS(NS, 'title')).textContent = CREW[d.w] + ', day ' + d.day + ': ' + d.red + ' red';
+    });
+    labels.forEach(function (l) { mk('text', { x: W - R - 4, y: l[0], 'text-anchor': 'end', stroke: '#0a0a0a', 'stroke-width': 4, 'paint-order': 'stroke' }, l[1]); });
+    var cb = document.getElementById('chartBox'); cb.textContent = ''; cb.appendChild(svg);
+    document.getElementById('chartSay').textContent = outside === 0
+      ? 'All ' + n + ' paddles sit between the limits. That is a stable process. It will go on making about ' + f1(mean) + ' red beads a paddle, give or take, whoever holds the paddle and whatever the poster says. The green dots are yours and they are not special.'
+      : outside + (outside === 1 ? ' paddle' : ' paddles') + ' landed outside the limits. With fair draws that happens now and then, though rarely. On a real floor a point out there is a reason to go and look for a specific cause. Here we can read the code and know there was none. The green dots are yours.';
+    document.getElementById('chartHow').textContent = 'How the limits were worked out, from these ' + n + ' paddles only: average ' + f1(mean) + ' red per paddle, so ' + f1(p * 100) + '% red. Limits are the average plus and minus three times the square root of ' + f1(mean) + ' \u00d7 (1 \u2212 ' + p.toFixed(3) + '), which is ' + f1(3 * sd) + '.';
+
+    // awards
+    var aw = document.getElementById('awards'); aw.textContent = '';
+    var rb = argBest(S.days[0]), pb = argWorst(S.days[0]);
+    aw.appendChild(el('p', '', nm(rb) + ' won Worker of the Day with ' + S.days[0][rb] + ', then drew ' + S.days[1][rb] + ' and ' + S.days[2][rb] + '. ' + nm(pb) + ' went on probation with ' + S.days[0][pb] + ', then drew ' + S.days[1][pb] + ' and ' + S.days[2][pb] + '.'));
+    var k13 = sum(S.kept.map(function (w) { return S.totals[w]; })) / 9, k4 = sum(S.day4.map(function (d) { return d.red; })) / 6;
+    aw.appendChild(el('p', '', 'The three workers who were kept had averaged ' + f1(k13) + ' red beads a paddle over three days. That is why they were kept. On day 4 the same three averaged ' + f1(k4) + '.'));
+    aw.appendChild(el('p', 'src', 'One plant proves little either way. The lab below runs a thousand.'));
+
+    // record
+    var t = el('table'), h = el('tr');
+    add(h, el('th', '', 'Willing worker'), el('th', 'n', 'Day 1'), el('th', 'n', 'Day 2'), el('th', 'n', 'Day 3'), el('th', 'n', 'Day 4'));
+    t.appendChild(h);
+    CREW.forEach(function (name, w) {
+      var tr = el('tr', w === 0 ? 'me' : ''), c = el('td', '', name), kept = S.kept.indexOf(w) >= 0;
+      if (w === rb) c.appendChild(el('span', 'tag good', 'raise')); if (w === pb && pb !== rb) c.appendChild(el('span', 'tag warn', 'probation'));
+      c.appendChild(el('span', 'tag ' + (kept ? 'dim' : 'bad'), kept ? 'kept' : 'let go'));
+      add(tr, c); for (var d = 0; d < 3; d++) tr.appendChild(el('td', 'n', String(S.days[d][w])));
+      tr.appendChild(el('td', 'n', kept ? S.day4.filter(function (q) { return q.w === w; }).map(function (q) { return q.red; }).join(' and ') : '\u2014'));
+      t.appendChild(tr);
+    });
+    var rec = document.getElementById('record'); rec.textContent = ''; rec.appendChild(t);
+
+    document.getElementById('after').hidden = false;
+    if (scroll) document.getElementById('debrief').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  }
+
+  // ---- lab ----
+  document.getElementById('run1k').addEventListener('click', function () {
+    var N = 1000, raiseWorse = 0, raiseBetter = 0, probBetter = 0, probWorse = 0, repeat = 0, keptBetter = 0, keptWorse = 0, k13 = 0, k4 = 0, all = 0;
+    for (var i = 0; i < N; i++) {
+      var p = plant(0.2), b = argBest(p.days[0]), w = argWorst(p.days[0]);
+      if (p.days[1][b] > p.days[0][b]) raiseWorse++; else if (p.days[1][b] < p.days[0][b]) raiseBetter++;
+      if (p.days[1][w] < p.days[0][w]) probBetter++; else if (p.days[1][w] > p.days[0][w]) probWorse++;
+      if (Math.min.apply(null, p.days[1]) === p.days[1][b]) repeat++;
+      var a13 = sum(p.kept.map(function (k) { return p.totals[k]; })) / 9, a4 = sum(p.day4.map(function (d) { return d.red; })) / 6;
+      k13 += a13; k4 += a4; all += sum(p.totals) / 18;
+      if (a4 < a13) keptBetter++; else if (a4 > a13) keptWorse++;
+    }
+    var o = document.getElementById('out1k'); o.textContent = '';
+    var pc = function (x) { return Math.round(x / N * 100) + '%'; };
+    var st = el('div', 'stats');
+    [[pc(raiseWorse), 'raise winners who got worse next day', 1], [pc(probBetter), 'probation workers who got better next day'], [pc(repeat), 'day 1 winners best again on day 2'], [f1(k13 / N) + ' \u2192 ' + f1(k4 / N), 'kept three: before, then day 4']].forEach(function (s) {
+      st.appendChild(add(el('div', 'stat' + (s[2] ? ' hot' : '')), el('b', '', s[0]), el('span', '', s[1])));
+    });
+    o.appendChild(st);
+    o.appendChild(el('p', '', 'Read the first two together. Reward a worker and they usually get worse (' + pc(raiseWorse) + ' worse, ' + pc(raiseBetter) + ' better). Punish one and they usually improve (' + pc(probBetter) + ' better, ' + pc(probWorse) + ' worse). A foreman watching this would conclude that praise spoils workers and threats fix them, and he would be wrong on both counts. The best paddle of the day was a lucky one and the worst was an unlucky one, and the next draw is just a draw.'));
+    o.appendChild(el('p', '', 'The three who were kept looked good because they were picked for their low numbers: ' + f1(k13 / N) + ' a paddle on average. On day 4 they drew ' + f1(k4 / N) + ', the same as everybody always had (the full crews averaged ' + f1(all / N) + '). They beat their own record in ' + pc(keptBetter) + ' of plants and fell short of it in ' + pc(keptWorse) + '.'));
+    o.appendChild(el('p', 'src', 'These are fresh draws, so the figures shift a point or two each time you press the button. Ties count as neither better nor worse, and a winner who ties for best on day 2 counts as best again.'));
+    this.textContent = 'Run another 1,000';
+  });
+
+  var share = document.getElementById('share'), shareOut = document.getElementById('shareOut');
+  share.addEventListener('input', function () { shareOut.textContent = share.value + '%'; });
+  document.getElementById('runBox').addEventListener('click', function () {
+    var s = share.value / 100, p = plant(s), reds = p.draws.map(function (d) { return d.red; }), mean = sum(reds) / reds.length;
+    var o = document.getElementById('outBox'); o.textContent = '';
+    var st = el('div', 'stats');
+    [[String(Math.round(BOX * s)), 'red beads in the box of 4,000'], [f1(mean), 'average red per paddle', 1], [Math.min.apply(null, reds) + ' to ' + Math.max.apply(null, reds), 'best to worst paddle'], [String(reds.filter(function (r) { return r <= 3; }).length) + ' of ' + reds.length, 'paddles that met the goal of 3']].forEach(function (x) {
+      st.appendChild(add(el('div', 'stat' + (x[2] ? ' hot' : '')), el('b', '', x[0]), el('span', '', x[1])));
+    });
+    o.appendChild(st);
+    o.appendChild(el('p', '', s === 0 ? 'No red beads in the box, no red beads on the paddle. Zero Red Bead Day, achieved without a poster.' : s < 0.2 ? 'Same crew, same paddle, same procedure, no speeches. The average moved because the box did. The paddles still differ from each other, and they always will.' : s > 0.2 ? 'A worse box makes every worker worse at once. On the leaderboard it would look like the whole crew stopped caring.' : 'This is the box the White Bead Company had. Slide it down and run it again.'));
+  });
+
+  document.getElementById('skip').addEventListener('click', function (e) {
+    e.preventDefault();
+    var p = plant(0.2);
+    p.day4 = p.day4.map(function (d, i) { return { w: d.w, red: d.red, shift: i % 2 + 1 }; });
+    S = p;
+    title.textContent = 'You skipped the job';
+    show(el('p', '', 'The crew worked four days without you, with a stand-in at your paddle. Their record is below.'), add(el('div', 'row'), btn('Take the job after all', intro, true)));
+    debrief(true);
+  });
+
+  intro();
+})();
+</script>
+</body>
+</html>
