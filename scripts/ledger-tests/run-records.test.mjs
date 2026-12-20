@@ -496,7 +496,9 @@ test('A valuable run is approved, has no intervention and used no fallback', () 
   assert.equal(w.valuable_runs, 1);
   assert.equal(w.interventions, 2, 'two raters on one run and skill are one intervention; the unlinked one is counted too');
   assert.equal(w.unlinked_interventions, 1);
-  assert.equal(w.intervention_rate, 0.25, 'only interventions tied to a non-exploratory run enter the rate');
+  assert.equal(w.intervention_rate, 0.5, 'one tied to a run plus the unlinked one, over four non-exploratory runs');
+  assert.equal(w.has_unlinked, true);
+  assert.equal(stats.has_unlinked, true, 'the reader is told the valuable-run count may be too high');
   assert.equal(stats.skills['sprite-gen'].valuable_runs, 1, 'an intervention on any skill stops the run being valuable');
   assert.equal(stats.runs['run-clean'].valuable, true);
   assert.equal(stats.runs['run-corrected'].valuable, false);
@@ -599,30 +601,62 @@ test('The browser file and the server keep the same lists of skills, statuses, o
   assert.deepEqual(server.INTERVENTION_FIELD_NAMES, INTERVENTION_FIELDS);
 });
 
-// Runs the ledger wiring block of mission-control.html (and only that block) against stand-ins for the
-// browser. This is not a browser test: the page's own pipeline functions are not run.
-function loadWiring({ key = 'test-mc-key-not-real', modelStatus = 200 } = {}) {
+// Runs the real ledger wiring of mission-control.html against stand-ins for the browser: the wiring block,
+// the page's own closePreview function and the block that wraps approve, each cut out of the page as it is
+// written (nothing is re-typed here). This is not a browser test: the page's pipeline is not run, and
+// `approve` itself is a stand-in (`approveCore` in opts), because the real one needs the whole page.
+function cutFunction(html, head) {
+  const start = html.indexOf(head);
+  assert.ok(start > 0, 'found ' + head);
+  let depth = 0;
+  for (let i = html.indexOf('{', start); i < html.length; i++) {
+    if (html[i] === '{') depth++;
+    else if (html[i] === '}' && --depth === 0) return html.slice(start, i + 1);
+  }
+  throw new Error('no end for ' + head);
+}
+function fakeStorage(map = new Map(), { broken = false } = {}) {
+  return {
+    map,
+    getItem: k => { if (broken) throw new Error('storage is blocked'); return map.has(k) ? map.get(k) : null; },
+    setItem: (k, v) => { if (broken) throw new Error('storage is blocked'); map.set(k, String(v)); },
+    removeItem: k => { if (broken) throw new Error('storage is blocked'); map.delete(k); },
+  };
+}
+function loadWiring({ key = 'test-mc-key-not-real', modelStatus = 200, local = new Map(), brokenStorage = false, approveCore = async () => 'approved' } = {}) {
   const html = fs.readFileSync(MC_HTML, 'utf8');
   const start = html.indexOf('// ── LEDGER — run records');
   const end = html.indexOf('\nasync function notifyKids');
   assert.ok(start > 0 && end > start, 'the wiring block is where the test expects it');
+  const closePreviewSrc = cutFunction(html, 'function closePreview(){');
+  const wrapStart = html.indexOf('const approveCore=approve;');
+  const wrapEnd = html.indexOf('};', wrapStart);
+  assert.ok(wrapStart > 0 && wrapEnd > wrapStart, 'the approve wrapper is where the test expects it');
+  const approveWrapSrc = html.slice(wrapStart, wrapEnd + 2);
   const session = new Map(key ? [['mc_key', key]] : []);
-  const sent = [], warnings = [], pageFetches = [];
+  const sent = [], warnings = [], pageFetches = [], modal = { open: true };
   const env = {
     window: { fetch: async (url, opts) => { pageFetches.push({ url, opts }); if (modelStatus === 'down') throw new Error('offline'); return { status: modelStatus, ok: modelStatus < 400 }; } },
-    sessionStorage: { getItem: k => (session.has(k) ? session.get(k) : null), setItem: (k, v) => session.set(k, String(v)) },
+    sessionStorage: fakeStorage(session, { broken: brokenStorage && !key }),
+    localStorage: fakeStorage(local, { broken: brokenStorage }),
     LedgerRun: loadRunLib(),
     allSubmissions: [{ id: 1766189000000, scribeName: MARKER, description: MARKER + ' and it swims side to side all day', summary: MARKER,
       originalSubmission: { from: 'cannon-master', content: MARKER }, targetGame: { slug: 'in-space' }, image: 'data:image/png;base64,' + MARKER }],
     PROXY: '/.netlify/functions/github-proxy',
     ledgerRawFetch: async (url, opts) => { sent.push({ url, headers: opts.headers, body: JSON.parse(opts.body), raw: opts.body }); return { ok: true, status: 200 }; },
     console: { warn: (...a) => warnings.push(a.join(' ')) },
+    document: { getElementById: () => ({ classList: { remove: () => { modal.open = false; } } }) },
+    cancelAnimationFrame: () => {},
+    approveStandIn: approveCore,
   };
   const names = Object.keys(env);
-  const api = new Function(...names, html.slice(start, end) +
+  const api = new Function(...names,
+    'let previewRAF=null, previewIdx=0, previewResult=null;\n' +
+    'async function approve(idx){ return approveStandIn(idx); }\n' +
+    html.slice(start, end) + '\n' + closePreviewSrc + '\n' + approveWrapSrc +
     '\nreturn {ledgerMeta,ledgerRunStart,ledgerNoteSteps,ledgerRegenerate,ledgerApproving,ledgerNoteDelivery,ledgerApproveDone,ledgerRunClose,ledgerIntervention,ledgerFlush,' +
-    'closePreviewHook:function(){if(!mcRunApproving) ledgerRunClose(true);},fetch:function(u,o){return window.fetch(u,o);}};')(...names.map(n => env[n]));
-  return { ...api, sent, warnings, pageFetches, session };
+    'ledgerRememberRun,ledgerRunFor,closePreview,closePreviewHook:closePreview,approve:function(i){return approve(i);},fetch:function(u,o){return window.fetch(u,o);}};')(...names.map(n => env[n]));
+  return { ...api, sent, warnings, pageFetches, session, local, modal };
 }
 const tick = () => new Promise(r => setTimeout(r, 0));
 
@@ -807,4 +841,171 @@ test('One Not Quite Right submit that names two skills sends one batched request
   assert.equal(w.sent[0].body.action, 'ledger_intervention');
   assert.equal(w.sent[0].body.record, undefined);
   assert.deepEqual(w.sent[0].body.records.map(r => [r.skill, r.reason_code, r.retried]), [['write-spec', 'wrong_intent', true], ['sprite-gen', 'off_style', true]]);
+});
+
+test('An intervention that cannot be tied to a run raises its skill\'s Intervention Rate and sets has_unlinked', () => {
+  // Gather the Party
+  const lib = loadRunLib();
+  const mk = id => ({ ...lib.buildRunPayload(lib.startRun({ now: T0, from: 'dragon-scribe', specInputs: goodInputs }), deliveryEntry(), { now: T0 }), run_id: id });
+  const runs = [mk('11111111-1111-4111-8111-111111111111'), mk('22222222-2222-4222-8222-222222222222')];
+  const lost = { run_id: null, skill: 'sprite-gen', reason_code: 'off_style', rater: 'owner', retried: false };          // logged in a later session
+  const stray = { run_id: '99999999-9999-4999-8999-999999999999', skill: 'sprite-gen', reason_code: 'off_style', rater: 'owner', retried: false };   // names a run with no run record
+
+  // Do Adventure
+  const clean = lib.summarizeRuns({ runs, calls: [], interventions: [] });
+  const oneLost = lib.summarizeRuns({ runs, calls: [], interventions: [lost] });
+  const both = lib.summarizeRuns({ runs, calls: [], interventions: [lost, stray] });
+  const noRuns = lib.summarizeRuns({ runs: [], calls: [], interventions: [lost] });
+
+  // Claim the Treasure
+  assert.equal(clean.skills['sprite-gen'].intervention_rate, 0);
+  assert.equal(clean.skills['sprite-gen'].has_unlinked, false);
+  assert.equal(clean.has_unlinked, false);
+  assert.equal(oneLost.skills['sprite-gen'].unlinked_interventions, 1);
+  assert.equal(oneLost.skills['sprite-gen'].intervention_rate, 0.5, 'the unlinked intervention is in the numerator');
+  assert.equal(oneLost.skills['sprite-gen'].has_unlinked, true);
+  assert.equal(oneLost.has_unlinked, true);
+  assert.equal(oneLost.skills['write-spec'].has_unlinked, false, 'only the skill it names is flagged');
+  assert.equal(oneLost.skills['write-spec'].intervention_rate, 0);
+  assert.equal(oneLost.skills['sprite-gen'].valuable_runs, 2, 'no run can be marked down, which is why the flag exists');
+  assert.equal(both.skills['sprite-gen'].unlinked_interventions, 2, 'a run id with no run record is unlinked too');
+  assert.equal(both.skills['sprite-gen'].intervention_rate, 1);
+  assert.equal(noRuns.skills['sprite-gen'].intervention_rate, null, 'no runs to divide by: unknown, not zero');
+  assert.equal(noRuns.skills['sprite-gen'].has_unlinked, true);
+  assert.equal(noRuns.has_unlinked, true);
+});
+
+// ── The page's own closePreview and approve wrapper ──
+test('The page\'s closePreview records a cancelled run once and still closes the preview', async () => {
+  // Gather the Party
+  const w = loadWiring();
+
+  // Do Adventure
+  w.ledgerRunStart(0);
+  const runId = w.ledgerMeta('write-spec', 'interpret').run_id;
+  w.closePreview();
+  w.closePreview();
+  await tick();
+
+  // Claim the Treasure
+  assert.equal(w.modal.open, false, 'the preview is closed as before');
+  assert.equal(w.sent.length, 1, 'one record, however often Close is pressed');
+  assert.equal(w.sent[0].body.record.run_id, runId);
+  assert.equal(w.sent[0].body.record.outcome, 'cancelled_at_preview');
+});
+
+test('The page\'s approve wrapper closes the run after approve finishes and hands back what approve returned', async () => {
+  // Gather the Party
+  const order = [];
+  let w;
+  w = loadWiring({ approveCore: async (idx) => { order.push('approve ' + idx + ' with ' + w.sent.length + ' sent'); w.ledgerNoteDelivery(deliveryEntry()); return 'done-' + idx; } });
+
+  // Do Adventure
+  w.ledgerRunStart(0);
+  w.ledgerApproving(0);          // confirmPreview does this, then closes the modal, then calls approve
+  w.closePreview();
+  const sentAfterClose = w.sent.length;
+  const returned = await w.approve(0);
+  await tick();
+
+  // Claim the Treasure
+  assert.equal(sentAfterClose, 0, 'closing the modal on the way to approve is not a cancel');
+  assert.equal(returned, 'done-0', 'approve gives back what it always did');
+  assert.deepEqual(order, ['approve 0 with 0 sent'], 'approve ran once, before any record went out');
+  assert.equal(w.sent.length, 1);
+  assert.equal(w.sent[0].body.record.outcome, 'approved');
+});
+
+test('The page\'s approve wrapper records a failed run when approve throws, and the error still reaches the caller', async () => {
+  // Gather the Party
+  const w = loadWiring({ approveCore: async () => { throw new Error('pipeline blew up'); } });
+
+  // Do Adventure
+  w.ledgerRunStart(0);
+  w.ledgerApproving(0);
+  w.closePreview();
+  const outcome = await w.approve(0).then(() => 'resolved', e => e.message);
+  await tick();
+
+  // Claim the Treasure
+  assert.equal(outcome, 'pipeline blew up', 'the caller sees the same error');
+  assert.equal(w.sent.length, 1);
+  assert.equal(w.sent[0].body.record.outcome, 'failed', 'no delivery-log entry was written, so the run failed');
+});
+
+test('An approve that was not part of a tracked run sends nothing', async () => {
+  // Gather the Party
+  const w = loadWiring();
+
+  // Do Adventure
+  const returned = await w.approve(0);
+  await tick();
+
+  // Claim the Treasure
+  assert.equal(returned, 'approved');
+  assert.equal(w.sent.length, 0);
+});
+
+// ── Which run a submission went through, remembered across sessions ──
+test('An intervention logged in a later browser session still names the run its submission went through', async () => {
+  // Gather the Party
+  const local = new Map();
+  const first = loadWiring({ local });
+
+  // Do Adventure
+  first.ledgerRunStart(0);
+  const runId = first.ledgerMeta('write-spec', 'interpret').run_id;
+  first.closePreview();
+  await tick();
+  const later = loadWiring({ local });                    // a new tab on another day: fresh session storage, same local storage
+  later.ledgerIntervention(1766189000000, ['wrong_look'], { wrong_look: 'sprite-gen' }, false);
+  await tick();
+
+  // Claim the Treasure
+  assert.match(runId, UUID);
+  assert.equal(later.sent.length, 1);
+  assert.equal(later.sent[0].body.records[0].run_id, runId);
+  assert.equal(first.session.has('mc_ledger_runs'), false, 'the map is no longer kept in session storage');
+});
+
+test('The remembered runs hold only ids and only the newest two hundred', () => {
+  // Gather the Party
+  const w = loadWiring();
+  const runId = n => '00000000-0000-4000-8000-' + String(n).padStart(12, '0');
+
+  // Do Adventure
+  for (let n = 1; n <= 205; n++) w.ledgerRememberRun(1766189000000 + n, runId(n));
+  w.ledgerRememberRun(1766189000000 + 10, runId(999));                      // an old submission previewed again becomes the newest
+  w.ledgerRememberRun(MARKER, runId(1000));                                 // not an id: must not be kept
+  w.ledgerRememberRun(1766189009999, MARKER);                               // not a run id: must not be kept
+  const stored = w.local.get('mc_ledger_runs');
+  const list = JSON.parse(stored);
+
+  // Claim the Treasure
+  assert.deepEqual([...w.local.keys()], ['mc_ledger_runs'], 'one key, nothing else is put in local storage');
+  assert.equal(list.length, 200);
+  assert.ok(list.every(e => Array.isArray(e) && e.length === 2 && /^[0-9]{1,20}$/.test(e[0]) && UUID.test(e[1])), 'every entry is a submission id and a run id, nothing more');
+  assert.ok(!stored.includes('ZEBRA'));
+  assert.equal(w.ledgerRunFor(1766189000000 + 1), null, 'the oldest were let go');
+  assert.equal(w.ledgerRunFor(1766189000000 + 5), null);
+  assert.equal(w.ledgerRunFor(1766189000000 + 10), runId(999), 'a re-run submission is kept, with its latest run');
+  assert.equal(w.ledgerRunFor(1766189000000 + 205), runId(205));
+  assert.equal(w.ledgerRunFor(MARKER), null);
+  assert.equal(w.ledgerRunFor(1766189009999), null);
+});
+
+test('When the browser blocks storage the page carries on and the intervention is sent without a run id', async () => {
+  // Gather the Party
+  const w = loadWiring({ brokenStorage: true });
+
+  // Do Adventure
+  w.ledgerRunStart(0);
+  w.closePreview();
+  w.ledgerIntervention(1766189000000, ['wrong_look'], { wrong_look: 'sprite-gen' }, false);
+  await tick();
+
+  // Claim the Treasure
+  assert.equal(w.modal.open, false, 'the preview still closed');
+  assert.deepEqual(w.sent.map(s => s.body.action), ['ledger_run', 'ledger_intervention']);
+  assert.equal(w.sent[1].body.records[0].run_id, null);
 });

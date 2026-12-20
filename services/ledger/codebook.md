@@ -53,7 +53,10 @@ skill, with one reason code.
 **Reason codes** — `wrong_intent`, `wrong_type`, `off_style`, `unsafe_content`,
 `broken_output`, `other`. Rule: if `other` exceeds 20% of interventions, revise the codes.
 
-**Intervention Rate** — per skill: interventions ÷ non-exploratory runs that used the skill.
+**Intervention Rate** — per skill: (interventions tied to a non-exploratory run that used the
+skill + interventions on the skill that cannot be tied to any run) ÷ non-exploratory runs that
+used the skill. Unlinked interventions are counted on purpose, so the rate errs high, never low.
+The exact rule is in section 8.
 
 **Spec Quality** — A checklist scored before the run starts, one point each:
 (1) explicit acceptance criteria, (2) enumerated edge cases, (3) no conflicting
@@ -284,7 +287,12 @@ Mapping from the form's reasons (provisional; the owner has not reviewed it):
 | anything else | — | `other` | |
 
 `unsafe_content` and `broken_output` have no form reason today, so they cannot be recorded
-from Mission Control yet. "Pass & Ding AI" (`ai_pass`) is a ding and writes no intervention record.
+from Mission Control yet. **The AI-pass ding path writes no intervention record.** "Pass & Ding AI" (`ai_pass`) is the
+owner saying a skill did its job badly and passing on the submission. Nothing a skill produced is
+changed by a human, so it is a ding (section 1), not a human intervention. It is written to the
+delivery log as before and to no ledger record, so it never enters Intervention Rate. (If the
+submission's preview was opened and closed first, that preview has its own run record with
+outcome `cancelled_at_preview`; the pass adds nothing to it.)
 
 ## 7. Spec Quality as scored today — PROVISIONAL
 
@@ -319,10 +327,14 @@ must be reported as resting on a provisional score.
 | `runs` | runs that used the skill: its step status is `ok`, `failed` or `fallback`, or a call record with the run's id names the skill |
 | `non_exploratory_runs` | those runs with `exploratory` false |
 | `interventions` | distinct (run, skill) pairs with an intervention record, so two raters on one case count once; plus every intervention that cannot be tied to a run |
-| `unlinked_interventions` | the interventions with a null or unknown `run_id` |
-| `intervention_rate` | interventions tied to a non-exploratory run ÷ `non_exploratory_runs`; null when that is 0. Exploratory runs and unlinked interventions are left out |
-| `valuable_runs` | runs with outcome `approved`, no intervention on any skill, and no step with status `fallback` |
+| `unlinked_interventions` | intervention records for the skill whose `run_id` is null or names no run record. Every such record counts; they cannot be paired up, so two raters on one unlinked case count twice |
+| `has_unlinked` | true when `unlinked_interventions` is above 0 |
+| `intervention_rate` | (interventions tied to a non-exploratory run + `unlinked_interventions`) ÷ `non_exploratory_runs`; null when `non_exploratory_runs` is 0. Interventions tied to an exploratory run are left out. Unlinked ones are **included**, whatever run they came from, so the rate may be too high (it can pass 1) but is never flattered |
+| `valuable_runs` | runs with outcome `approved`, no intervention on any skill, and no step with status `fallback`. **May be overstated while `has_unlinked` is true**: an unlinked intervention belongs to some run that could not be marked down |
 | `cost_per_run` | mean cost of the skill's runs; null while any of them has an unknown cost |
+
+The summary also carries a top-level `has_unlinked`: true when any intervention at all could not
+be tied to a run. While it is true, every valuable-run count must be reported as an upper bound.
 
 and per run: `cost_usd` — the sum of `cost_usd` over its call records, null when any of them is
 null or when the run has no call records at all — with `calls`, `interventions`, `exploratory`, `valuable`.
@@ -338,8 +350,12 @@ Known limits of run records:
   If a new preview is opened while an approve is still running, the older run's record is lost.
 - Approving without the live preview (other submission types, or "Log & Retry") is not a
   tracked run: its calls have `run_id: null` and no run record is written.
-- An intervention knows its `run_id` only in the browser tab that ran the run. After a reload
-  it is recorded with `run_id: null` and stays out of Intervention Rate.
+- An intervention knows its `run_id` only in the browser that ran the run. Mission Control keeps
+  a list of [submission id, run id] pairs in that browser's `localStorage` (key `mc_ledger_runs`,
+  the newest 200, ids only: a submission id made of digits and a run id that is a UUID; no kid
+  content). In another browser, after the site data is cleared, when storage is blocked, or once
+  the pair has aged out of the 200, the intervention is recorded with `run_id: null`. It is then
+  an unlinked intervention: counted in Intervention Rate and flagged by `has_unlinked` (above).
 - `actor_handle` follows Mission Control's own rule: a submission whose original came from the
   Cannon Master portal is `cannon-master`, even when the Dragon Scribe wrote it up.
 - `started` and `ended` come from the browser's clock; `ts` comes from the server's.

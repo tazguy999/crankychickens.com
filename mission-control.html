@@ -473,13 +473,35 @@ function ledgerRunClose(cancelled){
     ledgerSend({action:'ledger_run',record:LedgerRun.buildRunPayload(run,entry,{cancelled:cancelled})});
   }catch(e){mcRun=null;}
 }
-// Which run a submission last went through, so a later "Not quite right" can name it. Kept in this tab only.
-function ledgerRememberRun(subId,runId){
-  try{const m=JSON.parse(sessionStorage.getItem('mc_ledger_runs')||'{}');m[String(subId)]=runId;
-    const keys=Object.keys(m);if(keys.length>50)delete m[keys[0]];
-    sessionStorage.setItem('mc_ledger_runs',JSON.stringify(m));}catch(e){}
+// Which run a submission last went through, so a later "Not quite right" can name it, in a later session too.
+// Kept in localStorage as a list of [submission id, run id] pairs, oldest first, newest 200 only.
+// Only ids are ever put there: a submission id (digits) and a run id (a UUID). Anything else is not kept.
+const LEDGER_RUNS_KEY='mc_ledger_runs', LEDGER_RUNS_MAX=200;
+const LEDGER_SUB_ID=/^[0-9]{1,20}$/, LEDGER_RUN_ID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+function ledgerRunsRead(){
+  let raw=null;
+  try{raw=localStorage.getItem(LEDGER_RUNS_KEY);}catch(e){return [];}
+  try{
+    const list=JSON.parse(raw||'[]');
+    return (Array.isArray(list)?list:[]).filter(function(p){return Array.isArray(p)&&p.length===2&&typeof p[0]==='string'&&LEDGER_SUB_ID.test(p[0])&&typeof p[1]==='string'&&LEDGER_RUN_ID.test(p[1]);});
+  }catch(e){return [];}
 }
-function ledgerRunFor(subId){try{return JSON.parse(sessionStorage.getItem('mc_ledger_runs')||'{}')[String(subId)]||null;}catch(e){return null;}}
+function ledgerRememberRun(subId,runId){
+  try{
+    const sid=String(subId);
+    if(!LEDGER_SUB_ID.test(sid)||typeof runId!=='string'||!LEDGER_RUN_ID.test(runId))return;
+    const list=ledgerRunsRead().filter(function(p){return p[0]!==sid;});
+    list.push([sid,runId]);
+    try{localStorage.setItem(LEDGER_RUNS_KEY,JSON.stringify(list.slice(-LEDGER_RUNS_MAX)));}catch(e){}
+  }catch(e){}
+}
+function ledgerRunFor(subId){
+  try{
+    const sid=String(subId), list=ledgerRunsRead();
+    for(let i=list.length-1;i>=0;i--)if(list[i][0]===sid)return list[i][1];
+    return null;
+  }catch(e){return null;}
+}
 function ledgerIntervention(subId,reasons,reasonToSkill,retried){
   try{
     if(typeof LedgerRun==='undefined')return;

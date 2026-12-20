@@ -214,17 +214,23 @@
 
   // ── Stats ──
   // summarizeRuns({ runs, calls, interventions }) — records as read back from the ledger.
-  // → { skills: { <skill>: { runs, non_exploratory_runs, interventions, unlinked_interventions,
+  // → { skills: { <skill>: { runs, non_exploratory_runs, interventions, unlinked_interventions, has_unlinked,
   //                          intervention_rate, valuable_runs, runs_with_known_cost, cost_per_run } },
-  //     runs:   { <run_id>: { cost_usd, calls, interventions, exploratory, valuable } } }
+  //     runs:   { <run_id>: { cost_usd, calls, interventions, exploratory, valuable } },
+  //     has_unlinked: true when any intervention could not be tied to a run }
   //
   // A run "used" a skill when its step status for that skill is ok, failed or fallback, or when
   //   a call record with the run's id names the skill.
   // interventions: distinct (run, skill) pairs, so two raters on one case count once; plus every
   //   intervention that cannot be tied to a run in `runs` (those are also given as unlinked_interventions).
-  // intervention_rate: interventions tied to a non-exploratory run ÷ non-exploratory runs that used
-  //   the skill. null when there are none. Exploratory runs and unlinked interventions stay out of it.
+  // unlinked_interventions: intervention records for the skill whose run_id is null or names no run in
+  //   `runs`. Each record counts (they cannot be paired up, so two raters on one case count twice).
+  // intervention_rate: (interventions tied to a non-exploratory run + unlinked_interventions) ÷
+  //   non-exploratory runs that used the skill. null when that count is 0. Unlinked interventions are
+  //   put in on purpose: the rate may then be too high (it can pass 1), never too low.
   // valuable run: outcome approved, no intervention on any skill, no step that fell back.
+  // has_unlinked (per skill, and for the whole summary): an unlinked intervention belongs to some run
+  //   that could not be marked down, so the valuable-run counts may be too high while this is true.
   // cost: the sum of cost_usd over the run's call records; null when any of them is null or the run
   //   has no call records. cost_per_run for a skill is the mean over its runs, null while any is unknown.
   function summarizeRuns(input) {
@@ -280,7 +286,7 @@
     var skillsOut = {};
     names.forEach(function (skill) {
       var s = { runs: 0, non_exploratory_runs: 0, interventions: 0, unlinked_interventions: unlinked[skill] || 0,
-                intervention_rate: null, valuable_runs: 0, runs_with_known_cost: 0, cost_per_run: null };
+                has_unlinked: (unlinked[skill] || 0) > 0, intervention_rate: null, valuable_runs: 0, runs_with_known_cost: 0, cost_per_run: null };
       var rated = 0, costSum = 0;
       ids.forEach(function (id) {
         var p = perRun[id], out = runsOut[id];
@@ -292,11 +298,11 @@
         if (out.cost_usd !== null) { s.runs_with_known_cost++; costSum += out.cost_usd; }
       });
       s.interventions += s.unlinked_interventions;
-      if (s.non_exploratory_runs > 0) s.intervention_rate = rated / s.non_exploratory_runs;
+      if (s.non_exploratory_runs > 0) s.intervention_rate = (rated + s.unlinked_interventions) / s.non_exploratory_runs;
       if (s.runs > 0 && s.runs_with_known_cost === s.runs) s.cost_per_run = round8(costSum / s.runs);
       skillsOut[skill] = s;
     });
-    return { skills: skillsOut, runs: runsOut };
+    return { skills: skillsOut, runs: runsOut, has_unlinked: Object.keys(unlinked).length > 0 };
   }
 
   return {
