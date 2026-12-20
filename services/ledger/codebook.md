@@ -152,8 +152,12 @@ steps in a run record but no call records.
    label that passed the pattern above. Free text has nowhere to go.
 4. Actor identity (who made the call) is not stored in call records at all.
 5. Error bodies are never stored, because they can echo prompt text. Only a status or short code.
-6. A ledger failure never changes what the caller gets. The write is tried, retried once,
-   then counted as dropped. The dropped-write log line carries no record contents.
+6. A ledger failure never changes what the caller gets, and a slow store cannot hold a reply
+   for long. The write is tried once. It is retried once only when the first try was refused
+   outright; a try that timed out is never repeated. A write that does not land is counted as
+   dropped (it may still have reached the store late; the counter says "not confirmed").
+   Limits while a caller waits: `claude_complete` 250 ms per attempt and 300 ms in all.
+   The dropped-write log line carries no record contents.
 
 ## 5. Run record
 

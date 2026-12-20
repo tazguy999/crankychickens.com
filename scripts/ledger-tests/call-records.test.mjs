@@ -2,7 +2,7 @@
 // Fellowship Model: Gather the Party (arrange), Do Adventure (act), Claim the Treasure (assert).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CALL_FIELDS, fakeStore, brokenStore, fakeModel, modelReply, freshIp, proxyEvent, wireProxy, loadLedger, loadCandle, candleFlags } from './helpers.mjs';
+import { CALL_FIELDS, fakeStore, brokenStore, hangingStore, flakyStore, fakeModel, modelReply, freshIp, proxyEvent, wireProxy, loadLedger, loadCandle, candleFlags } from './helpers.mjs';
 
 const MARKER = 'ZEBRA-MARKER-7f3a9c';
 
@@ -281,4 +281,41 @@ test('Another record type can be added with its own field list, and only those f
   assert.match(store.keys()[0], /^run\/\d{4}-\d\d-\d\d\/\d{8}T\d{9}Z-run-42$/);
   assert.deepEqual(Object.keys(store.records()[0]).sort(), ['interventions', 'outcome', 'run_id', 'ts']);
   assert.ok(!JSON.stringify(store.records()).includes(MARKER));
+});
+
+test('A ledger store that never answers holds a model reply back by less than half a second', async () => {
+  // Gather the Party
+  const body = { action: 'claude_complete', max_tokens: 200, messages: [{ role: 'user', content: 'Name my chicken.' }], meta: { door: 'nick', skill: 'config-gen', step: 'generate' } };
+  const expected = await wireProxy().proxy.handler(proxyEvent(body));
+  const store = hangingStore();
+  const { proxy, ledger } = wireProxy({ store });
+  const realError = console.error; console.error = () => {};
+
+  // Do Adventure
+  const began = Date.now();
+  let res;
+  try { res = await proxy.handler(proxyEvent(body)); } finally { console.error = realError; }
+  const took = Date.now() - began;
+
+  // Claim the Treasure
+  assert.deepEqual(res, expected, 'the reply is the one given when the ledger works');
+  assert.ok(took < 500, 'the reply came back in ' + took + ' ms');
+  assert.equal(store.attempts, 1, 'a write that timed out is not tried again');
+  assert.equal(ledger.droppedCount(), 1, 'the timed-out write is counted as dropped');
+});
+
+test('A ledger store that refuses once and then works ends up with exactly one record', async () => {
+  // Gather the Party
+  const store = flakyStore(1);
+  const { proxy, ledger } = wireProxy({ store });
+
+  // Do Adventure
+  const res = await proxy.handler(proxyEvent({ action: 'claude_complete', messages: [{ role: 'user', content: 'hi' }], meta: { door: 'nick', skill: 'config-gen', step: 'generate' } }));
+
+  // Claim the Treasure
+  assert.equal(res.statusCode, 200);
+  assert.equal(store.attempts, 2, 'one fast failure, one retry');
+  assert.equal(store.records().length, 1, 'exactly one record');
+  assert.equal(store.overwrites, 0);
+  assert.equal(ledger.droppedCount(), 0);
 });

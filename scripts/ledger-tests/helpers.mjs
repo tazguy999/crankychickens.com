@@ -29,6 +29,20 @@ export function brokenStore() {
   return s;
 }
 
+// A store that never answers: every write hangs for ever.
+export function hangingStore() {
+  const s = { attempts: 0, setJSON() { s.attempts++; return new Promise(() => {}); } };
+  return s;
+}
+// A store that refuses its first `failures` writes at once, then works.
+export function flakyStore(failures = 1) {
+  const s = fakeStore();
+  const write = s.setJSON;
+  s.attempts = 0;
+  s.setJSON = async (key, value) => { s.attempts++; if (s.attempts <= failures) throw new Error('blobs hiccup'); return write(key, value); };
+  return s;
+}
+
 // A stand-in for the model service. Remembers what it was sent.
 export function fakeModel(reply = {}, status = 200) {
   const f = async (url, init) => { f.calls.push({ url, body: JSON.parse(init.body) }); return { ok: status >= 200 && status < 300, status, json: async () => reply }; };

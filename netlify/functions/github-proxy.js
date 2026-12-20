@@ -25,6 +25,8 @@ const CLAUDE_RATE_LIMIT = 15; // claude_complete calls per IP per minute (costs 
 let ledger;
 try { ledger = require('./lib/ledger.js'); }
 catch (e) { ledger = { readMeta: () => ({}), recordCall: async () => ({ ok: false }) }; }
+// A model reply never waits long for the ledger: 250 ms an attempt, 300 ms in all, no retry after a timeout.
+const CALL_WRITE_LIMITS = ledger.CALL_WRITE_LIMITS || { timeoutMs: 250, totalMs: 300 };
 // Run records and intervention records (Mission Control only). Same rule: if it cannot load, nothing is recorded.
 let ledgerRuns;
 try { ledgerRuns = require('./lib/ledger-runs.js'); }
@@ -147,7 +149,7 @@ exports.handler = async (event) => {
           startedAt: callStarted, ...callMeta, model: CLAUDE_MODEL, systemText: call.systemText,
           maxTokensRequested: call.maxTokensRequested, maxTokensUsed: call.maxTokensUsed,
           usage, status, errorCode,
-        }, { lambdaEvent: event });
+        }, { lambdaEvent: event, ...CALL_WRITE_LIMITS });
       } catch (e) { /* the ledger never breaks a request */ }
       return response;
     };

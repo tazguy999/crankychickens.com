@@ -8,14 +8,19 @@
 //    field's own rule, so free text (prompts, submissions, names, addresses, keys)
 //    has nowhere to go, whatever a caller passes in.
 //  - A ledger failure never throws and never changes what the caller returns.
-//    One try, one retry, then the record is counted as dropped.
+//    One try. One retry only when the first try failed fast (the store refused). A try that
+//    timed out is never repeated, so a slow store costs one wait, not two. Then the record
+//    is counted as dropped.
 //
 //  CommonJS so github-proxy.js can require it; candle.mjs imports it as a default import.
 // ─────────────────────────────────────────────────────────────
 const crypto = require('crypto');
 
 const STORE_NAME = 'mc-ledger';
-const WRITE_TIMEOUT_MS = 1500;          // per attempt, so a slow store cannot hold a reply for long
+const WRITE_TIMEOUT_MS = 1500;          // per attempt, for writes nobody is waiting on (run and intervention records)
+// Writes made while a caller waits for a model reply get far less. See the callers:
+// github-proxy.js (claude_complete) and candle.mjs (the Candling review).
+const CALL_WRITE_LIMITS = { timeoutMs: 250, totalMs: 300 };
 
 const DOORS = ['portal:cannon-master', 'portal:dragon-scribe', 'nick', 'mission-control', 'candling', 'ci', 'unknown'];
 const STATUSES = ['ok', 'error', 'blocked_rate', 'blocked_budget'];
@@ -120,7 +125,7 @@ function resolveStore(lambdaEvent) {
 
 function withTimeout(promise, ms) {
   let timer;
-  const limit = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('timeout')), ms); });
+  const limit = new Promise((_, reject) => { timer = setTimeout(() => { const e = new Error('timeout'); e.ledgerTimeout = true; reject(e); }, ms); });
   return Promise.race([promise, limit]).finally(() => clearTimeout(timer));
 }
 
@@ -133,7 +138,11 @@ function applyFields(fields, data) {
 // Write one record of a defined kind. Never throws.
 //   kind:   'call', or a kind added with defineRecordType
 //   data:   plain object; only the kind's fields are kept, each through its rule
-//   opts:   { lambdaEvent, timeoutMs }
+//   opts:   { lambdaEvent, timeoutMs, totalMs }
+//           timeoutMs: the most one attempt may take (default 1500).
+//           totalMs:   the most the whole write may take, retry included (default: two attempts' worth).
+//           The retry happens only when the first attempt was refused, never after it timed out,
+//           and it gets only what is left of totalMs.
 // → { ok: true, key, record } or { ok: false }
 // Key: <kind>/<YYYY-MM-DD>/<ts-compact>-<id>. The id is made here when the data has none, so a key is never reused.
 async function writeRecord(kind, data, opts = {}) {
@@ -145,14 +154,21 @@ async function writeRecord(kind, data, opts = {}) {
     if (!record.ts) record.ts = new Date().toISOString();
     if (!record[idField]) record[idField] = crypto.randomUUID();
     const key = kind + '/' + record.ts.slice(0, 10) + '/' + record.ts.replace(/[-:.]/g, '') + '-' + record[idField];
-    const ms = typeof opts.timeoutMs === 'number' ? opts.timeoutMs : WRITE_TIMEOUT_MS;
-    const attempt = async () => { const store = resolveStore(opts.lambdaEvent); await withTimeout(Promise.resolve(store.setJSON(key, record)), ms); };
-    try { await attempt(); }
-    catch (first) { await attempt(); }   // one retry: same key, same contents
+    const ms = typeof opts.timeoutMs === 'number' && opts.timeoutMs > 0 ? opts.timeoutMs : WRITE_TIMEOUT_MS;
+    const total = typeof opts.totalMs === 'number' && opts.totalMs > 0 ? opts.totalMs : ms * 2;
+    const began = Date.now();
+    const attempt = async (limit) => { const store = resolveStore(opts.lambdaEvent); await withTimeout(Promise.resolve().then(() => store.setJSON(key, record)), limit); };
+    try { await attempt(Math.min(ms, total)); }
+    catch (first) {
+      if (first && first.ledgerTimeout) throw first;           // a slow store is not asked twice
+      const left = total - (Date.now() - began);
+      if (left < 5) throw first;
+      await attempt(Math.min(ms, left));                       // one retry: same key, same contents
+    }
     return { ok: true, key, record };
   } catch (e) {
     dropped++;
-    try { console.error('[ledger] dropped a ' + String(kind).slice(0, 20) + ' record after one retry (dropped so far: ' + dropped + ')'); } catch (e2) {}
+    try { console.error('[ledger] dropped a ' + String(kind).slice(0, 20) + ' record (dropped so far: ' + dropped + ')'); } catch (e2) {}
     return { ok: false };
   }
 }
@@ -196,7 +212,7 @@ async function recordCall(info, opts = {}) {
 }
 
 module.exports = {
-  STORE_NAME, DOORS, STATUSES, CALL_FIELD_NAMES: Object.keys(CALL_FIELDS),
+  STORE_NAME, DOORS, STATUSES, CALL_WRITE_LIMITS, CALL_FIELD_NAMES: Object.keys(CALL_FIELDS),
   clean, defineRecordType, writeRecord,
   readMeta, promptVersion, costOf, buildCallRecord, recordCall,
   droppedCount: () => dropped,
