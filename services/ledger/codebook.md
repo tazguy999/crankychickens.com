@@ -9,6 +9,12 @@ Status on the day this was written (2026-12-19): no baseline record exists. Call
 (Step 2) are defined in section 3. Run records and intervention records (Step 3) are defined
 in sections 5 to 8, added the same day, still before any baseline record.
 
+Review changes, also 2026-12-19 and also before any baseline record (so no stored record is
+affected by them): Intervention Rate now counts unlinked interventions; `mapped_from` became the
+boolean `was_mapped`; `skill`, `step`, `pipeline` and `delivery_type` became fixed lists and
+`run_id` must be a UUID; the `artwork_saved` and `episode_greenlight` outcome mappings were
+removed; write time limits and the ledger's own rate limit were added.
+
 ## 1. Constructs
 
 **Call** — One server-side attempt to send a request to a model. It is counted when the
@@ -261,11 +267,18 @@ type-resolution never reports a failure, so `fallback` is not expected to appear
 | approve finished but wrote no delivery-log entry (it threw) | `failed` |
 | `orbital`, `config_only` (the sprite was replaced by an orbital or a default) | `fallback_used` |
 | any step status is `fallback` | `fallback_used` |
-| `full_code`, `new_screen`, `secret`, `queued_for_build`, `artwork_saved`, `episode_greenlight` | `approved` |
+| `full_code`, `new_screen`, `secret` | `approved` |
+| `queued_for_build` | `approved` — **provisional**, see section 7 |
 | any other value | `failed` (the record keeps `delivery_type`, so this can be re-read later) |
 
-Other `deliveryType` values exist in the log but are not written by the approve flow of a
-tracked run: `episode_draft`, `built_deployed`, `ai_pass`, `intervention_required`.
+Which of these a tracked run can reach today. A tracked run opens only for an enemy submission
+(the live preview), so its approve can end in `full_code`, `config_only`, `orbital`, `failed` or
+`queued_for_build` and nothing else. `new_screen` (area submissions) and `secret` (secret
+submissions) keep their `approved` mapping but are unreachable for a tracked run today.
+`artwork_saved` (drawings and photos) and `episode_greenlight` (episodes) are unreachable too;
+their `approved` mappings were removed, so they fall under "any other value". The remaining
+values, `episode_draft`, `built_deployed`, `ai_pass` and `intervention_required`, are written by
+other flows, never by the approve flow of a tracked run.
 
 **Infrastructure errors and dings.** Today a rate limit or API error on a model call is thrown
 and becomes a ding on that skill. That is left as it is. The run record carries both lists, so
@@ -305,7 +318,7 @@ writes to the delivery log. One submit makes one request holding one record per 
 that point at the same skill make one record, and a specific code wins over `other`. The
 owner's note is not sent. Every record so far is single-rater (`owner`); see section 2.
 
-Mapping from the form's reasons (provisional; the owner has not reviewed it):
+Mapping from the form's reasons (provisional; the owner has not reviewed it; listed in section 7):
 
 | Form reason | Skill (the form's own map) | Reason code | Why |
 |---|---|---|---|
@@ -324,7 +337,20 @@ delivery log as before and to no ledger record, so it never enters Intervention 
 submission's preview was opened and closed first, that preview has its own run record with
 outcome `cancelled_at_preview`; the pass adds nothing to it.)
 
-## 7. Spec Quality as scored today — PROVISIONAL
+## 7. Provisional rules awaiting the owner's decision
+
+Three rules in this codebook were written without the owner's review. Any number that leans on
+one of them must be reported as resting on a provisional rule.
+
+1. **The reason-code mapping** from the "Not quite right" form (table in section 6).
+2. **The Spec Quality stand-in** (below).
+3. **`queued_for_build` → `approved`.** A submission aimed at a game other than In Space is
+   approved into the build backlog. By then the preview has already generated a sprite, and that
+   sprite is not used: nothing was delivered into a game. The run is still recorded as `approved`
+   (and can count as a valuable run). Whether it should be is the owner's call; the mapping is
+   left as it is until then.
+
+### Spec Quality as scored today — PROVISIONAL
 
 **Awaiting the owner's confirmation.** Section 1 defines Spec Quality as a three-point checklist
 (acceptance criteria, edge cases, no conflicting instructions). A kid's submission carries none
@@ -340,10 +366,11 @@ not available the score is null and the run is not called exploratory.
 
 What this means in practice today, and should be weighed before the score is trusted:
 - Point 2 is almost always earned, because the Dragon Scribe portal fills in a default target game.
-- Point 3 cannot be earned by a tracked run: Mission Control has no separate caption field, and
-  the style choice is only set for submission types that skip the live preview.
-- So scores are 1 or 2 in practice, and a run is exploratory exactly when its description is
-  shorter than 8 words.
+- **Point 3 can never be earned by a tracked run.** Mission Control has no separate caption
+  field, and the style choice is only set for submission types that skip the live preview. The
+  highest score a tracked run can get is therefore 2, not 3. No replacement rule is proposed here.
+- So scores are 0, 1 or 2 in practice (almost always 1 or 2), and a run is exploratory when its
+  description is shorter than 8 words, or when it has no target at all.
 
 Until the owner confirms or replaces this, any Intervention Rate that leans on `exploratory`
 must be reported as resting on a provisional score.

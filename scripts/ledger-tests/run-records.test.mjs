@@ -1183,3 +1183,21 @@ test('No field of any record type is a free-text rule', async () => {
   assert.deepEqual(Object.keys(runs.__fieldRulesForTests('run')), RUN_FIELDS);
   assert.deepEqual(Object.keys(runs.__fieldRulesForTests('intervention')), INTERVENTION_FIELDS);
 });
+
+test('Delivery types a tracked run can never produce have no approved mapping of their own', () => {
+  // Gather the Party
+  const lib = loadRunLib();
+  const payloadFor = deliveryType => lib.buildRunPayload(lib.startRun({ now: T0, from: 'dragon-scribe', specInputs: goodInputs }), deliveryEntry({ deliveryType, stepResults: undefined }), { now: T0 });
+
+  // Do Adventure
+  const artwork = payloadFor('artwork_saved');
+  const episode = payloadFor('episode_greenlight');
+  const queued = payloadFor('queued_for_build');
+
+  // Claim the Treasure
+  assert.equal(artwork.outcome, 'failed', 'only drawings and photos are saved as artwork, and those never open a tracked run');
+  assert.equal(episode.outcome, 'failed', 'only episodes are greenlit, and those never open a tracked run');
+  assert.equal(artwork.delivery_type, 'artwork_saved', 'the delivery type is still kept, so the record can be re-read');
+  assert.equal(episode.delivery_type, 'episode_greenlight');
+  assert.equal(queued.outcome, 'approved', 'queued_for_build keeps its provisional mapping');
+});

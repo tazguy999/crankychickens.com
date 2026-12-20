@@ -35,7 +35,10 @@
     'orbital', 'config_only', 'failed', 'episode_draft', 'built_deployed', 'ai_pass', 'intervention_required', 'other'];
 
   // deliveryType values approve() writes → outcome. See the codebook table.
-  var DELIVERED_TYPES = ['full_code', 'new_screen', 'secret', 'queued_for_build', 'artwork_saved', 'episode_greenlight'];
+  // `queued_for_build` → approved is PROVISIONAL (the generated sprite goes unused); see the codebook, section 7.
+  // `artwork_saved` and `episode_greenlight` are not here: only drawings, photos and episodes get them, and
+  // those never open a tracked run. If one ever turned up it would fall under "any other value" (failed).
+  var DELIVERED_TYPES = ['full_code', 'new_screen', 'secret', 'queued_for_build'];
   var FALLBACK_TYPES = ['orbital', 'config_only'];
 
   // Mission Control's "Not quite right" reasons → reason codes. Anything else is `other`.
