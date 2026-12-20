@@ -173,6 +173,12 @@ async function writeRecord(kind, data, opts = {}) {
   }
 }
 
+// A caller that had no time left for a write says so here, so the record still counts as dropped. Never throws.
+function countDropped(kind) {
+  dropped++;
+  try { console.error('[ledger] skipped a ' + String(kind).slice(0, 20) + ' record: no time left (dropped so far: ' + dropped + ')'); } catch (e) {}
+}
+
 // Build a call record from what the server knows about one model-call attempt. Pure; no I/O.
 //   info: { startedAt (ms epoch), door, skill, step, run_id, model, systemText,
 //           maxTokensRequested, maxTokensUsed, usage ({input_tokens, output_tokens} from the API reply),
@@ -215,7 +221,7 @@ module.exports = {
   STORE_NAME, DOORS, STATUSES, CALL_WRITE_LIMITS, CALL_FIELD_NAMES: Object.keys(CALL_FIELDS),
   clean, defineRecordType, writeRecord,
   readMeta, promptVersion, costOf, buildCallRecord, recordCall,
-  droppedCount: () => dropped,
+  droppedCount: () => dropped, countDropped,
   // Test seams. A store needs one method: async setJSON(key, value).
   __setStoreForTests: (store) => { testStore = store || null; },
   __resetForTests: () => { testStore = null; dropped = 0; for (const k of Object.keys(recordTypes)) if (k !== 'call') delete recordTypes[k]; },

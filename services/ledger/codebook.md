@@ -156,7 +156,9 @@ steps in a run record but no call records.
    for long. The write is tried once. It is retried once only when the first try was refused
    outright; a try that timed out is never repeated. A write that does not land is counted as
    dropped (it may still have reached the store late; the counter says "not confirmed").
-   Limits while a caller waits: `claude_complete` 250 ms per attempt and 300 ms in all.
+   Limits while a caller waits: `claude_complete` 250 ms per attempt and 300 ms in all;
+   the Candling review 200 ms in all, and when the check's 9,300 ms budget has less than
+   200 ms left the write is skipped and counted as dropped.
    The dropped-write log line carries no record contents.
 
 ## 5. Run record

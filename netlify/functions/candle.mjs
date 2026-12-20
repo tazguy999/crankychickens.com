@@ -577,24 +577,31 @@ async function underBudget() {
 
 // Ledger: one call record per review attempt (services/ledger/codebook.md). Only counts, codes and a hash
 // of his instructions are kept; the flags and the website's words never are. A ledger failure changes nothing.
-async function logReview(began, status, errorCode, usage) {
+// The write gets 200 ms in all: one attempt, and a retry only if the store refused at once. When the
+// check's own time budget (`deadline`, ms epoch, passed by candle()) has less than that left, the write
+// is skipped and counted as dropped, so the ledger can never push the check past its budget.
+const LEDGER_WRITE_MS = 200;
+async function logReview(began, status, errorCode, usage, deadline) {
   try {
     const { default: ledger } = await import('./lib/ledger.js');
+    if (typeof deadline === 'number' && deadline - Date.now() < LEDGER_WRITE_MS) { ledger.countDropped('call'); return; }
     await ledger.recordCall({
       startedAt: began, door: 'candling', skill: 'jaguar-review', step: 'review', model: REVIEW_MODEL, systemText: JAGUAR_SYSTEM,
       maxTokensRequested: REVIEW_MAX_TOKENS, maxTokensUsed: REVIEW_MAX_TOKENS, usage, status, errorCode,
-    }, { timeoutMs: 400 });   // the whole check has about ten seconds, so the ledger gets very little of it
+    }, { timeoutMs: LEDGER_WRITE_MS, totalMs: LEDGER_WRITE_MS });
   } catch { /* never breaks a review */ }
 }
 
-// `deps` is for tests only: a fake model service and a fake budget. The handler passes none.
+// `deps.fetch` and `deps.underBudget` are for tests only: a fake model service and a fake budget.
+// `deps.deadline` (ms epoch) is when the whole check's time budget ends; candle() passes it.
 export async function jaguarReview(flags, ms, deps = {}) {
   const began = Date.now();
   const callModel = deps.fetch || fetch;
   const hasBudget = deps.underBudget || underBudget;
   const key = process.env.ANTHROPIC_API_KEY;
-  if (!key) { await logReview(began, 'error', 'no_api_key'); return { skipped: 'He has not been hired on this server yet.' }; }
-  if (!(await hasBudget())) { await logReview(began, 'blocked_budget', 'budget_exhausted'); return { skipped: 'He has reviewed his fill for today.' }; }
+  const deadline = typeof deps.deadline === 'number' ? deps.deadline : undefined;
+  if (!key) { await logReview(began, 'error', 'no_api_key', undefined, deadline); return { skipped: 'He has not been hired on this server yet.' }; }
+  if (!(await hasBudget())) { await logReview(began, 'blocked_budget', 'budget_exhausted', undefined, deadline); return { skipped: 'He has reviewed his fill for today.' }; }
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), ms);
   let status = 'error', code = 'fetch_failed', usage;
@@ -613,7 +620,7 @@ export async function jaguarReview(flags, ms, deps = {}) {
     if (reviews.size) return { reviews };
     return { skipped: data.stop_reason === 'max_tokens' ? 'He was cut off mid-objection.' : !text.trim() ? 'He answered with silence.' : 'He answered, but not in a form we could read.' };
   } catch { if (ctl.signal.aborted) code = 'timeout'; return { skipped: 'He took too long, which he disputes.' }; }
-  finally { clearTimeout(timer); await logReview(began, status, code, usage); }
+  finally { clearTimeout(timer); await logReview(began, status, code, usage, deadline); }
 }
 
 // ── The whole check ──────────────────────────────────────────
@@ -676,7 +683,7 @@ export async function candle(input, deps = { fetch, lookup }) {
   const flags = report.facts.filter(g => g.check);
   if (flags.length && deps.review) {
     const left = 9300 - (Date.now() - began);
-    const r = left < 1500 ? { skipped: 'There was no time left for him.' } : await deps.review(flags, Math.min(4000, left));
+    const r = left < 1500 ? { skipped: 'There was no time left for him.' } : await deps.review(flags, Math.min(4000, left), { deadline: began + 9300 });
     const got = r && r.reviews instanceof Map ? r.reviews : new Map();
     flags.slice(0, MAX_FLAGS_REVIEWED).forEach((g, i) => { if (got.has(i + 1)) g.review = checkedReview(got.get(i + 1), g); });
     report.review = { by: 'El Jaguar', ran: got.size > 0, note: got.size ? '' : (r && r.skipped) || 'He had nothing usable to say.' };

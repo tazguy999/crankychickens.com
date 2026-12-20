@@ -319,3 +319,78 @@ test('A ledger store that refuses once and then works ends up with exactly one r
   assert.equal(store.overwrites, 0);
   assert.equal(ledger.droppedCount(), 0);
 });
+
+// A model service that never answers until the review gives up on it.
+const stalledModel = () => (url, init) => new Promise((_, reject) => { init.signal.addEventListener('abort', () => reject(new Error('aborted'))); });
+
+test('A Candling review that times out is held back by a stuck ledger for no more than about 200 ms', async () => {
+  // Gather the Party
+  const ledger = loadLedger();
+  const store = hangingStore();
+  ledger.__resetForTests(); ledger.__setStoreForTests(store);
+  process.env.ANTHROPIC_API_KEY = 'test-key-not-real';
+  const { jaguarReview } = await loadCandle();
+  const realError = console.error; console.error = () => {};
+
+  // Do Adventure
+  const began = Date.now();
+  let review;
+  try { review = await jaguarReview(candleFlags(), 100, { fetch: stalledModel(), underBudget: async () => true, deadline: began + 5000 }); }
+  finally { console.error = realError; }
+  const took = Date.now() - began;
+
+  // Claim the Treasure
+  assert.deepEqual(review, { skipped: 'He took too long, which he disputes.' }, 'the caller gets the same answer as ever');
+  assert.ok(took < 100 + 300, 'review time plus at most about 200 ms for the ledger; took ' + took + ' ms');
+  assert.equal(store.attempts, 1, 'one attempt, no retry after a timeout');
+  assert.equal(ledger.droppedCount(), 1);
+});
+
+test('A Candling review with no time left in its budget skips the ledger write and counts it as dropped', async () => {
+  // Gather the Party
+  const ledger = loadLedger();
+  const store = fakeStore();
+  ledger.__resetForTests(); ledger.__setStoreForTests(store);
+  process.env.ANTHROPIC_API_KEY = 'test-key-not-real';
+  const { jaguarReview } = await loadCandle();
+  const realError = console.error; console.error = () => {};
+
+  // Do Adventure
+  const began = Date.now();
+  let review;
+  try { review = await jaguarReview(candleFlags(), 100, { fetch: stalledModel(), underBudget: async () => true, deadline: began + 150 }); }
+  finally { console.error = realError; }
+  const took = Date.now() - began;
+
+  // Claim the Treasure
+  assert.deepEqual(review, { skipped: 'He took too long, which he disputes.' });
+  assert.ok(took < 180, 'nothing was added after the review gave up; took ' + took + ' ms');
+  assert.equal(store.writes, 0, 'the store was not even asked');
+  assert.equal(ledger.droppedCount(), 1, 'the skipped write is counted as dropped');
+});
+
+test('The whole Candling check tells the review when its 9,300 ms budget ends', async () => {
+  // Gather the Party
+  const { candle } = await loadCandle();
+  const pages = {
+    'https://henhouse.example/robots.txt': { status: 404, body: '' },
+    'https://henhouse.example/': { status: 200, body: '<html><head><title>Henhouse</title><meta name="description" content="A hotel with 140 guest rooms."></head><body><p>The henhouse has 120 guest rooms and plenty of perches for every visiting chicken.</p></body></html>' },
+  };
+  const seen = [];
+  const deps = {
+    lookup: async () => [{ address: '93.184.216.34' }],
+    fetch: async (url) => { const p = pages[url] || { status: 404, body: '' }; return new Response(p.body, { status: p.status, headers: { 'content-type': 'text/html' } }); },
+    review: async (flags, ms, extra) => { seen.push({ ms, extra, at: Date.now() }); return { skipped: 'He did not answer.' }; },
+  };
+
+  // Do Adventure
+  const began = Date.now();
+  const report = await candle('https://henhouse.example/', deps);
+
+  // Claim the Treasure
+  assert.equal(seen.length, 1, 'the review was asked once');
+  assert.equal(report.review.note, 'He did not answer.', 'the report is what it always was');
+  const { deadline } = seen[0].extra || {};
+  assert.equal(typeof deadline, 'number', 'the review is told when the budget ends');
+  assert.ok(deadline >= began + 9300 && deadline <= seen[0].at + 9300, 'the deadline is 9,300 ms after the check began');
+});
