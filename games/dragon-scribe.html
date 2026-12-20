@@ -820,7 +820,8 @@ Respond with JSON only (no markdown):
       method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({action:'claude_complete',
         model:'claude-sonnet-4-6',max_tokens:600,
-        messages:[{role:'user',content:prompt}]
+        messages:[{role:'user',content:prompt}],
+        meta:{door:'portal:dragon-scribe',skill:'scribe-brief',step:'brief'}
       })
     });
     const data=await res.json();
@@ -878,7 +879,8 @@ Be mystical but clear. Use occasional fantasy/sci-fi language but stay readable 
       body:JSON.stringify({action:'claude_complete',
         max_tokens:300,
         system:systemPrompt,
-        messages:chatHistory
+        messages:chatHistory,
+        meta:{door:'portal:dragon-scribe',skill:'scribe-chat',step:'chat'}
       })
     });
     const data=await res.json();
@@ -1012,7 +1014,7 @@ Respond with JSON only:
   try{
     const res=await fetch(PROXY,{
       method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({action:'claude_complete',model:'claude-sonnet-4-6',max_tokens:300,messages:[{role:'user',content:prompt}]})
+      body:JSON.stringify({action:'claude_complete',model:'claude-sonnet-4-6',max_tokens:300,messages:[{role:'user',content:prompt}],meta:{door:'portal:dragon-scribe',skill:'write-spec',step:'generate'}})
     });
     const data=await res.json();
     const text=data.content.find(b=>b.type==='text')?.text||'{}';

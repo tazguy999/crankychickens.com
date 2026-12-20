@@ -409,7 +409,10 @@ html, body {
 </div>
 <div class="toast" id="toast"></div>
 
+<script src="/js/ledger-run.js?v=2"></script>
 <script>
+// The browser's own fetch, kept for the ledger's sends so they never raise the key prompt or the wrong-key alert below.
+const ledgerRawFetch=window.fetch.bind(window);
 // ── MISSION CONTROL KEY ──
 // Writes to the repo require the MC_KEY set in Netlify. Ask once per browser session.
 (function(){
@@ -432,6 +435,116 @@ html, body {
 })();
 
 const PROXY='/.netlify/functions/github-proxy';
+
+// ── LEDGER — run records (observation only; definitions in services/ledger/codebook.md) ──
+// The logic lives in /js/ledger-run.js (LedgerRun). Everything below only takes notes and sends them.
+// Nothing here may change, slow or break what Mission Control does: every function swallows its own errors.
+// A run opens when the live preview pipeline starts and closes with ONE run record when the approve flow
+// finishes or the preview is cancelled. Known limits: closing the tab mid-preview writes no record; a record
+// waits in memory until the Mission Control key has been entered this session; one run is tracked at a time.
+let mcRun=null, mcRunIdx=null, mcRunSubId=null, mcRunApproving=false, mcRunEntry=null;
+const mcLedgerQueue=[];
+function ledgerMeta(skill,step){return typeof LedgerRun!=='undefined'&&LedgerRun?LedgerRun.callMeta(mcRun,skill,step):{door:'mission-control',skill:skill,step:step,run_id:null};}
+function ledgerRunStart(idx){
+  try{
+    if(typeof LedgerRun==='undefined')return;
+    if(mcRun&&!mcRunApproving)ledgerRunClose(true);   // a preview that was left open without Cancel
+    const sub=allSubmissions[idx]||{};
+    const from=sub.originalSubmission&&sub.originalSubmission.from==='cannon-master'?'cannon-master':(sub.scribeName!==undefined?'dragon-scribe':'other');
+    // Spec Quality is PROVISIONAL (awaiting the owner's confirmation). The text is counted in the browser, never sent.
+    mcRun=LedgerRun.startRun({from:from,specInputs:{
+      description:sub.description||(sub.originalSubmission&&sub.originalSubmission.content)||sub.summary||'',
+      hasTarget:!!(sub.targetZone||sub.targetGame),
+      hasCaptionOrStyle:!!sub._previewChoice}});
+    mcRunIdx=idx; mcRunSubId=sub.id; mcRunApproving=false; mcRunEntry=null;
+  }catch(e){mcRun=null;}
+}
+function ledgerNoteSteps(stepResults){try{if(mcRun)LedgerRun.noteSteps(mcRun,stepResults);}catch(e){}}
+function ledgerRegenerate(){try{if(mcRun)LedgerRun.noteRegenerate(mcRun);}catch(e){}}
+function ledgerApproving(idx){try{mcRunApproving=!!mcRun&&mcRunIdx===idx;}catch(e){}}
+function ledgerNoteDelivery(entry){try{if(mcRun&&mcRunApproving&&entry&&!entry.type&&entry.submissionId===mcRunSubId)mcRunEntry=entry;}catch(e){}}
+function ledgerApproveDone(idx){try{if(mcRun&&mcRunApproving&&mcRunIdx===idx)ledgerRunClose(false);}catch(e){}}
+function ledgerRunClose(cancelled){
+  try{
+    if(!mcRun||typeof LedgerRun==='undefined')return;
+    const run=mcRun, entry=cancelled?null:mcRunEntry, subId=mcRunSubId;
+    mcRun=null; mcRunIdx=null; mcRunSubId=null; mcRunApproving=false; mcRunEntry=null;
+    ledgerRememberRun(subId,run.run_id);
+    ledgerSend({action:'ledger_run',record:LedgerRun.buildRunPayload(run,entry,{cancelled:cancelled})});
+  }catch(e){mcRun=null;}
+}
+// Which run a submission last went through, so a later "Not quite right" can name it, in a later session too.
+// Kept in localStorage as a list of [submission id, run id] pairs, oldest first, newest 200 only.
+// Only ids are ever put there: a submission id (digits) and a run id (a UUID). Anything else is not kept.
+const LEDGER_RUNS_KEY='mc_ledger_runs', LEDGER_RUNS_MAX=200;
+const LEDGER_SUB_ID=/^[0-9]{1,20}$/, LEDGER_RUN_ID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+function ledgerRunsRead(){
+  let raw=null;
+  try{raw=localStorage.getItem(LEDGER_RUNS_KEY);}catch(e){return [];}
+  try{
+    const list=JSON.parse(raw||'[]');
+    return (Array.isArray(list)?list:[]).filter(function(p){return Array.isArray(p)&&p.length===2&&typeof p[0]==='string'&&LEDGER_SUB_ID.test(p[0])&&typeof p[1]==='string'&&LEDGER_RUN_ID.test(p[1]);});
+  }catch(e){return [];}
+}
+function ledgerRememberRun(subId,runId){
+  try{
+    const sid=String(subId);
+    if(!LEDGER_SUB_ID.test(sid)||typeof runId!=='string'||!LEDGER_RUN_ID.test(runId))return;
+    const list=ledgerRunsRead().filter(function(p){return p[0]!==sid;});
+    list.push([sid,runId]);
+    try{localStorage.setItem(LEDGER_RUNS_KEY,JSON.stringify(list.slice(-LEDGER_RUNS_MAX)));}catch(e){}
+  }catch(e){}
+}
+function ledgerRunFor(subId){
+  try{
+    const sid=String(subId), list=ledgerRunsRead();
+    for(let i=list.length-1;i>=0;i--)if(list[i][0]===sid)return list[i][1];
+    return null;
+  }catch(e){return null;}
+}
+function ledgerIntervention(subId,reasons,reasonToSkill,retried){
+  try{
+    if(typeof LedgerRun==='undefined')return;
+    // One submit = one request: every skill it names goes in a single batch (the server takes up to 8).
+    const records=LedgerRun.interventionsFromNqr({reasons:reasons,reasonToSkill:reasonToSkill,run_id:ledgerRunFor(subId),retried:retried,rater:'owner'}).slice(0,8);
+    if(records.length)ledgerSend({action:'ledger_intervention',records:records});
+  }catch(e){}
+}
+// Fire and forget. Uses the key Mission Control already holds for this session; never asks for it, never alerts.
+function ledgerSend(body){
+  try{mcLedgerQueue.push(body);if(mcLedgerQueue.length>50)mcLedgerQueue.shift();ledgerFlush();}catch(e){}
+}
+function ledgerFlush(){
+  try{
+    let key='';try{key=sessionStorage.getItem('mc_key')||'';}catch(e){}
+    if(!key)return;
+    while(mcLedgerQueue.length){
+      const item=mcLedgerQueue.shift();
+      ledgerRawFetch(PROXY,{method:'POST',keepalive:true,headers:{'Content-Type':'application/json','X-MC-Key':key},body:JSON.stringify(item)})
+        .then(function(r){if(!r.ok)console.warn('[ledger] a record was not saved');},function(){console.warn('[ledger] a record was not saved');});
+    }
+  }catch(e){}
+}
+// Watches model calls made inside the open run and notes rate limits, 5xx replies and network failures as
+// infrastructure errors on that skill. It hands back the very same promise, so callers see exactly what they did before.
+(function(){
+  const inner=window.fetch;
+  window.fetch=function(url,opts){
+    let meta=null;
+    try{
+      if(mcRun&&typeof url==='string'&&url.includes('github-proxy')&&opts&&typeof opts.body==='string'&&opts.body.includes('claude_complete')){
+        const b=JSON.parse(opts.body);
+        if(b.action==='claude_complete'&&b.meta&&b.meta.run_id)meta=b.meta;
+      }
+    }catch(e){}
+    const p=inner.apply(this,arguments);
+    if(meta){
+      const note=function(result){try{if(mcRun&&mcRun.run_id===meta.run_id)LedgerRun.noteCallResult(mcRun,Object.assign({skill:meta.skill},result));}catch(e){}};
+      p.then(function(r){note({status:r.status});},function(){note({networkError:true});});
+    }
+    return p;
+  };
+})();
 
 async function notifyKids(){
   const title=prompt('Notification title:','📺 NEW EPISODE!');
@@ -535,7 +648,7 @@ async function draftEpisode(idx){
             (story?'\nSTORY SO FAR (do not repeat): '+story.slice(-500):'')+
             '\nRespond with ONLY a JSON array of 3-4 scene objects.';
           const res=await fetch(PROXY,{method:'POST',headers:{'Content-Type':'application/json'},
-            body:JSON.stringify({action:'claude_complete',max_tokens:1800,messages:[{role:'user',content:prompt}]})});
+            body:JSON.stringify({action:'claude_complete',max_tokens:1800,messages:[{role:'user',content:prompt}],meta:ledgerMeta('episode-draft','act')})});
           const data=await res.json();
           if(data.error){ dlog('⚠️ '+String(data.error).slice(0,70),'#fc8'); continue; }
           const raw=data.content?.find(b=>b.type==='text')?.text||'';
@@ -671,7 +784,7 @@ async function buildIt(idx){
         'Implement the idea as SMALL surgical string edits. Each "find" must be an EXACT unique substring copied verbatim from the excerpts (30-200 chars). Keep changes modest and safe.\n'+
         'Respond ONLY with JSON: {"edits":[{"find":"...","replace":"..."}],"note":"one line"}';
       const res=await fetch(PROXY,{method:'POST',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({action:'claude_complete',max_tokens:2500,messages:[{role:'user',content:prompt}]})});
+        body:JSON.stringify({action:'claude_complete',max_tokens:2500,messages:[{role:'user',content:prompt}],meta:ledgerMeta('build-it','patch')})});
       let data;try{data=await res.json();}catch(e){lastErr='server hiccup';dlog('⚠️ retry','#fc8');continue;}
       if(data.error){lastErr=String(data.error);dlog('⚠️ '+lastErr.slice(0,60),'#fc8');continue;}
       const raw=data.content?.find(b=>b.type==='text')?.text||'';
@@ -1163,7 +1276,7 @@ Respond with ONLY this JSON:
 screenIndex -1 means it appears on all screens. Choose vivid colors matching the description.`;
   try{
     const res=await fetch(PROXY,{method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({action:'claude_complete',max_tokens:200,messages:[{role:'user',content:prompt}]})});
+      body:JSON.stringify({action:'claude_complete',max_tokens:200,messages:[{role:'user',content:prompt}],meta:ledgerMeta('orbital','generate')})});
     const data=await res.json();
     if(data.error) throw new Error(data.error);
     const text=data.content?.find(b=>b.type==='text')?.text||'{}';
@@ -1177,7 +1290,8 @@ async function appendToDeliveryLog(entry, commitMsg){
   await writeDeliveryLog({...entry, _commitMsg: commitMsg});
 }
 
-async function writeDeliveryLog(entry){  try{
+async function writeDeliveryLog(entry){  ledgerNoteDelivery(entry);
+  try{
     // Get current file + sha
     const getRes=await fetch(PROXY,{method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({action:'get_file',path:'lore/delivery-log.json',branch:'kids-preview'})});
@@ -1295,7 +1409,7 @@ Respond with ONLY the JSON object. No markdown.`;
 
   try{
     const res=await fetch(PROXY,{method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({action:'claude_complete',max_tokens:600,messages:[{role:'user',content:prompt}]})});
+      body:JSON.stringify({action:'claude_complete',max_tokens:600,messages:[{role:'user',content:prompt}],meta:ledgerMeta('new-screen','generate')})});
     const data=await res.json();
     if(data.error) throw new Error(data.error);
     const text=data.content?.find(b=>b.type==='text')?.text||'{}';
@@ -1360,7 +1474,7 @@ Return ONLY this JSON:
 
   try{
     const res = await fetch(PROXY,{method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({action:'claude_complete',max_tokens:400,messages:[{role:'user',content:prompt}]})});
+      body:JSON.stringify({action:'claude_complete',max_tokens:400,messages:[{role:'user',content:prompt}],meta:ledgerMeta('write-spec','interpret')})});
     const data = await res.json();
     if(data.error) throw new Error(data.error);
     const text = data.content?.find(b=>b.type==='text')?.text||'';
@@ -1422,7 +1536,7 @@ async function repairSpriteCode(fn, errMsg, typeName, spec){
     'start ctx.save() end ctx.restore(), double-quoted strings only, no comments, canvas2D only, no fetch/eval/document/window.\n'+
     'Respond with ONLY the corrected JavaScript function. No markdown, no explanation.';
   const res=await fetch(PROXY,{method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({action:'claude_complete',max_tokens:2200,messages:[{role:'user',content:prompt}]})});
+    body:JSON.stringify({action:'claude_complete',max_tokens:2200,messages:[{role:'user',content:prompt}],meta:ledgerMeta('sprite-gen','repair')})});
   const data=await res.json();
   if(data.error) throw new Error(data.error);
   let fixed=data.content?.find(b=>b.type==='text')?.text||'';
@@ -1436,7 +1550,7 @@ async function reviewSprite(fn, spec, typeName){
     'Respond ONLY with JSON: {"verdict":"SHIP"|"FIX","issues":"one short sentence, empty if SHIP"}';
   try{
     const res=await fetch(PROXY,{method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({action:'claude_complete',max_tokens:150,messages:[{role:'user',content:prompt}]})});
+      body:JSON.stringify({action:'claude_complete',max_tokens:150,messages:[{role:'user',content:prompt}],meta:ledgerMeta('sprite-gen','review')})});
     const data=await res.json();
     const txt=data.content?.find(b=>b.type==='text')?.text||'';
     return JSON.parse(txt.replace(/```json|```/g,'').trim());
@@ -1508,7 +1622,7 @@ async function generateSpriteOnce(spec, sub, isNewType){
 
     try{
       const res = await fetch(PROXY,{method:'POST',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({action:'claude_complete',max_tokens:2000,messages:[{role:'user',content:prompt}]})});
+        body:JSON.stringify({action:'claude_complete',max_tokens:2000,messages:[{role:'user',content:prompt}],meta:ledgerMeta('sprite-gen','generate-new')})});
       const data = await res.json();
       if(data.error) throw new Error(data.error);
       let fn = data.content?.find(b=>b.type==='text')?.text||'';
@@ -1550,7 +1664,7 @@ async function generateSpriteOnce(spec, sub, isNewType){
 
     try{
       const res = await fetch(PROXY,{method:'POST',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({action:'claude_complete',max_tokens:1200,messages:[{role:'user',content:prompt}]})});
+        body:JSON.stringify({action:'claude_complete',max_tokens:1200,messages:[{role:'user',content:prompt}],meta:ledgerMeta('sprite-gen','generate')})});
       const data = await res.json();
       if(data.error) throw new Error(data.error);
       let fn = data.content?.find(b=>b.type==='text')?.text||'';
@@ -1820,7 +1934,7 @@ secret (wobble_corn): {"configType":"secret","type":"wobble_corn","screenIndex":
 Respond ONLY with the JSON object.`;
   try{
     const res=await fetch(PROXY,{method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({action:'claude_complete',max_tokens:400,messages:[{role:'user',content:prompt}]})});
+      body:JSON.stringify({action:'claude_complete',max_tokens:400,messages:[{role:'user',content:prompt}],meta:ledgerMeta('config-entry','generate')})});
     const data=await res.json();
     if(data.error) throw new Error(data.error);
     const text=data.content?.find(b=>b.type==='text')?.text||'{}';
@@ -2158,6 +2272,7 @@ function openPreview(idx){
 }
 
 async function runPreviewPipeline(idx){
+  ledgerRunStart(idx);   // ledger: a run opens here
   const sub = allSubmissions[idx];
   const stepsEl = document.getElementById('previewSteps');
   const actionsEl = document.getElementById('previewActions');
@@ -2192,6 +2307,7 @@ async function runPreviewPipeline(idx){
   if(!s1.ok){
     logStep('❌ Failed to read idea: '+s1.error, 'rgba(255,100,100,0.8)');
     cancelAnimationFrame(previewRAF);
+    ledgerNoteSteps({'write-spec':'❌ '+s1.error});
     showPreviewError('Could not interpret submission. Try approving directly.');
     return;
   }
@@ -2247,6 +2363,7 @@ async function runPreviewPipeline(idx){
       'sprite-gen': drawFn ? '✅ generated in preview' : s2.isExisting ? '⏭ skipped' : '⚠️ failed',
     },
   };
+  ledgerNoteSteps(previewResult._stepResults);
 
   // Render the actual sprite on canvas
   cancelAnimationFrame(previewRAF);
@@ -2381,6 +2498,7 @@ function renderLiveSprite(drawFnStr, spec, cnv, pctx){
 
 async function regenPreviewSprite(){
   if(previewIdx===null||!previewResult) return;
+  ledgerRegenerate();   // ledger: same run, one more regenerate
   document.getElementById('previewSub').textContent = 'REGENERATING SPRITE...';
   document.getElementById('previewActions').innerHTML =
     '<button class="preview-cancel" onclick="closePreview()">✕ Cancel</button>';
@@ -2395,6 +2513,7 @@ async function regenPreviewSprite(){
   if(s3.ok){
     previewResult.drawFn = s3.drawFn;
     previewResult._stepResults['sprite-gen'] = '✅ regenerated in preview';
+    ledgerNoteSteps(previewResult._stepResults);
     renderLiveSprite(s3.drawFn, spec, cnv, pctx);
     document.getElementById('previewSub').textContent = 'LIVE SPRITE PREVIEW';
     document.getElementById('previewDesc').textContent = spec.name + ' — regenerated';
@@ -2420,6 +2539,7 @@ function showPreviewError(msg){
 function confirmPreviewDirect(){
   // Approve without preview result — runs full pipeline
   const idx = previewIdx;
+  ledgerApproving(idx);
   closePreview();
   approve(idx);
 }
@@ -2435,6 +2555,7 @@ function pickVariant(i, el){
 }
 
 function closePreview(){
+  if(!mcRunApproving) ledgerRunClose(true);   // ledger: closed without approving = cancelled at preview
   document.getElementById('previewModal').classList.remove('open');
   if(previewRAF) cancelAnimationFrame(previewRAF);
   previewIdx = null;
@@ -2443,6 +2564,7 @@ function closePreview(){
 
 function confirmPreview(){
   const idx = previewIdx;
+  ledgerApproving(idx);
   const sub = allSubmissions[idx];
   const type = sub.contribType||'enemy';
 
@@ -2688,6 +2810,7 @@ async function submitNQR(andRetry=false){
     allSubmissions[retryIdx].intervention = intervention;
     await saveSubmissions((andRetry?'🔄 NQR retry: ':'🎯 Intervention logged: ')+(sub.scribeName||'submission'));
     closeNQR();
+    ledgerIntervention(sub.id, reasons, REASON_TO_SKILL, andRetry);   // ledger: in addition to the delivery-log entry above
 
     if(andRetry){
       toast('🔄 Logged ding — re-running pipeline now...');
@@ -2704,6 +2827,14 @@ async function submitNQR(andRetry=false){
     toast('⚠️ Could not save: '+e.message);
   }
 }
+
+// Ledger: when an approve that came from a tracked preview finishes (success, failure or an error), close its run.
+// approve itself is unchanged; this only adds a step after it.
+const approveCore=approve;
+approve=async function(idx){
+  try{ return await approveCore(idx); }
+  finally{ ledgerApproveDone(idx); }
+};
 
 loadSubmissions();
 setInterval(loadSubmissions,30000); // auto-refresh every 30s

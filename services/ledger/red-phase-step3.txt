@@ -1,0 +1,40 @@
+Red phase, Step 3 (run records and intervention records). Captured 2026-12-19 with: node --test scripts/ledger-tests/
+Tests were written before js/ledger-run.js existed, before the proxy had the ledger_run and ledger_intervention actions,
+and before mission-control.html was touched.
+
+THIS FILE WAS SHORTENED. It used to hold the full runner output (3,574 lines). It now holds only the summary
+counts and the names of the failing tests. The original is in commit a69ac06 (git show a69ac06:services/ledger/red-phase-step3.txt).
+
+Result: 34 tests, 12 pass (the Step 2 call-record tests), 22 fail (every Step 3 test).
+
+# tests 34
+# suites 0
+# pass 12
+# fail 22
+# cancelled 0
+# skipped 0
+# todo 0
+
+Failing tests (22):
+not ok 13 - A Pipeline v3 run writes one run record whose step statuses match its delivery log
+not ok 14 - Every step string the app writes maps to one status, and a missing step is unknown
+not ok 15 - A Regenerate click raises regenerate_count and adds call records under the same run id
+not ok 16 - A model call made outside any run is tagged for Mission Control with a null run id
+not ok 17 - A run with low Spec Quality is flagged exploratory and left out of Intervention Rate
+not ok 18 - Intervention Rate is unknown, not zero, when a skill has no non-exploratory runs
+not ok 19 - Spec Quality is unknown, and the run is not called exploratory, when its inputs are not available
+not ok 20 - A run record never contains the kid's name or what they asked for
+not ok 21 - An intervention record never contains the note, the reasons text or the submission
+not ok 22 - A run record sent without the Mission Control key is refused and nothing is written
+not ok 23 - A run record that names no run or no known outcome is turned away and nothing is written
+not ok 24 - A rate-limit error is recorded as an infrastructure error, separately from skill dings
+not ok 25 - An intervention logged later is appended as its own record and the run record is not rewritten
+not ok 26 - The Not Quite Right reasons map to reason codes, one intervention per skill, and anything unmapped is other
+not ok 27 - A cancelled preview is recorded with outcome cancelled at preview
+not ok 28 - Each delivery type the app writes maps to one outcome
+not ok 29 - Cost per run is the sum of its calls, and is unknown when any call's price is missing
+not ok 30 - A valuable run is approved, has no intervention and used no fallback
+not ok 31 - A ledger store that is down never fails the owner's request
+not ok 32 - Every model call in Mission Control carries door, skill and step
+not ok 33 - Mission Control loads the shared run file and its inline scripts still parse
+not ok 34 - The shared run file works as a plain browser script with no module system
