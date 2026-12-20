@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cranky Chickens ledger guide</title>
+<meta name="claude:search" content="A plain-language developer guide to the Cranky Chickens ledger, the record of every AI model call the site makes. It explains with diagrams where records are written, the three record types, the life of one run, the rules the code enforces, how agents built it, where the files are, and what is still unproven. A one-page explainer with three hand-drawn flow diagrams, tables and a glossary.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: one narrow reading column, phone first; diagrams drawn tall so they read at 360px. */
+:root{--bg:#f3f5f7;--surface:#ffffff;--ink:#17212b;--soft:#55626f;--line:#d3dae1;--accent:#0b6b8a;--accent-bg:#e2f1f6;--good:#1c7548;--warn:#9a5a08;
+--display:"Bricolage Grotesque","Trebuchet MS",sans-serif;--body:"IBM Plex Sans","Segoe UI",system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#10161c;--surface:#19222b;--ink:#e7edf2;--soft:#9aa8b5;--line:#2f3c48;--accent:#5cc0de;--accent-bg:#14323d;--good:#63c794;--warn:#e0a650}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#10161c;--surface:#19222b;--ink:#e7edf2;--soft:#9aa8b5;--line:#2f3c48;--accent:#5cc0de;--accent-bg:#14323d;--good:#63c794;--warn:#e0a650}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.55 var(--body)}
+main{max-width:660px;margin:0 auto;padding:28px 18px 64px;display:flex;flex-direction:column;gap:44px}
+h1,h2{font-family:var(--display);text-wrap:balance;margin:0}
+h2{font-size:1.45rem;line-height:1.2}
+p{margin:0}
+section{display:flex;flex-direction:column;gap:14px}
+code,.mono{font-family:var(--mono);font-size:.86em}
+.num{font:500 .8rem var(--mono);color:var(--accent);letter-spacing:.04em}
+.note{color:var(--soft);font-size:.92rem}
+figure{margin:0;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 12px 12px}
+figure svg{display:block;width:100%;max-width:420px;height:auto;margin:0 auto;color:var(--ink)}
+figcaption{color:var(--soft);font-size:.9rem;margin-top:10px}
+.d-box{fill:var(--surface);stroke:var(--soft);stroke-width:1.2}
+.d-led{fill:var(--accent-bg);stroke:var(--accent);stroke-width:1.6}
+.d-line{stroke:var(--soft);stroke-width:1.3;fill:none}
+.d-acc{stroke:var(--accent);stroke-width:1.8;fill:none}
+.d-head{fill:var(--soft)}.d-headacc{fill:var(--accent)}
+.d-t{fill:var(--ink);font:500 12.5px var(--body)}
+.d-s{fill:var(--soft);font:400 11.5px var(--body)}
+.d-a{fill:var(--accent);font:500 12px var(--body)}
+.d-b{fill:var(--ink);font:600 13px var(--body)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+
+<style>
+header{display:flex;flex-direction:column;gap:12px}
+h1{font-size:2.1rem;line-height:1.08}
+.lede{font-size:1.08rem}
+.tag{align-self:flex-start;font:500 .78rem var(--mono);color:var(--accent);background:var(--accent-bg);border-radius:4px;padding:3px 8px}
+</style>
+<header>
+  <span class="tag">branch obs-evals-ledger · 19–20 Dec 2026</span>
+  <h1>The ledger, explained from zero</h1>
+  <p class="lede">The site asks an AI model for things many times a day. Before this work it kept no record of those requests. Now every request leaves a receipt, and the receipts add up to numbers you can trust.</p>
+  <p class="note">This page covers steps 1 to 3 of the Mission Control observability spec. Nothing here is live yet. It sits on a branch and a preview site.</p>
+</header>
+
+<style>
+.ba{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.ba div{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px}
+.ba h3{margin:0 0 6px;font:600 .82rem var(--mono);letter-spacing:.05em;text-transform:uppercase;color:var(--soft)}
+.ba .now h3{color:var(--accent)}
+.ba ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px}
+@media (max-width:440px){.ba{grid-template-columns:1fr}}
+</style>
+<section>
+  <span class="num">01 · THE PROBLEM</span>
+  <h2>You can't improve what leaves no trace</h2>
+  <div class="ba">
+    <div><h3>Before</h3><ul><li>No count of model calls</li><li>Token counts thrown away</li><li>No cost per run</li><li>Rate-limit errors counted as skill failures</li></ul></div>
+    <div class="now"><h3>Now</h3><ul><li>One record per model call</li><li>Tokens and cost on every record</li><li>One record per pipeline run</li><li>Infrastructure errors kept separate</li></ul></div>
+  </div>
+</section>
+
+<section>
+  <span class="num">02 · THE BIG PICTURE</span>
+  <h2>Where the receipt gets written</h2>
+  <p>Every model call already passed through one of two server functions. That makes them the right place to write the record. The pages themselves were left almost untouched: they only add a small label saying who is asking.</p>
+  <figure>
+    <svg viewBox="0 0 340 424" role="img" aria-label="Four pages send requests to two server functions. Each function calls the AI model and also writes one call record to the ledger store.">
+      <defs>
+        <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="d-head" d="M0 0L10 5L0 10z"/></marker>
+        <marker id="aha" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="d-headacc" d="M0 0L10 5L0 10z"/></marker>
+      </defs>
+      <rect class="d-box" x="4" y="8" width="190" height="30" rx="5"/><text class="d-t" x="99" y="28" text-anchor="middle">Kid portals</text>
+      <rect class="d-box" x="4" y="44" width="190" height="30" rx="5"/><text class="d-t" x="99" y="64" text-anchor="middle">Nick page</text>
+      <rect class="d-box" x="4" y="80" width="190" height="30" rx="5"/><text class="d-t" x="99" y="100" text-anchor="middle">Mission Control</text>
+      <rect class="d-box" x="214" y="44" width="122" height="30" rx="5"/><text class="d-t" x="275" y="64" text-anchor="middle">The Candling</text>
+      <line class="d-line" x1="99" y1="110" x2="99" y2="157" marker-end="url(#ah)"/><text class="d-s" x="107" y="138">asks, with a label</text>
+      <line class="d-line" x1="275" y1="74" x2="275" y2="157" marker-end="url(#ah)"/><text class="d-s" x="283" y="122">asks</text>
+      <rect class="d-box" x="4" y="160" width="190" height="46" rx="5"/><text class="d-b" x="99" y="180" text-anchor="middle">Proxy function</text><text class="d-s" x="99" y="196" text-anchor="middle">github-proxy.js</text>
+      <rect class="d-box" x="214" y="160" width="122" height="46" rx="5"/><text class="d-b" x="275" y="180" text-anchor="middle">Candling function</text><text class="d-s" x="275" y="196" text-anchor="middle">candle.mjs</text>
+      <line class="d-line" x1="110" y1="206" x2="110" y2="251" marker-end="url(#ah)"/><text class="d-s" x="118" y="233">calls</text>
+      <line class="d-line" x1="262" y1="206" x2="262" y2="251" marker-end="url(#ah)"/><text class="d-s" x="270" y="233">calls</text>
+      <rect class="d-box" x="44" y="254" width="252" height="40" rx="5"/><text class="d-b" x="170" y="279" text-anchor="middle">AI model</text>
+      <line class="d-acc" x1="20" y1="206" x2="20" y2="345" marker-end="url(#aha)"/>
+      <line class="d-acc" x1="320" y1="206" x2="320" y2="345" marker-end="url(#aha)"/>
+      <text class="d-a" x="30" y="324">writes 1 call record</text>
+      <text class="d-a" x="310" y="324" text-anchor="end">writes 1 call record</text>
+      <rect class="d-led" x="4" y="348" width="332" height="68" rx="6"/>
+      <text class="d-b" x="170" y="373" text-anchor="middle">Ledger</text>
+      <text class="d-s" x="170" y="391" text-anchor="middle">private store named mc-ledger</text>
+      <text class="d-s" x="170" y="406" text-anchor="middle">one entry per record, never rewritten</text>
+    </svg>
+    <figcaption>Figure 1. Requests flow down in grey. The ledger writes, in colour, are the only new path. Mission Control also sends run and intervention records through the proxy, using its key.</figcaption>
+  </figure>
+</section>
+
+<style>
+.cards{display:flex;flex-direction:column;gap:12px}
+.card{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:8px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.card h3{margin:0;font:600 1.05rem var(--body)}
+.card .when{color:var(--soft);font-size:.93rem}
+.card pre{margin:0;background:var(--bg);border-radius:6px;padding:10px;overflow-x:auto;font:400 .8rem/1.5 var(--mono)}
+.ex{font:500 .7rem var(--mono);color:var(--warn);letter-spacing:.05em}
+</style>
+<section>
+  <span class="num">03 · THE DATA</span>
+  <h2>Three kinds of record</h2>
+  <div class="cards">
+    <div class="card">
+      <h3>Call record</h3>
+      <p class="when">One for every attempt to call the model, including ones that were blocked.</p>
+      <span class="ex">EXAMPLE VALUES</span>
+<pre>door: mission-control
+skill: sprite-gen     step: generate
+model: claude-sonnet-4-6
+input_tokens: 812     output_tokens: 640
+cost_usd: 0.0120      status: ok
+run_id: 3f2a…9c21</pre>
+    </div>
+    <div class="card">
+      <h3>Run record</h3>
+      <p class="when">One for each Mission Control run, written when you approve or cancel the preview.</p>
+      <span class="ex">EXAMPLE VALUES</span>
+<pre>outcome: approved
+regenerate_count: 1
+steps: write-spec ok · sprite-gen ok
+dinged_skills: none
+spec_quality: 2       exploratory: no</pre>
+    </div>
+    <div class="card">
+      <h3>Intervention record</h3>
+      <p class="when">One for each skill you mark as “Not quite right”. It is added later as its own record.</p>
+      <span class="ex">EXAMPLE VALUES</span>
+<pre>skill: sprite-gen
+reason_code: off_style
+rater: owner
+run_id: 3f2a…9c21</pre>
+    </div>
+  </div>
+  <p class="note">The shared <code>run_id</code> is what ties the three together. Cost is not stored on the run. It is added up from the run's call records when you read them.</p>
+</section>
+
+<section>
+  <span class="num">04 · THE SEQUENCE</span>
+  <h2>The life of one run</h2>
+  <figure>
+    <svg viewBox="0 0 340 388" role="img" aria-label="A run starts at preview with a new run id. Each model call writes a call record. Regenerate adds call records and raises a count. Approve or cancel writes one run record. A later Not quite right adds an intervention record without changing the run record.">
+      <line class="d-line" x1="22" y1="30" x2="22" y2="262"/>
+      <line class="d-line" x1="22" y1="262" x2="22" y2="330" stroke-dasharray="4 5"/>
+      <circle class="d-box" cx="22" cy="30" r="7"/><text class="d-b" x="44" y="34">Preview starts</text><text class="d-a" x="44" y="53">A run id is created</text><text class="d-s" x="44" y="69">Nothing is written yet</text>
+      <circle class="d-box" cx="22" cy="107" r="7"/><text class="d-b" x="44" y="111">The pipeline calls the model</text><text class="d-a" x="44" y="130">1 call record per call, same run id</text>
+      <circle class="d-box" cx="22" cy="172" r="7"/><text class="d-b" x="44" y="176">You press Regenerate</text><text class="d-a" x="44" y="195">More call records, regenerate count +1</text>
+      <circle class="d-led" cx="22" cy="240" r="8"/><text class="d-b" x="44" y="244">You approve or cancel</text><text class="d-a" x="44" y="263">1 run record, written once</text>
+      <circle class="d-box" cx="22" cy="330" r="7"/><text class="d-b" x="44" y="334">Later: “Not quite right”</text><text class="d-a" x="44" y="353">1 intervention record per skill</text><text class="d-s" x="44" y="369">The run record is not touched</text>
+    </svg>
+    <figcaption>Figure 2. Records are only ever added. The dashed stretch means time passes, sometimes days. If the tab closes in the middle of a preview, no run record is written.</figcaption>
+  </figure>
+</section>
+
+<style>
+.rules{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:10px;counter-reset:r}
+.rules li{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:12px 14px 12px 46px;position:relative;counter-increment:r}
+.rules li::before{content:counter(r);position:absolute;left:14px;top:12px;font:600 1rem var(--display);color:var(--accent)}
+.rules b{display:block;font-weight:600}
+.rules span{color:var(--soft);font-size:.93rem}
+</style>
+<section>
+  <span class="num">05 · THE GUARDRAILS</span>
+  <h2>Five rules the code enforces</h2>
+  <p>Each rule has a test that fails if the rule is broken.</p>
+  <ol class="rules">
+    <li><b>The ledger can never break a request.</b><span>If a write fails, the caller gets exactly the reply they would have got anyway.</span></li>
+    <li><b>The ledger can never hold a request up for long.</b><span>A slow store gets about 0.3 seconds, then the write is dropped and counted.</span></li>
+    <li><b>No free text gets in.</b><span>Every field is a number, a yes or no, an id, or one value from a fixed list. Prompts, submissions and names cannot be stored.</span></li>
+    <li><b>One record, one entry.</b><span>Nothing is read back and rewritten, so two writes at once cannot lose data.</span></li>
+    <li><b>Run and intervention records need the Mission Control key.</b><span>Without it the server refuses and writes nothing.</span></li>
+  </ol>
+</section>
+
+<style>
+.defs{display:flex;flex-direction:column;gap:10px}
+.defs div{border-top:1px solid var(--line);padding-top:10px}
+.defs dt{font-weight:600}
+.defs dd{margin:2px 0 0;color:var(--soft)}
+.eq{font-family:var(--mono);font-size:.85rem;color:var(--ink);background:var(--accent-bg);border-radius:5px;padding:2px 6px;display:inline-block;margin-top:5px}
+</style>
+<section>
+  <span class="num">06 · THE NUMBERS</span>
+  <h2>What the records add up to</h2>
+  <dl class="defs">
+    <div><dt>Intervention Rate</dt><dd>How often you had to correct a skill. Interventions divided by runs, leaving out exploratory runs.<br><span class="eq">example: 2 fixes ÷ 8 counted runs = 25%</span></dd></div>
+    <div><dt>Valuable run</dt><dd>Approved, with no interventions and no fallback. This is the headline measure, in place of tokens spent.</dd></div>
+    <div><dt>Cost per run</dt><dd>The sum of the cost of every call in the run. It shows as unknown if any call has no price.</dd></div>
+    <div><dt>Unlinked interventions</dt><dd>Fixes that cannot be tied to a run. They still count against the rate, and the result is flagged, so the numbers cannot look better than reality.</dd></div>
+  </dl>
+</section>
+
+<style>
+.bars{display:flex;flex-direction:column;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px}
+.bar{display:grid;grid-template-columns:112px 1fr 34px;gap:10px;align-items:center;font-size:.9rem}
+.bar i{display:block;height:12px;border-radius:3px;background:var(--accent)}
+.bar b{font:500 .9rem var(--mono);font-variant-numeric:tabular-nums;text-align:right}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.92rem}
+th,td{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1px solid var(--line)}
+th{font:600 .76rem var(--mono);letter-spacing:.05em;text-transform:uppercase;color:var(--soft)}
+td:first-child{font-weight:500}
+</style>
+<section>
+  <span class="num">07 · THE BUILD</span>
+  <h2>How it got built</h2>
+  <p>Five agents worked one after another, each with a narrow job, and then the branch was pushed. Every test was written first and seen failing before the code that makes it pass.</p>
+  <figure>
+    <svg viewBox="0 0 340 432" role="img" aria-label="Six stages in order: a checker read the repo, builder one wrote the codebook and call records, builder two wrote run records, a reviewer found five problems, a fixer fixed them, and the branch was pushed with a preview.">
+      <defs><marker id="ah3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="d-head" d="M0 0L10 5L0 10z"/></marker></defs>
+      <rect class="d-box" x="4" y="6" width="332" height="54" rx="6"/><text class="d-b" x="18" y="29">Checker</text><text class="d-s" x="18" y="47">Read the repo and answered 11 questions</text>
+      <line class="d-line" x1="170" y1="60" x2="170" y2="77" marker-end="url(#ah3)"/>
+      <rect class="d-box" x="4" y="80" width="332" height="54" rx="6"/><text class="d-b" x="18" y="103">Builder 1</text><text class="d-s" x="18" y="121">Codebook first, then call records</text>
+      <line class="d-line" x1="170" y1="134" x2="170" y2="151" marker-end="url(#ah3)"/>
+      <rect class="d-box" x="4" y="154" width="332" height="54" rx="6"/><text class="d-b" x="18" y="177">Builder 2</text><text class="d-s" x="18" y="195">Run and intervention records</text>
+      <line class="d-line" x1="170" y1="208" x2="170" y2="225" marker-end="url(#ah3)"/>
+      <rect class="d-led" x="4" y="228" width="332" height="54" rx="6"/><text class="d-b" x="18" y="251">Reviewer</text><text class="d-s" x="18" y="269">Wrote none of the code. 0 blockers, 5 problems</text>
+      <line class="d-line" x1="170" y1="282" x2="170" y2="299" marker-end="url(#ah3)"/>
+      <rect class="d-box" x="4" y="302" width="332" height="54" rx="6"/><text class="d-b" x="18" y="325">Fixer</text><text class="d-s" x="18" y="343">Fixed all 5, each with a test first</text>
+      <line class="d-line" x1="170" y1="356" x2="170" y2="373" marker-end="url(#ah3)"/>
+      <rect class="d-box" x="4" y="376" width="332" height="54" rx="6"/><text class="d-b" x="18" y="399">Push and preview</text><text class="d-s" x="18" y="417">Branch pushed, draft pull request 10 opened</text>
+    </svg>
+    <figcaption>Figure 3. The reviewer is the stage that matters most. It did not see the code being written, so it had no reason to defend it.</figcaption>
+  </figure>
+  <div class="bars" role="img" aria-label="Passing tests grew from 12 after builder one, to 37 after builder two, to 65 after the fixer.">
+    <div class="bar"><span>After Builder 1</span><i style="width:18%"></i><b>12</b></div>
+    <div class="bar"><span>After Builder 2</span><i style="width:57%"></i><b>37</b></div>
+    <div class="bar"><span>After Fixer</span><i style="width:100%"></i><b>65</b></div>
+    <p class="note">Passing ledger tests at each stage.</p>
+  </div>
+  <div class="tw"><table>
+    <thead><tr><th>What the reviewer found</th><th>The fix</th></tr></thead>
+    <tbody>
+      <tr><td>A slow store delayed every model call by 3 seconds</td><td>Capped at about 0.3 seconds, no retry after a timeout</td></tr>
+      <tr><td>The Candling's write could overrun its time budget</td><td>Capped at 0.2 seconds, skipped when time is short</td></tr>
+      <tr><td>Ledger sends used up rate-limit headroom</td><td>Their own separate limit, and fixes sent as one batch</td></tr>
+      <tr><td>Fixes logged in a later session lost their run</td><td>Counted against the rate and flagged</td></tr>
+      <tr><td>Some fields accepted any text</td><td>Every field limited to fixed values</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<style>
+.files td:first-child{font:500 .8rem var(--mono);word-break:break-word;min-width:150px}
+</style>
+<section>
+  <span class="num">08 · THE MAP</span>
+  <h2>Where the code lives</h2>
+  <div class="tw"><table class="files">
+    <thead><tr><th>File</th><th>What it does</th></tr></thead>
+    <tbody>
+      <tr><td>services/ledger/codebook.md</td><td>Every definition and field. Read this first</td></tr>
+      <tr><td>netlify/functions/lib/ledger.js</td><td>Builds and writes call records</td></tr>
+      <tr><td>netlify/functions/lib/ledger-runs.js</td><td>Run and intervention record types</td></tr>
+      <tr><td>netlify/functions/github-proxy.js</td><td>Logs each model call. Two new actions accept run and intervention records</td></tr>
+      <tr><td>netlify/functions/candle.mjs</td><td>Logs the reviewer's model call</td></tr>
+      <tr><td>js/ledger-run.js</td><td>Shared by browser and tests: run payload, outcome mapping, the stats</td></tr>
+      <tr><td>mission-control.html</td><td>Tracks the run and sends the records</td></tr>
+      <tr><td>configs/model-prices.json</td><td>Price per million tokens, with its source and date</td></tr>
+      <tr><td>scripts/ledger-tests/</td><td>The 65 tests</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note">Run the tests with <code>node --test scripts/ledger-tests/</code></p>
+</section>
+
+<style>
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.two div{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px}
+.two h3{margin:0 0 8px;font:600 .95rem var(--body)}
+.two .ok h3{color:var(--good)}.two .no h3{color:var(--warn)}
+.two ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px;font-size:.94rem}
+@media (max-width:440px){.two{grid-template-columns:1fr}}
+</style>
+<section>
+  <span class="num">09 · THE HONEST PART</span>
+  <h2>Proven, and not proven yet</h2>
+  <div class="two">
+    <div class="ok"><h3>Proven</h3><ul>
+      <li>65 ledger tests pass, and the site's existing checks still pass</li>
+      <li>Old and new proxy gave identical replies in six test cases</li>
+      <li>The two write actions refuse without the key</li>
+      <li>The preview site builds and serves the new files</li>
+    </ul></div>
+    <div class="no"><h3>Not proven yet</h3><ul>
+      <li>A real write to the store on Netlify</li>
+      <li>Mission Control's tracking in a real browser</li>
+      <li>The code on Node 18, which the host uses</li>
+      <li>The model prices against an actual bill</li>
+    </ul></div>
+  </div>
+  <p class="note">Every test so far ran against stand-ins for the store and the model. One preview, one Regenerate and one Cancel on the preview site would settle the first two.</p>
+</section>
+
+<style>
+.next{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
+.open{background:var(--surface);border:1px dashed var(--soft);border-radius:8px;padding:12px 14px}
+.open ul{margin:6px 0 0;padding-left:18px}
+</style>
+<section>
+  <span class="num">10 · WHAT'S LEFT</span>
+  <h2>The rest of the spec</h2>
+  <ol class="next" start="4">
+    <li>Show pass rate, Intervention Rate and cost per run on the AI Ops board</li>
+    <li>Alerts for budget blocks, errors and dropped records</li>
+    <li>Eval fixtures built from real failures, run on every commit</li>
+    <li>A weekly report of what users tried</li>
+    <li>A baseline of 30 real runs</li>
+    <li>One hatch page that presents it all</li>
+  </ol>
+  <div class="open"><b>Three rules are placeholders until the owner decides</b>
+    <ul><li>How Spec Quality is scored</li><li>How the five existing fix reasons map to the six reason codes</li><li>Whether “queued for build” counts as approved</li></ul>
+  </div>
+</section>
+
+<section>
+  <span class="num">11 · GLOSSARY</span>
+  <h2>Words used on this page</h2>
+  <dl class="defs">
+    <div><dt>Door</dt><dd>The page a request came from. It is a label the page reports about itself.</dd></div>
+    <div><dt>Call</dt><dd>One request to the AI model.</dd></div>
+    <div><dt>Run</dt><dd>One pass of the Mission Control pipeline, from preview to approve or cancel.</dd></div>
+    <div><dt>Ding</dt><dd>The pipeline's own signal that a skill failed.</dd></div>
+    <div><dt>Infrastructure error</dt><dd>A rate limit or API failure. It is not the skill's fault, so it is recorded separately from a ding.</dd></div>
+    <div><dt>Intervention</dt><dd>A human correction that changes what the output means. Fixing formatting does not count.</dd></div>
+    <div><dt>Exploratory run</dt><dd>A run started from a weak spec. It is left out of the Intervention Rate.</dd></div>
+    <div><dt>Codebook</dt><dd>The file that defines all of the above. It was committed before any record could be written, so the definitions could not be bent to fit the data.</dd></div>
+  </dl>
+</section>
+
+</main>
+</body>
+</html>
