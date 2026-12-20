@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Red Bead film</title>
+<style>
+@font-face { font-family: 'Fredoka One'; src: url('fredoka-one.woff2') format('woff2'); }
+html,body { margin:0; background:#000; } canvas { display:block; }
+</style></head><body>
+<canvas id="c" width="1280" height="720"></canvas>
+<script>
+// The Red Bead Experiment: a corporate film by Cranky Chickens Consulting.
+// draw(t) paints the frame at t seconds. render.py steps t and films it. Open with ?play to watch.
+'use strict';
+var W=1280, H=720, GY=592, FF='"Fredoka One","Comic Sans MS",system-ui,sans-serif', THIN='"Fira Sans","DejaVu Sans",sans-serif';
+var cv=document.getElementById('c'), g=cv.getContext('2d'), SHOTS={};
+function rr(x,y,w,h,r){ g.beginPath(); g.moveTo(x+r,y); g.lineTo(x+w-r,y); g.quadraticCurveTo(x+w,y,x+w,y+r); g.lineTo(x+w,y+h-r); g.quadraticCurveTo(x+w,y+h,x+w-r,y+h); g.lineTo(x+r,y+h); g.quadraticCurveTo(x,y+h,x,y+h-r); g.lineTo(x,y+r); g.quadraticCurveTo(x,y,x+r,y); g.closePath(); }
+function ft(s,x,y,size,col,al){ g.font=size+'px '+FF; g.fillStyle=col; g.textAlign=al||'center'; g.fillText(s,x,y); }
+function wrap(text,font,maxW){ g.font=font; var L=[], c=''; text.split(' ').forEach(function(x){ var t=c?c+' '+x:x; if(g.measureText(t).width>maxW&&c){ L.push(c); c=x; } else c=t; }); if(c) L.push(c); return L; }
+function el(x,y,rx,ry,rot){ g.beginPath(); g.ellipse(x,y,rx,ry,rot||0,0,Math.PI*2); g.fill(); }
+function cl(p){ return Math.max(0,Math.min(1,p)); }
+function ez(p){ p=cl(p); return p*p*(3-2*p); }
+function win(t,a,b,f){ f=f||0.35; return cl((t-a)/f)*cl((b-t)/f); }       // fade in at a, out at b
+function at(t,a,d){ return ez((t-a)/(d||0.6)); }
+function rnd(i){ var x=Math.sin(i*127.1+311.7)*43758.5453; return x-Math.floor(x); }
+
+// ---- the cast: the same shapes as the episode sprites and the training videos ----
+function cScr(x,y,s,fc,talk,fr){
+  g.save(); g.translate(x,y); g.scale(s*fc,s);
+  g.globalAlpha=.18; g.fillStyle='#000'; el(0,2,15,4); g.globalAlpha=1; g.translate(0,-Math.sin(fr*.06)*1.5);
+  g.fillStyle='#ff9f1c'; el(0,-14,14,13); g.fillStyle='#ffcc6e'; el(0,-12,9,8);
+  g.fillStyle='#3b6fd4'; g.beginPath(); g.moveTo(-2.2,-17); g.lineTo(2.2,-17); g.lineTo(3.4,-8); g.lineTo(0,-4); g.lineTo(-3.4,-8); g.closePath(); g.fill();
+  g.fillStyle='#ff9f1c'; el(0,-26,10,10);
+  g.fillStyle='#ff3333'; g.beginPath(); g.moveTo(-6,-33); g.lineTo(-8,-40); g.lineTo(-3,-36); g.lineTo(0,-42); g.lineTo(3,-36); g.lineTo(8,-40); g.lineTo(6,-33); g.closePath(); g.fill();
+  g.fillStyle='#fff'; el(-2.5,-27,5.4,6.2,-.3); el(6,-27,5.4,6.2,.3);
+  g.fillStyle='#1a1a2e'; el(-1,-26,3,3); el(7,-26,3,3);
+  g.strokeStyle='#cc2200'; g.lineWidth=2.4; g.lineCap='round'; g.beginPath(); g.moveTo(-7,-32); g.lineTo(1,-29.5); g.moveTo(3,-29.5); g.lineTo(11,-32); g.stroke();
+  var bo=talk?Math.abs(Math.sin(fr*.35))*3:0;
+  g.fillStyle='#ff6b00'; g.beginPath(); g.moveTo(-3,-22); g.lineTo(3,-22); g.lineTo(0,-18+bo); g.closePath(); g.fill();
+  g.fillStyle='#e08010'; el(-12,-14,4,8,.4); el(12,-14,4,8,-.4);
+  g.fillStyle='#ff6b00'; g.fillRect(-7,-3,4,4); g.fillRect(3,-3,4,4); g.fillRect(-9,1,4,2); g.fillRect(-4,1,4,2); g.fillRect(1,1,4,2); g.fillRect(6,1,4,2);
+  g.restore();
+}
+// Pearl's shape, also used for the willing workers: body colour, a hard hat, and a mood (0 fine, 1 proud, -1 glum)
+function cHen(x,y,s,fc,talk,fr,o){
+  o=o||{}; var body=o.body||'#f8f0e0', belly=o.belly||'#fff8ee', wing=o.wing||'#e8ddc8';
+  g.save(); g.translate(x,y); g.scale(s*fc,s);
+  g.globalAlpha=.18; g.fillStyle='#000'; el(0,2,14,4); g.globalAlpha=1; g.translate(0,-(talk?Math.abs(Math.sin(fr*.2))*3:Math.sin(fr*.07+(o.ph||0))*1.5));
+  if(o.tail){ g.fillStyle=o.tail; el(-13,-22,7,13,-.5); el(-16,-32,6,7,0); }
+  g.fillStyle=body; el(0,-13,13,12); g.fillStyle=belly; el(0,-11,8,7); g.fillStyle=body; el(0,-24,9,9);
+  if(o.hat){ g.fillStyle='#ffd23f'; g.beginPath(); g.ellipse(1,-30,9,7,0,Math.PI,0); g.fill(); g.fillRect(-10,-31,24,2.6); }
+  else if(!o.tail){ g.fillStyle='#ff6688'; el(-2,-32,3,3); el(2,-34,3,3); }
+  g.fillStyle='#fff'; el(-2,-25,4.4,5.4,-.2); el(5,-25,4.4,5.4,.2);
+  if(o.spiral){ g.strokeStyle='#7a3fd0'; g.lineWidth=1; [-2,5].forEach(function(ex){ g.beginPath(); for(var a=0;a<12;a+=.4){ var r=a*.3; g.lineTo(ex+Math.cos(a+fr*.15)*r,-25+Math.sin(a+fr*.15)*r); } g.stroke(); }); }
+  else { g.fillStyle='#1a1a2e'; el(-1,-24+(o.mood<0?1:0),2.5,2.5); el(6,-24+(o.mood<0?1:0),2.5,2.5); }
+  if(o.mood<0){ g.strokeStyle='#555'; g.lineWidth=1.6; g.lineCap='round'; g.beginPath(); g.moveTo(-6,-31); g.lineTo(0,-29.5); g.moveTo(3,-29.5); g.lineTo(9,-31); g.stroke(); }
+  var bo=talk?Math.abs(Math.sin(fr*.35))*2.5:0;
+  g.fillStyle=o.tail?'#5a3a20':'#ffaa33'; g.beginPath(); g.moveTo(-2,-20); g.lineTo(3,-20); g.lineTo(0,-17+bo); g.closePath(); g.fill();
+  g.fillStyle=wing; el(-11,-13,3.5,7,.4); el(11,-13,3.5,7,-.4);
+  if(o.box){ g.fillStyle='#b98a52'; g.fillRect(6,-16,13,10); g.fillStyle='#8a6236'; g.fillRect(6,-16,13,2.5); }
+  g.fillStyle=o.tail?'#5a3a20':'#ffaa33'; g.fillRect(-6,-2,3,3); g.fillRect(3,-2,3,3);
+  g.restore();
+}
+function cKev(x,y,s,fc,talk,fr){
+  g.save(); g.translate(x,y); g.scale(s*fc,s);
+  g.globalAlpha=.18; g.fillStyle='#000'; el(0,2,13,4); g.globalAlpha=1;
+  var wig=talk?Math.sin(fr*.4)*4:Math.sin(fr*.08);
+  g.fillStyle='#a0714a'; el(0,-9,13,8);
+  g.strokeStyle='#a0714a'; g.lineWidth=4; g.lineCap='round'; g.beginPath(); g.moveTo(-11,-11); g.quadraticCurveTo(-18,-16+wig,-20,-10+wig); g.stroke();
+  g.fillStyle='#a0714a'; el(9,-16,8,8);
+  g.fillStyle='#7a5030'; el(4,-22,3,5,.5); el(13,-22,3,5,-.5); g.fillStyle='#8a5f3d'; g.fillRect(-8,-2,3,4); g.fillRect(-2,-2,3,4); g.fillRect(4,-2,3,4); g.fillRect(9,-2,3,4);
+  g.fillStyle='#1a1a2e'; el(8,-17,2,2); el(13,-17,2,2); g.fillStyle='#332211'; el(16,-14,2.5,2.5);
+  if(talk){ g.fillStyle='#ff8888'; el(15,-10,2,3.5,.3); } g.fillStyle='#cc3333'; g.fillRect(2,-13,12,3);
+  g.restore();
+}
+function cJag(x,y,s,fc,talk,fr){
+  g.save(); g.translate(x,y); g.scale(s*fc,s);
+  g.globalAlpha=.18; g.fillStyle='#000'; el(0,2,15,4); g.globalAlpha=1;
+  g.strokeStyle='#e07a4a'; g.lineWidth=4.5; g.lineCap='round'; g.beginPath(); g.moveTo(-10,-8); g.quadraticCurveTo(-22,-6+Math.sin(fr*.1)*3,-24,-16); g.stroke();
+  g.fillStyle='#f4a261'; g.fillRect(-8,-4,5,5); g.fillRect(3,-4,5,5); el(0,-15,13,13);
+  g.fillStyle='#8b4513'; el(-5,-12,2.6,2.6); el(5,-9,2.4,2.4); el(2,-17,2,2); el(-3,-20,1.8,1.8);
+  g.fillStyle='#f4a261'; g.beginPath(); g.moveTo(-9,-36); g.lineTo(-10,-46); g.lineTo(-3,-40); g.closePath(); g.fill(); g.beginPath(); g.moveTo(9,-36); g.lineTo(10,-46); g.lineTo(3,-40); g.closePath(); g.fill();
+  el(0,-32,10.5,10);
+  g.fillStyle='#fff'; el(-3.6,-33,4.6,5); el(4.6,-33,4.6,5); g.fillStyle='#1a1a2e'; el(-2.8,-32.6,2.5,2.5); el(5.4,-32.6,2.5,2.5);
+  g.strokeStyle='#8b4513'; g.lineWidth=1.6; g.beginPath();
+  if(talk){ g.fillStyle='#8b4513'; el(.5,-25.5,2.6,1.2+Math.abs(Math.sin(fr*.35))*2); } else { g.moveTo(-3,-26); g.quadraticCurveTo(.5,-23,4,-26); g.stroke(); }
+  g.restore();
+}
+var CREW=[
+  {n:'Archie',     o:{body:'#d9c7a3',belly:'#efe3c8',wing:'#bfa97f',hat:1,ph:0}},
+  {n:'Aunt Barb',  o:{body:'#e7b7c8',belly:'#f6dbe5',wing:'#cf94aa',hat:1,ph:1}},
+  {n:'Gary',       o:{body:'#a9d3e8',belly:'#d6ecf6',wing:'#83b7d1',hat:1,ph:2}},
+  {n:'Hollowbeak', o:{body:'#b9b4c9',belly:'#dcd8e8',wing:'#948eaa',hat:1,ph:3}},
+  {n:'Hypnosquirrel', o:{body:'#b07a4a',belly:'#e3c39c',wing:'#8f5f36',tail:'#8f5f36',spiral:1,ph:4}},
+  {n:'You',        o:{body:'#d8f08a',belly:'#eefac4',wing:'#b4d458',hat:1,ph:5}}
+];
+// The story's numbers. Day 4 is the kept three, two paddles each.
+var DAYS=[[9,12,5,10,14,11],[10,9,13,12,8,11],[11,8,10,12,9,11]], DAY4=[[2,10],[2,12],[1,9],[1,11],[0,8],[0,10]];
+var ALL=[]; DAYS.forEach(function(d,i){ d.forEach(function(r,w){ ALL.push({w:w,day:i+1,red:r}); }); }); DAY4.forEach(function(d){ ALL.push({w:d[0],day:4,red:d[1]}); });
+var MEAN=ALL.reduce(function(a,d){ return a+d.red; },0)/ALL.length, SD=Math.sqrt(MEAN*(1-MEAN/50)), UCL=MEAN+3*SD, LCL=MEAN-3*SD;
+
+// ---- backdrops ----
+function bgSky(t){
+  var k=g.createLinearGradient(0,0,0,H); k.addColorStop(0,'#bfe3ff'); k.addColorStop(.55,'#ffe9c9'); k.addColorStop(1,'#ffd4a3'); g.fillStyle=k; g.fillRect(0,0,W,H);
+  var sx=W*.68, sy=470-t*7, r=g.createRadialGradient(sx,sy,10,sx,sy,420); r.addColorStop(0,'rgba(255,255,240,.95)'); r.addColorStop(.12,'rgba(255,244,200,.7)'); r.addColorStop(1,'rgba(255,240,200,0)'); g.fillStyle=r; g.fillRect(0,0,W,H);
+  g.fillStyle='rgba(255,255,255,.75)'; [[180,130,1],[520,90,.7],[980,170,.85]].forEach(function(c,i){ var x=(c[0]+t*(6+i*2))%(W+300)-150; el(x,c[1],90*c[2],22*c[2]); el(x+50*c[2],c[1]-16*c[2],60*c[2],22*c[2]); el(x-50*c[2],c[1]+6*c[2],60*c[2],16*c[2]); });
+  g.fillStyle='#a9cf7a'; g.beginPath(); g.moveTo(0,H); g.lineTo(0,540); g.quadraticCurveTo(320,440,700,540); g.quadraticCurveTo(1000,610,W,520); g.lineTo(W,H); g.fill();
+  g.fillStyle='#8fbf62'; g.beginPath(); g.moveTo(0,H); g.lineTo(0,620); g.quadraticCurveTo(420,540,860,630); g.quadraticCurveTo(1100,670,W,610); g.lineTo(W,H); g.fill();
+}
+function factory(x,y,s){   // the plant, far off on the hill
+  g.save(); g.translate(x,y); g.scale(s,s);
+  g.fillStyle='#e9e2d6'; g.fillRect(-90,-70,180,70); g.fillStyle='#d6cdbd'; g.beginPath(); g.moveTo(-90,-70); g.lineTo(-60,-95); g.lineTo(-60,-70); g.lineTo(-30,-95); g.lineTo(-30,-70); g.lineTo(0,-95); g.lineTo(0,-70); g.fill();
+  g.fillStyle='#c9bfae'; g.fillRect(40,-130,22,60); g.fillStyle='#fff'; g.font='11px '+FF; g.textAlign='center'; g.fillStyle='#8b4513'; g.fillText('WHITE BEAD CO.',0,-40);
+  g.fillStyle='#7a6a55'; g.fillRect(-12,-26,24,26);
+  g.restore();
+}
+function bgPlant(dim){
+  g.fillStyle='#f3e3c4'; g.fillRect(0,0,W,H); g.fillStyle='#ead4ab'; g.fillRect(0,0,W,56); ft('THE WHITE BEAD COMPANY',W/2,37,22,'#8b6a3a');
+  g.fillStyle='#c89b63'; g.fillRect(0,GY,W,H-GY); g.fillStyle='#b98a52'; g.fillRect(0,GY,W,6);
+  if(dim){ g.fillStyle='rgba(20,12,36,'+dim+')'; g.fillRect(0,0,W,H); }
+}
+function bgNight(){
+  var k=g.createLinearGradient(0,0,0,H); k.addColorStop(0,'#1a1038'); k.addColorStop(1,'#3a2470'); g.fillStyle=k; g.fillRect(0,0,W,H);
+  for(var i=0;i<70;i++){ g.fillStyle='rgba(255,255,255,'+(0.25+rnd(i)*.5)+')'; g.fillRect(rnd(i+100)*W,rnd(i+200)*GY*.9,2,2); }
+  g.fillStyle='#2a1a55'; g.fillRect(0,GY,W,H-GY);
+}
+function posterArt(x,y,w,h,l1,l2,rot){
+  g.save(); g.translate(x,y); g.rotate(rot||-.02); g.fillStyle='#fffaf0'; g.strokeStyle='#cc2200'; g.lineWidth=6; rr(-w/2,-h/2,w,h,6); g.fill(); g.stroke();
+  ft(l1,0,l2?-4:10,w/ (l1.length*.62) > 34 ? 34 : w/(l1.length*.62),'#cc2200'); if(l2) ft(l2,0,30,18,'#8b4513'); g.restore();
+}
+function bubble(text,x,y,a,size){
+  if(a<=0) return; size=size||30; g.save(); g.globalAlpha=a; g.font=size+'px '+FF; var w=g.measureText(text).width+40, h=size+28;
+  g.fillStyle='#fff'; rr(x-w/2,y-h,w,h,14); g.fill(); g.beginPath(); g.moveTo(x-12,y-2); g.lineTo(x+12,y-2); g.lineTo(x,y+20); g.closePath(); g.fill();
+  ft(text,x,y-h/2+size*.36,size,'#1a1024'); g.restore();
+}
+// ---- beads ----
+function bead(x,y,r,red){ var k=g.createRadialGradient(x-r*.3,y-r*.35,r*.1,x,y,r); if(red){ k.addColorStop(0,'#ffb0a0'); k.addColorStop(1,'#e8402e'); } else { k.addColorStop(0,'#fff'); k.addColorStop(1,'#cfcabd'); } g.fillStyle=k; g.beginPath(); g.arc(x,y,r,0,Math.PI*2); g.fill(); }
+function beadBox(x,y,w,h,label){
+  g.fillStyle='#8a6236'; rr(x-w/2-12,y-h-6,w+24,h+18,10); g.fill(); g.fillStyle='#5c3f20'; g.fillRect(x-w/2,y-h,w,h);
+  g.save(); g.beginPath(); g.rect(x-w/2,y-h,w,h); g.clip();
+  var r=9, cols=Math.ceil(w/(r*1.9))+1, rows=Math.ceil(h/(r*1.7))+1;
+  for(var j=0;j<rows;j++) for(var i=0;i<cols;i++){ var id=j*97+i; bead(x-w/2+i*r*1.9+(j%2)*r+rnd(id)*3, y-h+j*r*1.7+rnd(id+9)*3+6, r, rnd(id+31)<.2); }
+  g.restore();
+  if(label){ g.fillStyle='#fffaf0'; rr(x-92,y+18,184,36,8); g.fill(); ft(label,x,y+44,22,'#8b4513'); }
+}
+var PAD=[]; (function(){ var reds=[3,4,9,10,17,24,30,31,34,39,42]; for(var i=0;i<50;i++) PAD.push(reds.indexOf(i)>=0); })();   // 11 red
+function paddleArt(x,y,s,fill){      // fill 0..1: how many holes hold a bead
+  g.save(); g.translate(x,y); g.scale(s,s);
+  g.fillStyle='#7a5a34'; rr(-12,-150,24,160,8); g.fill();
+  g.fillStyle='#a67c4a'; rr(-170,0,340,180,14); g.fill(); g.fillStyle='#8a6236'; rr(-170,168,340,12,6); g.fill();
+  for(var i=0;i<50;i++){ var cx=-144+(i%10)*32, cy=26+Math.floor(i/10)*32; g.fillStyle='#4a3218'; g.beginPath(); g.arc(cx,cy,12,0,Math.PI*2); g.fill(); if(i<fill*50) bead(cx,cy,12,PAD[i]); }
+  g.restore();
+}
+// ---- the two overlays that make it a corporate film ----
+function caption(text,a){
+  if(a<=0||!text) return; g.save(); g.globalAlpha=a;
+  var L=wrap(text,'28px '+FF,1060), h=L.length>1?92:58, w=Math.min(1160,Math.max.apply(null,L.map(function(l){ return g.measureText(l).width; }))+90);
+  g.fillStyle='rgba(22,14,40,.92)'; rr(W/2-w/2,H-30-h,w,h,14); g.fill();
+  L.slice(0,2).forEach(function(l,i){ ft(l,W/2,H-30-h+38+i*36,28,'#fff'); });
+  g.restore();
+}
+function bigWord(word,a,t){
+  if(a<=0) return; g.save(); g.globalAlpha=a*.5; g.fillStyle='#0c0820'; g.fillRect(0,0,W,H); g.globalAlpha=a;
+  var size=118, sp=18+t*3; g.font='200 '+size+'px '+THIN; g.fillStyle='#fff'; g.textAlign='left';
+  var widths=word.split('').map(function(c){ return g.measureText(c).width; }), tot=widths.reduce(function(x,y){ return x+y+sp; },-sp), x=W/2-tot/2;
+  g.shadowColor='rgba(255,255,255,.55)'; g.shadowBlur=28;
+  word.split('').forEach(function(c,i){ g.fillText(c,x,H/2+30); x+=widths[i]+sp; });
+  g.restore();
+}
+function run(list,t){ list.forEach(function(c){ if(c.w) bigWord(c.w,win(t,c[0],c[1],.7),t-c[0]); }); list.forEach(function(c){ if(!c.w) caption(c[2],win(t,c[0],c[1])); }); }
+
+// ---- chart of one day's paddles, six bars ----
+function bars(vals,x,y,w,h,opt){
+  opt=opt||{}; var bw=w/6;
+  g.fillStyle='rgba(255,250,240,.96)'; rr(x-24,y-h-70,w+48,h+130,16); g.fill();
+  ft(opt.title||'',x+w/2,y-h-32,26,'#8b4513');
+  var gy=y-h*3/16; g.strokeStyle='#cc2200'; g.setLineDash([8,6]); g.lineWidth=2; g.beginPath(); g.moveTo(x,gy); g.lineTo(x+w,gy); g.stroke(); g.setLineDash([]);
+  ft('goal: 3',x+w-4,gy-8,16,'#cc2200','right');
+  vals.forEach(function(v,i){
+    var bh=h*v/16, hi=opt.hi&&opt.hi[i], cx=x+i*bw+bw/2;
+    g.fillStyle=hi==='good'?'#2fb36a':hi==='bad'?'#e8402e':'#d9b98a'; rr(cx-bw*.3,y-bh,bw*.6,bh,6); g.fill();
+    ft(String(Math.round(v)),cx,y-bh-10,26,'#1a1024'); ft(CREW[i].n==='Hypnosquirrel'?'Squirrel':CREW[i].n,cx,y+26,17,i===5?'#5a8a10':'#6b5a45');
+    if(hi==='good'&&opt.note) ft(opt.note,cx,y+48,15,'#2fb36a'); if(hi==='bad'&&opt.note2) ft(opt.note2,cx,y+48,15,'#e8402e');
+  });
+}
+function lerpA(a,b,p){ return a.map(function(v,i){ return v+(b[i]-v)*p; }); }
+
+// ---- scenes: [start, end, draw(local t), captions] ----
+var SC=[];
+function scene(len,fn,caps){ var s=SC.length?SC[SC.length-1].b:0; SC.push({a:s,b:s+len,fn:fn,caps:caps}); }
+
+scene(10,function(t){                                   // 1. brand
+  bgSky(t); factory(330,512,1.1);
+  for(var i=0;i<6;i++) cHen(470+i*104,648-(i%2)*16,3.3,1,false,t*30,CREW[i].o);
+},[[0.5,4.3,'Cranky Chickens Consulting. We believe in workers.'],{0:2.2,1:4.4,w:'WORKERS.'},[4.8,9.6,'Mostly, we believe in ranking them.'],{0:6.6,1:9.2,w:'RANKING.'}]);
+
+scene(14,function(t){                                   // 2. the box
+  bgPlant(); var fr=t*30;
+  beadBox(640,GY-10,360,210,t>4.6?'4,000 beads':'');
+  if(t>5.2){ var a=at(t,5.2); g.globalAlpha=a; g.fillStyle='#fffaf0'; rr(880,300,250,120,14); g.fill(); bead(912,340,13,false); ft(Math.round(3200*at(t,5.4,1.4)).toLocaleString('en-US')+' white',934,350,26,'#1a1024','left'); bead(912,388,13,true); ft(Math.round(800*at(t,5.4,1.4))+' red',934,398,26,'#cc2200','left'); g.globalAlpha=1; }
+  for(var i=0;i<6;i++){ var p=at(t,9.8+i*.3,.9), x=(i<3?-80:W+80)+((i<3?150+i*95:W-150-(5-i)*95)-(i<3?-80:W+80))*p; cHen(x,GY+60,2.6,i<3?1:-1,false,fr,CREW[i].o); }
+},[[0.5,4.4,'This is the White Bead Company. Our customer buys white beads. Only white.'],[4.8,9.5,'This is our box. It holds 4,000 beads. 800 of them are red.'],[9.8,13.8,'We did not fix the box. We hired six willing workers instead.']]);
+
+scene(14,function(t){                                   // 3. the job
+  bgPlant(); var fr=t*30;
+  var dipY = t<1.6 ? 150+at(t,.4,1.2)*210 : t<3 ? 360 : 360-at(t,3,1.3)*200;
+  paddleArt(520,dipY,1,t<2.6?0:1);
+  beadBox(520,GY-10,440,170,'');
+  cHen(190,GY+50,3.4,1,false,fr,CREW[5].o);
+  cKev(900,GY+56,3.6,-1,t>9.2&&t<10.6,fr); cHen(1060,GY+50,3.4,-1,t>11&&t<12.4,fr);
+  bubble('Bark.',900,GY-40,win(t,9.2,13.6,.25)); bubble('11.',1060,GY-80,win(t,11,13.6,.25));
+},[[0.3,4.5,'Each worker dips a paddle with 50 holes. The procedure is exact.'],[4.8,8,'Nobody is allowed to improve it.'],{0:5.2,1:7.8,w:'PROCEDURE.'},[8.3,13.7,'Two inspectors count the red ones. Kevin says Bark. Pearl says eleven.']]);
+
+scene(16,function(t){                                   // 4. leadership
+  bgPlant(); var fr=t*30;
+  posterArt(250,190,330,110,'THE GOAL: 3 RED BEADS','per paddle. per worker.');
+  cJag(250,GY+56,4.2,1,(t>.5&&t<3.5)||(t>4.5&&t<8),fr);
+  if(t>4.3){ g.globalAlpha=at(t,4.3); bars(DAYS[0],560,500,600,280,{title:'Day 1: red beads per paddle',hi:t>8.8?[0,0,'good',0,t>12.6?'bad':0,0]:null,note:'raise',note2:'a talk'}); g.globalAlpha=1; }
+  if(t>8.8&&t<12.4){ g.fillStyle='#ffd23f'; el(810,140+at(t,8.8,.7)*200,9,12,.3); }
+},[[0.3,4,'This is El Jaguar. He is the foreman.'],{0:1.6,1:4,w:'LEADERSHIP.'},[4.3,8.5,'He set a goal of three red beads. He chose three because it is a good number.'],[8.8,12.3,'Gary drew 5. Gary got a raise of one corn kernel.'],[12.6,15.8,'The Hypnosquirrel drew 14. The Hypnosquirrel got a talk.']]);
+
+scene(14,function(t){                                   // 5. day two
+  bgPlant(); var fr=t*30;
+  posterArt(250,190,330,110,'QUALITY IS A CHOICE','choose white.');
+  cJag(250,GY+56,4.2,1,(t>.6&&t<4)||(t>4.8&&t<8.4),fr);
+  bars(lerpA(DAYS[0],DAYS[1],at(t,.2,1.2)),560,500,600,280,{title:'Day 2: red beads per paddle',hi:t>.9?[0,0,t<4.5||t>8.9?'bad':0,0,t>4.6?'good':0,0]:null,note:t>4.6?'talk worked':'',note2:'gone soft'});
+},[[0.3,4.3,'The next day, Gary drew 13. Clearly the raise had made him soft.'],[4.6,8.6,'The Hypnosquirrel drew 8. Clearly the talk had worked.'],[8.9,11.2,'This is called management.'],{0:9.1,1:11.4,w:'MANAGEMENT.'},[11.5,13.8,'Nobody had done anything differently.']]);
+
+scene(16,function(t){                                   // 6. days three and four
+  var fr=t*30, shut=t>12.6; bgPlant(shut?at(t,12.6,1.2)*.55:0);
+  posterArt(640,170,470,120,'ZERO RED BEAD DAY','believe.',shut?.09:-.02);
+  if(t<4.4){ ft('61',640,400,150,'#e8402e'); ft('red beads',640,450,34,'#8b4513'); }
+  var kept=[2,1,0], gone=[4,5,3];
+  kept.forEach(function(w,i){ if(!shut||t<13.4) cHen(260+i*110,GY+56,3.2,1,false,fr,CREW[w].o); });
+  gone.forEach(function(w,i){ var p=t<4.6?0:cl((t-4.9-i*.5)/3.2), o=Object.assign({},CREW[w].o,{box:p>0,mood:p>0?-1:0}); if(p<1) cHen(760+i*110+p*620,GY+56,3.2,1,false,p>0?fr*3:fr,o); });
+  if(t>8.9&&t<12.4){ g.globalAlpha=win(t,8.9,12.4); g.fillStyle='rgba(255,250,240,.96)'; rr(700,300,430,190,16); g.fill(); ft('Day 4, double shifts',915,345,24,'#8b4513'); ft('10, 12, 9, 11, 8, 10',915,400,36,'#1a1024'); ft('average: 10',915,455,34,'#e8402e'); g.globalAlpha=1; }
+  if(shut){ var a=at(t,12.6,.5), sw=Math.sin((t-12.6)*3)*.12*Math.exp(-(t-12.6)); g.save(); g.translate(640,300); g.rotate(sw); g.globalAlpha=a; g.strokeStyle='#555'; g.lineWidth=3; g.beginPath(); g.moveTo(-90,40); g.lineTo(0,0); g.lineTo(90,40); g.stroke(); g.fillStyle='#cc2200'; rr(-150,40,300,96,10); g.fill(); ft('CLOSED',0,108,58,'#fff'); g.restore(); }
+},[[0.3,4.3,'Day three was Zero Red Bead Day. There were 61 red beads.'],[4.6,8.6,'So we kept our three best workers and thanked the other three.'],[8.9,12.3,'The three best worked double shifts. They averaged ten. It had always been ten.'],[12.6,15.8,'The plant is closed. The posters are still up.']]);
+
+scene(18,function(t){                                   // 7. what happened
+  bgNight(); var fr=t*30, x0=290, y0=500, cw=740, ch=360, top=22;
+  var X=function(i){ return x0+cw*(i+.5)/24; }, Y=function(v){ return y0-ch*v/top; };
+  g.fillStyle='rgba(255,250,240,.97)'; rr(x0-50,y0-ch-64,cw+90,ch+118,18); g.fill();
+  ft('Red beads on every paddle, in order',x0+cw/2,y0-ch-24,26,'#8b4513');
+  for(var v=0;v<=20;v+=5){ ft(String(v),x0-14,Y(v)+6,16,'#8a7a66','right'); g.fillStyle='#eee4d0'; g.fillRect(x0,Y(v),cw,1); }
+  [1,2,3,4].forEach(function(d){ ft('Day '+d,x0+cw*(d-.5)/4,y0+34,18,'#8a7a66'); if(d>1){ g.fillStyle='#e0d4bc'; g.fillRect(x0+cw*(d-1)/4,y0-ch,2,ch); } });
+  var n=Math.floor(cl((t-.6)/3.4)*24);
+  g.strokeStyle='#c9bca4'; g.lineWidth=2; g.beginPath(); for(var i=0;i<n;i++) g.lineTo(X(i),Y(ALL[i].red)); g.stroke();
+  for(i=0;i<n;i++){ if(ALL[i].w===5){ g.fillStyle='#7fb800'; g.beginPath(); g.arc(X(i),Y(ALL[i].red),9,0,Math.PI*2); g.fill(); } else bead(X(i),Y(ALL[i].red),9,true); }
+  var lp=at(t,4.6,1.2);
+  if(lp>0){ [[MEAN,'#2a7fd0','average '+MEAN.toFixed(1),[]],[UCL,'#d08a1a','upper limit '+UCL.toFixed(1),[10,7]],[LCL,'#d08a1a','lower limit '+LCL.toFixed(1),[10,7]]].forEach(function(l){ g.strokeStyle=l[1]; g.lineWidth=3; g.setLineDash(l[3]); g.beginPath(); g.moveTo(x0,Y(l[0])); g.lineTo(x0+cw*lp,Y(l[0])); g.stroke(); g.setLineDash([]); if(lp>.95) ft(l[2],x0+cw-6,Y(l[0])-8,17,l[1],'right'); }); }
+  cHen(150,GY+56,3.8,1,(t>.4&&t<4)||(t>4.6&&t<8.4)||(t>13.2&&t<17.5),fr);
+  if(t>13.2){ var p=at(t,13.2,.8); cJag(W+90-p*190,GY-6,3.6,-1,false,fr); bubble('...Fine.',W-100,GY-180,win(t,14.6,17.7,.25),26); }
+},[[0.3,4.3,'Here is what happened. This is every paddle, in order.'],[4.6,8.6,'The average is ten. Every paddle lands between these two lines.'],[8.9,12.9,'That is not six different workers. That is one box.'],{0:10,1:12.8,w:'ONE BOX.'},[13.2,17.7,'The red beads were in the box before anyone clocked in. And the box belongs to management.']]);
+
+function shot(name,t,a,b,o){                             // a screenshot of the real page, in a browser window, drifting
+  var al=win(t,a,b,.5); if(al<=0||!SHOTS[name]) return; var im=SHOTS[name], p=(t-a)/(b-a);
+  var bx=120, by=50, bw=1040, bh=520; g.save(); g.globalAlpha=al;
+  g.fillStyle='#2a2a2a'; rr(bx,by,bw,bh,14); g.fill(); g.fillStyle='#0d0d0d'; g.fillRect(bx,by+40,bw,bh-40);
+  ['#ff5f57','#febc2e','#28c840'].forEach(function(c,i){ g.fillStyle=c; el(bx+24+i*22,by+20,7,7); });
+  g.fillStyle='#1a1a1a'; rr(bx+110,by+8,bw-220,24,12); g.fill(); g.font='15px "DejaVu Sans Mono",monospace'; g.fillStyle='#bbb'; g.textAlign='left'; g.fillText('hatch.crankychickens.com/consultancy/red-bead/',bx+126,by+26);
+  g.beginPath(); g.rect(bx,by+40,bw,bh-40); g.clip();
+  var sc=(o&&o.sc)||Math.min((bw-60)/im.width,1.6), dw=im.width*sc, dh=im.height*sc, over=Math.max(0,dh-(bh-70));
+  g.drawImage(im,bx+(bw-dw)/2,by+56-over*ez(p*1.15-.05)*((o&&o.pan)===0?0:1),dw,dh);
+  g.restore();
+}
+scene(21,function(t){                                   // 8. the demo
+  bgNight();
+  shot('job',t,0.2,4.2); shot('chart',t,4.2,8.4); shot('lab',t,8.4,17.2,{pan:0}); shot('box',t,17.2,20.9,{pan:0});
+  cScr(70,GY+84,2.8,1,false,t*30);
+},[[0.3,4,'You can work there yourself. Take the job. Dip the paddle. Get blamed.'],[4.3,8.2,'Then see your own chart, made from your own paddles.'],[8.5,13.4,'Or run a thousand plants. Rewarded workers get worse about 8 times in 10. Punished workers improve about 8 times in 10.'],[13.7,17,'Nobody did anything. The award gets the credit for the luck.'],[17.3,20.8,'Then change the box. It is the only lever that works.']]);
+
+scene(10,function(t){                                   // 9. the sign-off
+  bgSky(10+t); factory(330,512,1.1);
+  g.fillStyle='rgba(12,8,32,'+(.45*at(t,.2,1))+')'; g.fillRect(0,0,W,H);
+  var a=at(t,.6,1.2); g.save(); g.globalAlpha=a; g.shadowColor='rgba(0,0,0,.35)'; g.shadowBlur=18;
+  ft('CRANKY CHICKENS CONSULTING',W/2,290,62,'#ffd23f'); g.restore();
+  g.save(); g.globalAlpha=at(t,2.4,1.2); g.font='300 44px '+THIN; g.fillStyle='#fff'; g.textAlign='center'; g.fillText('Quality. It was in the box the whole time.',W/2,372); g.restore();
+  g.save(); g.globalAlpha=at(t,5,1); g.font='22px "DejaVu Sans Mono",monospace'; g.fillStyle='#fff'; g.textAlign='center'; g.fillText('hatch.crankychickens.com/consultancy/red-bead',W/2,440); g.restore();
+  cScr(520,640,2.6,1,false,t*30); cHen(600,640,2.4,1,false,t*30); cJag(690,642,2.4,-1,false,t*30); cKev(780,644,2.4,-1,t>7&&t<8.2,t*30);
+  bubble('Bark.',790,560,win(t,7,9.4,.25),26);
+  if(t>9.2){ g.fillStyle='rgba(0,0,0,'+cl((t-9.2)/.7)+')'; g.fillRect(0,0,W,H); }
+},[]);
+
+var TOTAL=SC[SC.length-1].b;
+function draw(t){
+  var s=SC[SC.length-1]; for(var i=0;i<SC.length;i++) if(t<SC[i].b){ s=SC[i]; break; }
+  g.setTransform(1,0,0,1,0,0); g.globalAlpha=1; g.setLineDash([]); s.fn(t-s.a); run(s.caps,t-s.a);
+  var e=Math.min(t-s.a,s.b-t); if(e<.3&&!(s===SC[0]&&t<1)){ g.fillStyle='rgba(12,8,32,'+(1-e/.3)*.9+')'; g.fillRect(0,0,W,H); }
+  if(t<.8){ g.fillStyle='rgba(0,0,0,'+(1-t/.8)+')'; g.fillRect(0,0,W,H); }
+}
+function loadShots(map){ return Promise.all(Object.keys(map).map(function(k){ return new Promise(function(ok){ var im=new Image(); im.onload=function(){ SHOTS[k]=im; ok(); }; im.onerror=ok; im.src=map[k]; }); })); }
+window.film={ draw:draw, total:TOTAL, scenes:SC.map(function(s){ return [s.a,s.b]; }), loadShots:loadShots, jpeg:function(t){ draw(t); return cv.toDataURL('image/jpeg',.92); } };
+document.fonts.load('28px "Fredoka One"').then(function(){ window.ready=true; if(/play/.test(location.search)){ var t0=performance.now(); (function loop(){ draw(((performance.now()-t0)/1000)%TOTAL); requestAnimationFrame(loop); })(); } else draw(1); });
+</script></body></html>
