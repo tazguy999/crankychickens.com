@@ -1080,7 +1080,7 @@ const VOICE={NARRATOR:{pitch:1,rate:.92},GRAYDORN:{pitch:1.6,rate:1.05},BATDORN:
   CHLOE:{pitch:1.45,rate:1},BARKLADY:{pitch:.7,rate:.8},SWIRL:{pitch:.8,rate:.9},TWIRL:{pitch:1.25,rate:1.2},GARY:{pitch:1.95,rate:1.3}};
 const NUM=['one','two','three','four','five','six','seven'];
 const TTS='speechSynthesis' in window;let pool=[],ttsBroken=false,voicesOn=true,soundOn=true,speaking=false,spk=0,lineTimer=null,li=0,fxi=0;
-function loadVoices(){try{pool=(speechSynthesis.getVoices()||[]).filter(v=>v.lang&&v.lang.startsWith('en'))}catch(e){pool=[]}}
+function loadVoices(){try{pool=(speechSynthesis.getVoices()||[]).filter(v=>v.lang&&v.lang.startsWith('en')&&!/^en[-_](in|ng)/i.test(v.lang))}catch(e){pool=[]}}
 if(TTS){loadVoices();try{speechSynthesis.onvoiceschanged=loadVoices}catch(e){}}
 const voiceActive=()=>voicesOn&&TTS&&!ttsBroken;
 /* Pronunciations: Dino is short for dinosaur ("DIE-no"); anything ending in -dorn rhymes with horn. */

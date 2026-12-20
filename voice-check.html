@@ -67,7 +67,7 @@
     var status=document.getElementById('status'), box=document.getElementById('chars'), rep=document.getElementById('report');
     if(!synth){ status.textContent='This browser has no speech voices at all.'; rep.textContent='speechSynthesis: not supported\nUA: '+navigator.userAgent; return; }
     all=synth.getVoices()||[];
-    pool=all.filter(function(v){return v.lang&&v.lang.indexOf('en')===0;});
+    pool=all.filter(function(v){return v.lang&&v.lang.indexOf('en')===0&&!/^en[-_](in|ng)/i.test(v.lang);});
     status.textContent = pool.length ? ('Found '+pool.length+' English voices ('+all.length+' total).') : 'No voices listed yet. Tap any character once, then wait a second.';
     status.className = pool.length ? '' : 'warn';
     box.innerHTML='';

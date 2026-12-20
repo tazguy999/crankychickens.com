@@ -66,7 +66,7 @@ const VOICE_PROFILES={
   'NARRATOR':{pitch:1.0,rate:0.92},
 };
 let voicePool=[];
-function loadVoices(){voicePool=(speechSynthesis.getVoices()||[]).filter(v=>v.lang&&v.lang.startsWith('en'));}
+function loadVoices(){voicePool=(speechSynthesis.getVoices()||[]).filter(v=>v.lang&&v.lang.startsWith('en')&&!/^en[-_](in|ng)/i.test(v.lang));}
 if('speechSynthesis' in window){loadVoices();speechSynthesis.onvoiceschanged=loadVoices;}
 function speakLine(who,text){
   if(!voicesOn||!('speechSynthesis' in window))return;
