@@ -89,7 +89,7 @@ export function keyedEvent(body, key = TEST_MC_KEY, ip = freshIp()) {
 }
 export const RUN_FIELDS = [
   'run_id', 'ts', 'door', 'actor_handle', 'pipeline', 'started', 'ended', 'steps', 'dinged_skills', 'infra_error_steps',
-  'delivery_type', 'is_new_type', 'mapped_from', 'outcome', 'regenerate_count', 'spec_quality', 'exploratory',
+  'delivery_type', 'is_new_type', 'was_mapped', 'outcome', 'regenerate_count', 'spec_quality', 'exploratory',
 ];
 export const INTERVENTION_FIELDS = ['intervention_id', 'ts', 'run_id', 'skill', 'reason_code', 'rater', 'retried'];
 export const PIPELINE_STEPS = ['write-spec', 'type-resolution', 'sprite-gen', 'feature-build'];
@@ -111,3 +111,7 @@ export function deliveryEntry(over = {}) {
     ...over,
   };
 }
+
+// Strings shaped like the ones a reviewer got stored: short, lower-case, hyphenated. They pass any
+// "short label" pattern, so only a fixed list (or an id pattern) keeps them out.
+export const KID_LABELS = ['emma-smith-age-7', 'kidname', 'Emma', 'emma_smith', 'e'];

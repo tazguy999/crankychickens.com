@@ -95,30 +95,49 @@ Stored in the Netlify Blobs store `mc-ledger`, one key per record, written once:
 `call/<YYYY-MM-DD>/<ts-compact>-<call_id>` (`ts-compact` is `ts` with `-`, `:` and `.`
 removed). A key is never read back and rewritten, and never reused.
 
-Fields — exactly these, no others:
+Fields — exactly these, no others. The last column says everything the field can contain;
+no field takes free text.
 
-| Field | Type | Definition |
-|---|---|---|
-| `ts` | string | ISO 8601 UTC time the call started |
-| `run_id` | string or null | from request metadata; null when the call is not part of a run |
-| `call_id` | string | unique id generated on the server |
-| `door` | string | a Door value above; anything else is stored as `unknown` |
-| `skill` | string or null | short name of what the call is for, from request metadata |
-| `step` | string or null | short name of the step inside the skill, from request metadata |
-| `model` | string | model id the server asked for |
-| `prompt_version` | string or null | first 12 hex characters of the SHA-256 of the system prompt text; null when there is none. The hash is stored. The text never is. |
-| `max_tokens_requested` | number or null | what the caller asked for; null when the caller sent none |
-| `max_tokens_used_cap` | number or null | the value actually sent to the model after the server's clamp |
-| `max_tokens_clamped` | boolean | true when the server lowered the request |
-| `input_tokens` | number or null | from the API response `usage`; null if absent |
-| `output_tokens` | number or null | from the API response `usage`; null if absent |
-| `cost_usd` | number or null | from `configs/model-prices.json`; null when tokens or the price are missing |
-| `price_missing` | boolean | true when the model id has no confirmed price in the table |
-| `latency_ms` | number | server time spent on the attempt |
-| `status` | string | `ok`, `error`, `blocked_rate` (proxy 429 on `claude_complete`), `blocked_budget` (Candling daily budget used up) |
-| `error_code` | number, string or null | HTTP status or a short code when status is not `ok`. Never an error message body. |
+| Field | Type | Definition | Can contain |
+|---|---|---|---|
+| `ts` | string | ISO 8601 UTC time the call started | a timestamp made on the server |
+| `run_id` | string or null | from request metadata; null when the call is not part of a run | a UUID (lower case) or null. Anything else a caller sends becomes null |
+| `call_id` | string | unique id generated on the server | a UUID made on the server |
+| `door` | string | a Door value above | one of the seven Door values; anything else is `unknown` |
+| `skill` | string or null | name of what the call is for, from request metadata | one of the skill names listed below, `other` for any other value, null when none was sent |
+| `step` | string or null | name of the step inside the skill, from request metadata | one of the step names listed below, `other` for any other value, null when none was sent |
+| `model` | string | model id the server asked for | set from a constant in the server code, never read from a request |
+| `prompt_version` | string or null | first 12 hex characters of the SHA-256 of the system prompt text; null when there is none. The hash is stored. The text never is. | 12 hex characters or null |
+| `max_tokens_requested` | number or null | what the caller asked for; null when the caller sent none | a whole number ≥ 0, or null |
+| `max_tokens_used_cap` | number or null | the value actually sent to the model after the server's clamp | a whole number ≥ 0, or null |
+| `max_tokens_clamped` | boolean | true when the server lowered the request | true or false |
+| `input_tokens` | number or null | from the API response `usage`; null if absent | a whole number ≥ 0, or null |
+| `output_tokens` | number or null | from the API response `usage`; null if absent | a whole number ≥ 0, or null |
+| `cost_usd` | number or null | from `configs/model-prices.json`; null when tokens or the price are missing | a number worked out on the server, or null |
+| `price_missing` | boolean | true when the model id has no confirmed price in the table | true or false |
+| `latency_ms` | number | server time spent on the attempt | a whole number ≥ 0 |
+| `status` | string | `ok`, `error`, `blocked_rate` (proxy 429 on `claude_complete`), `blocked_budget` (Candling daily budget used up) | one of those four |
+| `error_code` | number, string or null | HTTP status or a short code when status is not `ok`. Never an error message body. | an HTTP status (100–599), one of the short codes below, or null |
 
-`run_id`, `skill` and `step` must match `/^[a-z0-9:_\/-]{1,40}$/i`; anything else is null.
+**Skill names** (call records): `write-spec`, `type-resolution`, `sprite-gen`, `feature-build`,
+`orbital`, `new-screen`, `config-entry`, `episode-draft`, `build-it`, `submission-interpret`,
+`scribe-brief`, `scribe-chat`, `config-gen`, `jaguar-review`, `other`.
+
+**Step names** (call records): `interpret`, `generate`, `generate-2`, `generate-new`, `repair`,
+`review`, `act`, `patch`, `brief`, `chat`, `other`.
+
+These are the names the pages and the Candling checker really send (collected from
+`games/cannon-master.html`, `games/dragon-scribe.html`, `nick.html`, `mission-control.html` and
+`netlify/functions/candle.mjs`; a test re-reads those files and fails when a name is used that is
+not listed). There is no pattern rule any more: an earlier version kept any short tidy label, and
+a short tidy label can be a child's name. A new skill or step must be added to the list in
+`netlify/functions/lib/ledger.js` (and this file) or it is recorded as `other`.
+
+**`door`, `skill`, `step` and `run_id` on a call record are untrusted labels.** They are
+self-reported by whoever sends the request, and `claude_complete` has no authentication: anyone
+who can reach the endpoint can claim any door, any listed skill and any UUID as a run id. Read
+them as "what the caller said", not as proof of where a call came from. The model endpoint
+having no auth is a known open item for the owner; it is not changed here.
 
 Short `error_code` values: `no_api_key`, `missing_messages`, `invalid_messages`,
 `fetch_failed`, `bad_reply`, `timeout`, `rate_limited`, `budget_exhausted`, or the model API's HTTP status.
@@ -135,7 +154,8 @@ before a reply) has `cost_usd: null`, not 0.
 
 A `claude_complete` request body may carry
 `meta: { door, skill, step, run_id }` — all optional. The proxy reads only those four
-keys from `meta`. A request with no `meta` is recorded with door `unknown`.
+keys from `meta`, and each goes through its fixed list (or the UUID check for `run_id`).
+A request with no `meta` is recorded with door `unknown` and null skill, step and run id.
 
 Skill and step names in use: `nick` → `config-gen` / `generate`, `generate-2`;
 `portal:cannon-master` → `submission-interpret` / `interpret`;
@@ -151,8 +171,10 @@ steps in a run record but no call records.
 1. A record is built from an explicit field allowlist. Anything else a caller sends is dropped.
 2. No prompt text, message content, submission text, image data, kid names, IP addresses,
    request headers or API keys can reach a record.
-3. Every stored value is a number, a boolean, a server-made id or timestamp, or a short
-   label that passed the pattern above. Free text has nowhere to go.
+3. Every stored value is a number, a boolean, a timestamp, a UUID, a 12-character hash, or a
+   name from a fixed list written in the code. No field of any record type accepts a
+   pattern-matched label or any other caller text. Free text has nowhere to go. The tables in
+   sections 3, 5 and 6 say, field by field, what each can contain.
 4. Actor identity (who made the call) is not stored in call records at all.
 5. Error bodies are never stored, because they can echo prompt text. Only a status or short code.
 6. A ledger failure never changes what the caller gets, and a slow store cannot hold a reply
@@ -176,27 +198,35 @@ for a submission (today: enemy submissions, "Preview & Approve"). Regenerate sta
 run. The run closes, and one record is sent, when the approve flow that followed the preview
 finishes (success, failure or an error), or when the preview is closed without approving.
 
-Fields — exactly these, no others:
+Fields — exactly these, no others. The last column says everything the field can contain.
 
-| Field | Type | Definition |
-|---|---|---|
-| `run_id` | string | made in the browser when the run opens (a UUID); the same id is on the run's call records |
-| `ts` | string | ISO 8601 UTC time the record was written, set on the server |
-| `door` | string | a Door value; `mission-control` for every run today |
-| `actor_handle` | string | the portal the submission came through: `cannon-master`, `dragon-scribe` or `other`. A portal handle, never a person's name |
-| `pipeline` | string or null | `pipeline-v3` |
-| `started` | string or null | when the preview pipeline started (browser clock) |
-| `ended` | string or null | when the run closed (browser clock) |
-| `steps` | object | one status for each of `write-spec`, `type-resolution`, `sprite-gen`, `feature-build` (table below) |
-| `dinged_skills` | array | the delivery log's `dingedSkills`, limited to known skill names |
-| `infra_error_steps` | array | skills that had a model call fail with a rate limit, a 5xx reply or no reply during the run |
-| `delivery_type` | string or null | the delivery log's `deliveryType`; null when nothing was delivered or logged |
-| `is_new_type` | boolean | the delivery log's `isNewType` |
-| `mapped_from` | string or null | the delivery log's `mappedFrom` when it matches `/^[a-z0-9_-]{1,24}$/i`, else null |
-| `outcome` | string | an Outcome value (table below) |
-| `regenerate_count` | number or null | Regenerate clicks during the run |
-| `spec_quality` | number or null | 0–3, or null when not scored. Provisional: see section 7 |
-| `exploratory` | boolean | true when `spec_quality` is 0 or 1. Worked out on the server from `spec_quality` |
+| Field | Type | Definition | Can contain |
+|---|---|---|---|
+| `run_id` | string | made in the browser when the run opens; the same id is on the run's call records | a UUID (lower case). A record whose run id is not a UUID is refused with a 400 |
+| `ts` | string | ISO 8601 UTC time the record was written | a timestamp made on the server |
+| `door` | string | a Door value; `mission-control` for every run today | one of the seven Door values; anything else is `unknown` |
+| `actor_handle` | string | the portal the submission came through. A portal handle, never a person's name | `cannon-master`, `dragon-scribe` or `other` |
+| `pipeline` | string or null | which pipeline ran | `pipeline-v3`, `other` for any other value, null when none was sent |
+| `started` | string or null | when the preview pipeline started (browser clock) | a timestamp in the exact form `YYYY-MM-DDTHH:MM:SS.mmmZ`, or null |
+| `ended` | string or null | when the run closed (browser clock) | the same |
+| `steps` | object | one status for each of `write-spec`, `type-resolution`, `sprite-gen`, `feature-build` (table below) | exactly those four keys, each `ok`, `failed`, `skipped`, `fallback` or `unknown` |
+| `dinged_skills` | array | the delivery log's `dingedSkills` | known skill names (list below), each at most once; anything else is left out |
+| `infra_error_steps` | array | skills that had a model call fail with a rate limit, a 5xx reply or no reply during the run | the same |
+| `delivery_type` | string or null | the delivery log's `deliveryType`; null when nothing was delivered or logged | one of the delivery types listed below, `other` for any other value, or null |
+| `is_new_type` | boolean | the delivery log's `isNewType` | true or false |
+| `was_mapped` | boolean | true when the delivery log has a `mappedFrom` (the kid's type was mapped onto an existing one). **The type name itself is not sent and not stored** | true or false |
+| `outcome` | string | an Outcome value (table below) | one of the four Outcome values; a record with any other value is refused with a 400 |
+| `regenerate_count` | number or null | Regenerate clicks during the run | a whole number ≥ 0, or null |
+| `spec_quality` | number or null | 0–3, or null when not scored. Provisional: see section 7 | 0, 1, 2, 3 or null |
+| `exploratory` | boolean | true when `spec_quality` is 0 or 1. Worked out on the server from `spec_quality` | true or false |
+
+Delivery types: `full_code`, `new_screen`, `secret`, `queued_for_build`, `artwork_saved`,
+`episode_greenlight`, `orbital`, `config_only`, `failed`, `episode_draft`, `built_deployed`,
+`ai_pass`, `intervention_required`, `other`. These are the values the app writes into a
+delivery-log entry.
+
+`was_mapped` replaced an earlier `mapped_from` field that kept the type name. A type name is
+made from what a child typed, so it is no longer kept anywhere in the ledger.
 
 Known skill names: `write-spec`, `type-resolution`, `sprite-gen`, `feature-build`, `orbital`,
 `new-screen`, `config-entry`, `episode-draft`, `build-it`.
@@ -247,15 +277,15 @@ Written through the proxy action `ledger_intervention` (Mission Control key requ
 as `intervention/<YYYY-MM-DD>/<ts-compact>-<intervention_id>`. Always a new record under a new
 key: the run record is never rewritten.
 
-| Field | Type | Definition |
-|---|---|---|
-| `intervention_id` | string | unique id generated on the server |
-| `ts` | string | time the record was written, set on the server |
-| `run_id` | string or null | the run the submission last went through, when this browser tab still knows it; else null |
-| `skill` | string | a known skill name |
-| `reason_code` | string | a Reason code; anything else is stored as `other` |
-| `rater` | string | `owner` or `el-jaguar` |
-| `retried` | boolean | true when the owner chose "Log & Retry" |
+| Field | Type | Definition | Can contain |
+|---|---|---|---|
+| `intervention_id` | string | unique id generated on the server | a UUID made on the server; whatever the caller sent is ignored |
+| `ts` | string | time the record was written | a timestamp made on the server |
+| `run_id` | string or null | the run the submission last went through, when this browser still knows it | a UUID (lower case) or null |
+| `skill` | string | a known skill name | one of the nine known skill names in section 5. An entry with any other value is refused and not written (it is not stored as `other`: an intervention on no known skill has no use) |
+| `reason_code` | string | a Reason code | one of the six Reason codes; anything else is `other` |
+| `rater` | string | who classified it | `owner` or `el-jaguar`; an entry with any other value is refused |
+| `retried` | boolean | true when the owner chose "Log & Retry" | true or false |
 
 **Batches.** A `ledger_intervention` request carries either one `record` or `records`, a list of
 1 to 8 entries. Each entry is checked on its own and written as its own record under its own key.
@@ -359,6 +389,10 @@ Known limits of run records:
 - `actor_handle` follows Mission Control's own rule: a submission whose original came from the
   Cannon Master portal is `cannon-master`, even when the Dragon Scribe wrote it up.
 - `started` and `ended` come from the browser's clock; `ts` comes from the server's.
-- The privacy rules in section 4 apply to run and intervention records unchanged. The short-label
-  fields (`pipeline`, `delivery_type`, `mapped_from`) accept only one short word-like token each.
+- The privacy rules in section 4 apply to run and intervention records unchanged. `pipeline` and
+  `delivery_type` are names from fixed lists, and `was_mapped` is a boolean; none of the three
+  record types has a field that keeps a caller's own words.
+- Run and intervention records need the Mission Control key, so their values come from the
+  owner's browser. Call records do not (section 3): their `door`, `skill`, `step` and `run_id`
+  are untrusted.
 

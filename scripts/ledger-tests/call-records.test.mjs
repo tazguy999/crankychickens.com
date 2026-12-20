@@ -2,7 +2,7 @@
 // Fellowship Model: Gather the Party (arrange), Do Adventure (act), Claim the Treasure (assert).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CALL_FIELDS, fakeStore, brokenStore, hangingStore, flakyStore, fakeModel, modelReply, freshIp, proxyEvent, wireProxy, loadLedger, loadCandle, candleFlags } from './helpers.mjs';
+import { CALL_FIELDS, KID_LABELS, fakeStore, brokenStore, hangingStore, flakyStore, fakeModel, modelReply, freshIp, proxyEvent, wireProxy, loadLedger, loadCandle, candleFlags } from './helpers.mjs';
 
 const MARKER = 'ZEBRA-MARKER-7f3a9c';
 
@@ -12,7 +12,7 @@ test('A model call through the proxy writes exactly one call record with door, s
   const event = proxyEvent({
     action: 'claude_complete', max_tokens: 5000, system: 'You name space chickens.',
     messages: [{ role: 'user', content: 'Name my chicken.' }],
-    meta: { door: 'portal:cannon-master', skill: 'config-gen', step: 'generate', run_id: 'run-42' },
+    meta: { door: 'portal:cannon-master', skill: 'config-gen', step: 'generate', run_id: '4a1e2b3c-0d4e-4f5a-8b6c-7d8e9f0a1b2c' },
   });
 
   // Do Adventure
@@ -27,7 +27,7 @@ test('A model call through the proxy writes exactly one call record with door, s
   assert.equal(rec.door, 'portal:cannon-master');
   assert.equal(rec.skill, 'config-gen');
   assert.equal(rec.step, 'generate');
-  assert.equal(rec.run_id, 'run-42');
+  assert.equal(rec.run_id, '4a1e2b3c-0d4e-4f5a-8b6c-7d8e9f0a1b2c');
   assert.equal(rec.model, 'claude-sonnet-4-6');
   assert.equal(rec.status, 'ok');
   assert.equal(rec.error_code, null);
@@ -107,8 +107,8 @@ test('No call record contains prompt text or submission text', async () => {
   const rec = store.records()[0];
   assert.deepEqual(Object.keys(rec).sort(), [...CALL_FIELDS].sort(), 'the record holds exactly the allowlisted fields');
   assert.equal(rec.door, 'unknown');
-  assert.equal(rec.skill, null);
-  assert.equal(rec.step, null);
+  assert.equal(rec.skill, 'other', 'a skill name that is not on the list is stored as other');
+  assert.equal(rec.step, 'other');
   assert.equal(rec.run_id, null);
   assert.equal(rec.model, 'claude-sonnet-4-6');
 });
@@ -271,14 +271,14 @@ test('Another record type can be added with its own field list, and only those f
   const ledger = loadLedger();
   const store = fakeStore();
   ledger.__resetForTests(); ledger.__setStoreForTests(store);
-  ledger.defineRecordType('run', { ts: ledger.clean.ts, run_id: ledger.clean.label, outcome: ledger.clean.oneOf(['approved', 'failed']), interventions: ledger.clean.count });
+  ledger.defineRecordType('run', { ts: ledger.clean.ts, run_id: ledger.clean.runId, outcome: ledger.clean.oneOf(['approved', 'failed']), interventions: ledger.clean.count });
 
   // Do Adventure
-  const result = await ledger.writeRecord('run', { run_id: 'run-42', outcome: 'approved', interventions: 0, notes: MARKER, outcomeText: MARKER });
+  const result = await ledger.writeRecord('run', { run_id: '4a1e2b3c-0d4e-4f5a-8b6c-7d8e9f0a1b2c', outcome: 'approved', interventions: 0, notes: MARKER, outcomeText: MARKER });
 
   // Claim the Treasure
   assert.equal(result.ok, true);
-  assert.match(store.keys()[0], /^run\/\d{4}-\d\d-\d\d\/\d{8}T\d{9}Z-run-42$/);
+  assert.match(store.keys()[0], /^run\/\d{4}-\d\d-\d\d\/\d{8}T\d{9}Z-4a1e2b3c-0d4e-4f5a-8b6c-7d8e9f0a1b2c$/);
   assert.deepEqual(Object.keys(store.records()[0]).sort(), ['interventions', 'outcome', 'run_id', 'ts']);
   assert.ok(!JSON.stringify(store.records()).includes(MARKER));
 });
@@ -393,4 +393,57 @@ test('The whole Candling check tells the review when its 9,300 ms budget ends', 
   const { deadline } = seen[0].extra || {};
   assert.equal(typeof deadline, 'number', 'the review is told when the budget ends');
   assert.ok(deadline >= began + 9300 && deadline <= seen[0].at + 9300, 'the deadline is 9,300 ms after the check began');
+});
+
+test('A kid-name-like string in every field of a call request is stored in none of them', async () => {
+  // Gather the Party
+  const { proxy, store } = wireProxy();
+  const ask = (name) => {
+    const everyField = Object.fromEntries(CALL_FIELDS.map(f => [f, name]));
+    return proxy.handler(proxyEvent({
+      action: 'claude_complete', messages: [{ role: 'user', content: 'hi' }],
+      ...everyField, max_tokens: 100,
+      meta: { ...everyField, door: name, skill: name, step: name, run_id: name, pipeline: name, delivery_type: name, mapped_from: name },
+    }));
+  };
+
+  // Do Adventure
+  const replies = [];
+  for (const name of KID_LABELS) replies.push(await ask(name));
+
+  // Claim the Treasure
+  assert.deepEqual(replies.map(r => r.statusCode), KID_LABELS.map(() => 200));
+  const recs = store.records();
+  assert.equal(recs.length, KID_LABELS.length);
+  for (const rec of recs) {
+    assert.deepEqual(Object.keys(rec).sort(), [...CALL_FIELDS].sort());
+    for (const [field, value] of Object.entries(rec)) assert.ok(!KID_LABELS.includes(value), field + ' kept caller text: ' + value);
+    assert.equal(rec.door, 'unknown');
+    assert.equal(rec.skill, 'other');
+    assert.equal(rec.step, 'other');
+    assert.equal(rec.run_id, null);
+    assert.equal(rec.model, 'claude-sonnet-4-6');
+    assert.equal(rec.status, 'ok');
+    assert.equal(rec.error_code, null);
+  }
+  const keys = store.keys().join(' ');
+  for (const name of KID_LABELS.filter(n => n.length > 1)) assert.ok(!keys.includes(name), 'not in a key either');
+});
+
+test('A call record keeps a skill, a step and a run id only when they are on the lists or shaped like a UUID', () => {
+  // Gather the Party
+  const ledger = loadLedger();
+
+  // Do Adventure
+  const known = ledger.readMeta({ door: 'nick', skill: 'config-gen', step: 'generate-2', run_id: '4A1E2B3C-0D4E-4F5A-8B6C-7D8E9F0A1B2C' });
+  const unknown = ledger.readMeta({ door: 'nick', skill: 'emma-smith-age-7', step: 'kidname', run_id: 'run-42' });
+  const absent = ledger.readMeta({ door: 'nick' });
+  const odd = ledger.readMeta({ skill: { name: 'config-gen' }, step: ['generate'], run_id: 42 });
+
+  // Claim the Treasure
+  assert.deepEqual(known, { door: 'nick', skill: 'config-gen', step: 'generate-2', run_id: '4a1e2b3c-0d4e-4f5a-8b6c-7d8e9f0a1b2c' });
+  assert.deepEqual(unknown, { door: 'nick', skill: 'other', step: 'other', run_id: null });
+  assert.deepEqual(absent, { door: 'nick', skill: null, step: null, run_id: null }, 'nothing sent stays null, it is not called other');
+  assert.deepEqual(odd, { door: 'unknown', skill: 'other', step: 'other', run_id: null });
+  assert.equal(ledger.clean.label, undefined, 'the free short-label rule is gone');
 });

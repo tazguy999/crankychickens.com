@@ -24,15 +24,33 @@ const CALL_WRITE_LIMITS = { timeoutMs: 250, totalMs: 300 };
 
 const DOORS = ['portal:cannon-master', 'portal:dragon-scribe', 'nick', 'mission-control', 'candling', 'ci', 'unknown'];
 const STATUSES = ['ok', 'error', 'blocked_rate', 'blocked_budget'];
-const LABEL = /^[a-z0-9:_\/-]{1,40}$/i;
+// Skill and step names are fixed lists: the names the pages and the Candling checker really send
+// (games/cannon-master.html, games/dragon-scribe.html, nick.html, mission-control.html, candle.mjs),
+// plus the two pipeline skills that make no model call. A name that is not listed is stored as `other`.
+// There is no pattern-matched label any more: a short tidy string can still be a child's name.
+const CALL_SKILLS = [
+  'write-spec', 'type-resolution', 'sprite-gen', 'feature-build',                 // Mission Control pipeline
+  'orbital', 'new-screen', 'config-entry', 'episode-draft', 'build-it',           // Mission Control, other calls
+  'submission-interpret',                                                         // Cannon Master portal
+  'scribe-brief', 'scribe-chat',                                                  // Dragon Scribe portal (it also uses write-spec)
+  'config-gen',                                                                   // nick.html
+  'jaguar-review',                                                                // Candling
+  'other',
+];
+const CALL_STEPS = ['interpret', 'generate', 'generate-2', 'generate-new', 'repair', 'review', 'act', 'patch', 'brief', 'chat', 'other'];
+const ERROR_CODES = ['no_api_key', 'missing_messages', 'invalid_messages', 'fetch_failed', 'bad_reply', 'timeout', 'rate_limited', 'budget_exhausted'];
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MODEL_ID = /^[a-z0-9._:-]{1,60}$/i;
 const ISO_TS = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/;
-const RECORD_ID = /^[a-z0-9-]{8,64}$/i;
 
 // ── Value rules. Each takes anything and returns a safe value or null. ──
 const clean = {
-  label: v => (typeof v === 'string' && LABEL.test(v) ? v : null),
-  id: v => (typeof v === 'string' && RECORD_ID.test(v) ? v : null),
+  // A name from a fixed list. Nothing sent → null. Anything sent that is not on the list → 'other'.
+  named: list => v => (v === undefined || v === null ? null : list.includes(v) ? v : 'other'),
+  // A run id: a UUID (what the browser makes), stored in lower case. Anything else is null.
+  runId: v => (typeof v === 'string' && UUID.test(v) ? v.toLowerCase() : null),
+  // A record id made on the server (crypto.randomUUID). Anything else is null, and writeRecord makes a fresh one.
+  id: v => (typeof v === 'string' && UUID.test(v) ? v.toLowerCase() : null),
   ts: v => (typeof v === 'string' && ISO_TS.test(v) ? v : null),
   count: v => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.round(v) : null),
   number: v => (typeof v === 'number' && Number.isFinite(v) ? v : null),
@@ -40,18 +58,18 @@ const clean = {
   oneOf: (list, fallback = null) => v => (list.includes(v) ? v : fallback),
   hash12: v => (typeof v === 'string' && /^[0-9a-f]{12}$/.test(v) ? v : null),
   model: v => (typeof v === 'string' && MODEL_ID.test(v) ? v : 'unknown'),
-  // An HTTP status or a short code. Never a message.
-  code: v => (Number.isInteger(v) && v >= 100 && v <= 599 ? v : typeof v === 'string' && /^[a-z0-9_]{1,40}$/i.test(v) ? v : null),
+  // An HTTP status or one of the server's own short codes. Never a message.
+  code: v => (Number.isInteger(v) && v >= 100 && v <= 599 ? v : ERROR_CODES.includes(v) ? v : null),
 };
 
 // ── Record types: field name → value rule. The field list IS the allowlist. ──
 const CALL_FIELDS = {
   ts: clean.ts,
-  run_id: clean.label,
+  run_id: clean.runId,
   call_id: clean.id,
   door: clean.oneOf(DOORS, 'unknown'),
-  skill: clean.label,
-  step: clean.label,
+  skill: clean.named(CALL_SKILLS),
+  step: clean.named(CALL_STEPS),
   model: clean.model,
   prompt_version: clean.hash12,
   max_tokens_requested: clean.count,
@@ -106,7 +124,7 @@ function promptVersion(systemText) {
 // Reads only door, skill, step and run_id from a request's `meta`. Everything else in it is ignored.
 function readMeta(meta) {
   const m = meta && typeof meta === 'object' && !Array.isArray(meta) ? meta : {};
-  return { door: CALL_FIELDS.door(m.door), skill: clean.label(m.skill), step: clean.label(m.step), run_id: clean.label(m.run_id) };
+  return { door: CALL_FIELDS.door(m.door), skill: CALL_FIELDS.skill(m.skill), step: CALL_FIELDS.step(m.step), run_id: clean.runId(m.run_id) };
 }
 
 // ── The store ──
@@ -218,11 +236,12 @@ async function recordCall(info, opts = {}) {
 }
 
 module.exports = {
-  STORE_NAME, DOORS, STATUSES, CALL_WRITE_LIMITS, CALL_FIELD_NAMES: Object.keys(CALL_FIELDS),
+  STORE_NAME, DOORS, STATUSES, CALL_SKILLS, CALL_STEPS, ERROR_CODES, CALL_WRITE_LIMITS, CALL_FIELD_NAMES: Object.keys(CALL_FIELDS),
   clean, defineRecordType, writeRecord,
   readMeta, promptVersion, costOf, buildCallRecord, recordCall,
   droppedCount: () => dropped, countDropped,
   // Test seams. A store needs one method: async setJSON(key, value).
+  __fieldRulesForTests: (kind) => ({ ...(recordTypes[kind] || {}) }),
   __setStoreForTests: (store) => { testStore = store || null; },
   __resetForTests: () => { testStore = null; dropped = 0; for (const k of Object.keys(recordTypes)) if (k !== 'call') delete recordTypes[k]; },
 };

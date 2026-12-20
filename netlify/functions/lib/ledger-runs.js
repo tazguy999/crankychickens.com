@@ -19,7 +19,10 @@ const OUTCOMES = ['approved', 'cancelled_at_preview', 'failed', 'fallback_used']
 const ACTOR_HANDLES = ['cannon-master', 'dragon-scribe', 'other'];
 const REASON_CODES = ['wrong_intent', 'wrong_type', 'off_style', 'unsafe_content', 'broken_output', 'other'];
 const RATERS = ['owner', 'el-jaguar'];
-const SHORT_LABEL = /^[a-z0-9_-]{1,24}$/i;
+const PIPELINES = ['pipeline-v3', 'other'];
+// Every deliveryType the app writes into a delivery-log entry. Anything else is stored as `other`.
+const DELIVERY_TYPES = ['full_code', 'new_screen', 'secret', 'queued_for_build', 'artwork_saved', 'episode_greenlight',
+  'orbital', 'config_only', 'failed', 'episode_draft', 'built_deployed', 'ai_pass', 'intervention_required', 'other'];
 
 const stepStatus = clean.oneOf(STEP_STATUSES, 'unknown');
 // Always exactly the four pipeline steps, each a status from the list. Extra keys are dropped.
@@ -38,19 +41,19 @@ const skillListRule = v => {
 const specQualityRule = v => (Number.isInteger(v) && v >= 0 && v <= 3 ? v : null);
 
 const RUN_FIELDS = {
-  run_id: clean.label,
+  run_id: clean.runId,
   ts: clean.ts,
   door: clean.oneOf(ledger.DOORS, 'unknown'),
   actor_handle: clean.oneOf(ACTOR_HANDLES, 'other'),
-  pipeline: clean.label,
+  pipeline: clean.named(PIPELINES),
   started: clean.ts,
   ended: clean.ts,
   steps: stepsRule,
   dinged_skills: skillListRule,
   infra_error_steps: skillListRule,
-  delivery_type: clean.label,
+  delivery_type: clean.named(DELIVERY_TYPES),
   is_new_type: clean.flag,
-  mapped_from: v => (typeof v === 'string' && SHORT_LABEL.test(v) ? v : null),
+  was_mapped: clean.flag,
   outcome: clean.oneOf(OUTCOMES, null),
   regenerate_count: clean.count,
   spec_quality: specQualityRule,
@@ -59,7 +62,7 @@ const RUN_FIELDS = {
 const INTERVENTION_FIELDS = {
   intervention_id: clean.id,
   ts: clean.ts,
-  run_id: clean.label,
+  run_id: clean.runId,
   skill: clean.oneOf(SKILLS, null),
   reason_code: clean.oneOf(REASON_CODES, 'other'),
   rater: clean.oneOf(RATERS, null),
@@ -77,13 +80,13 @@ const plain = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : null);
 // Write one run record. Never throws.
 //   record: what the page sent. Only RUN_FIELDS are read.
 //   opts:   as for ledger.writeRecord ({ lambdaEvent })
-// → 'invalid' (no usable run id or outcome; nothing written), 'recorded', or 'dropped' (the store failed)
+// → 'invalid' (no run id shaped like a UUID, or no known outcome; nothing written), 'recorded', or 'dropped' (the store failed)
 // `ts` is set here, so it is the time the record was written. `exploratory` is worked out here from
 // spec_quality (0 or 1), so the two can never disagree.
 async function writeRun(record, opts = {}) {
   try {
     const r = plain(record);
-    if (!r || !clean.label(r.run_id) || !OUTCOMES.includes(r.outcome)) return 'invalid';
+    if (!r || !clean.runId(r.run_id) || !OUTCOMES.includes(r.outcome)) return 'invalid';
     const sq = specQualityRule(r.spec_quality);
     ensureTypes();
     const res = await ledger.writeRecord('run', { ...r, ts: new Date().toISOString(), spec_quality: sq, exploratory: sq !== null && sq <= 1 }, opts);
@@ -105,7 +108,8 @@ async function writeIntervention(record, opts = {}) {
 }
 
 module.exports = {
-  PIPELINE_STEPS, SKILLS, STEP_STATUSES, OUTCOMES, ACTOR_HANDLES, REASON_CODES, RATERS,
+  PIPELINE_STEPS, SKILLS, STEP_STATUSES, OUTCOMES, ACTOR_HANDLES, REASON_CODES, RATERS, PIPELINES, DELIVERY_TYPES,
+  __fieldRulesForTests: (kind) => ({ ...(kind === 'run' ? RUN_FIELDS : kind === 'intervention' ? INTERVENTION_FIELDS : {}) }),
   RUN_FIELD_NAMES: Object.keys(RUN_FIELDS), INTERVENTION_FIELD_NAMES: Object.keys(INTERVENTION_FIELDS),
   writeRun, writeIntervention,
 };

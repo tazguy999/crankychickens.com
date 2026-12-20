@@ -27,6 +27,12 @@
   var ACTOR_HANDLES = ['cannon-master', 'dragon-scribe', 'other'];
   var REASON_CODES = ['wrong_intent', 'wrong_type', 'off_style', 'unsafe_content', 'broken_output', 'other'];
   var RATERS = ['owner', 'el-jaguar'];
+  var PIPELINES = ['pipeline-v3', 'other'];
+  // The step names Mission Control's model calls carry. Anything else is sent as `other`.
+  var CALL_STEPS = ['interpret', 'generate', 'generate-new', 'repair', 'review', 'act', 'patch'];
+  // Every deliveryType the app writes into a delivery-log entry. Anything else is sent as `other`.
+  var DELIVERY_TYPES = ['full_code', 'new_screen', 'secret', 'queued_for_build', 'artwork_saved', 'episode_greenlight',
+    'orbital', 'config_only', 'failed', 'episode_draft', 'built_deployed', 'ai_pass', 'intervention_required', 'other'];
 
   // deliveryType values approve() writes → outcome. See the codebook table.
   var DELIVERED_TYPES = ['full_code', 'new_screen', 'secret', 'queued_for_build', 'artwork_saved', 'episode_greenlight'];
@@ -41,12 +47,14 @@
     wrong_placement: 'other',
   };
 
-  var LABEL = /^[a-z0-9:_\/-]{1,40}$/i;
-  var SHORT_LABEL = /^[a-z0-9_-]{1,24}$/i;
+  var UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
   function has(list, v) { return list.indexOf(v) !== -1; }
   function iso(ms) { return new Date(typeof ms === 'number' && isFinite(ms) ? ms : Date.now()).toISOString(); }
-  function label(v) { return typeof v === 'string' && LABEL.test(v) ? v : null; }
+  // No value this file returns is a pattern-matched label: each is an id, a time, a count, a boolean,
+  // or a name from a fixed list. A short tidy string can still be a child's name.
+  function runId(v) { return typeof v === 'string' && UUID.test(v) ? v.toLowerCase() : null; }
+  function named(list, v) { return v === undefined || v === null ? null : has(list, v) ? v : 'other'; }
   function round8(n) { return Math.round(n * 1e8) / 1e8; }
 
   // A run id. crypto.randomUUID where the browser has it; otherwise the same shape built by hand.
@@ -85,7 +93,7 @@
     var o = opts || {};
     var sq = specQuality(o.specInputs);
     return {
-      run_id: label(o.run_id) || newRunId(o.cryptoObj),
+      run_id: runId(o.run_id) || newRunId(o.cryptoObj),
       started: typeof o.now === 'number' ? o.now : Date.now(),
       actor_handle: actorHandle(o.from),
       regenerate_count: 0,
@@ -114,7 +122,7 @@
   }
   // The `meta` a claude_complete request carries. run is the open run, or null outside one.
   function callMeta(run, skill, step) {
-    return { door: DOOR, skill: label(skill), step: label(step), run_id: run && label(run.run_id) ? run.run_id : null };
+    return { door: DOOR, skill: named(SKILLS, skill), step: named(CALL_STEPS, step), run_id: run ? runId(run.run_id) : null };
   }
 
   // ── Step strings → statuses ──
@@ -170,7 +178,7 @@
     var steps = stepStatuses(merged);
     var sq = typeof r.spec_quality === 'number' && r.spec_quality >= 0 && r.spec_quality <= 3 ? Math.round(r.spec_quality) : null;
     return {
-      run_id: label(r.run_id),
+      run_id: runId(r.run_id),
       door: DOOR,
       actor_handle: actorHandle(r.actor_handle),
       pipeline: PIPELINE,
@@ -179,9 +187,9 @@
       steps: steps,
       dinged_skills: skillList(e && e.dingedSkills),
       infra_error_steps: skillList(r.infra_error_steps),
-      delivery_type: e && !o.cancelled ? label(e.deliveryType) : null,
+      delivery_type: e && !o.cancelled ? named(DELIVERY_TYPES, e.deliveryType) : null,
       is_new_type: !!(e && e.isNewType === true),
-      mapped_from: e && typeof e.mappedFrom === 'string' && SHORT_LABEL.test(e.mappedFrom) ? e.mappedFrom : null,
+      was_mapped: !!(e && e.mappedFrom),          // only whether a type was mapped; the type name is never sent
       outcome: outcomeOf(!!o.cancelled, e, steps),
       regenerate_count: typeof r.regenerate_count === 'number' && r.regenerate_count >= 0 ? Math.round(r.regenerate_count) : 0,
       spec_quality: sq,
@@ -208,7 +216,7 @@
       else if (codeBySkill[skill] === 'other') codeBySkill[skill] = code;
     });
     return order.map(function (skill) {
-      return { run_id: label(o.run_id), skill: skill, reason_code: codeBySkill[skill], rater: has(RATERS, o.rater) ? o.rater : 'owner', retried: o.retried === true };
+      return { run_id: runId(o.run_id), skill: skill, reason_code: codeBySkill[skill], rater: has(RATERS, o.rater) ? o.rater : 'owner', retried: o.retried === true };
     });
   }
 
@@ -308,6 +316,7 @@
   return {
     DOOR: DOOR, PIPELINE: PIPELINE, PIPELINE_STEPS: PIPELINE_STEPS, SKILLS: SKILLS, STEP_STATUSES: STEP_STATUSES,
     OUTCOMES: OUTCOMES, ACTOR_HANDLES: ACTOR_HANDLES, REASON_CODES: REASON_CODES, RATERS: RATERS, NQR_REASON_CODES: NQR_REASON_CODES,
+    PIPELINES: PIPELINES, CALL_STEPS: CALL_STEPS, DELIVERY_TYPES: DELIVERY_TYPES,
     newRunId: newRunId, actorHandle: actorHandle, specQuality: specQuality,
     startRun: startRun, noteRegenerate: noteRegenerate, noteSteps: noteSteps, noteCallResult: noteCallResult, callMeta: callMeta,
     stepStatus: stepStatus, stepStatuses: stepStatuses, buildRunPayload: buildRunPayload,

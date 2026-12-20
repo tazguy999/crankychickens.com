@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import {
-  RUN_FIELDS, INTERVENTION_FIELDS, PIPELINE_STEPS, brokenStore, deliveryEntry, freshIp, keyedEvent, loadRunLib, proxyEvent, wireProxy, TEST_MC_KEY,
+  RUN_FIELDS, INTERVENTION_FIELDS, PIPELINE_STEPS, brokenStore, deliveryEntry, freshIp, KID_LABELS, CALL_FIELDS, keyedEvent, loadRunLib, proxyEvent, wireProxy, TEST_MC_KEY,
 } from './helpers.mjs';
 
 const MARKER = 'ZEBRA MARKER 7f3a9c';          // has spaces, like real kid text
@@ -56,7 +56,8 @@ test('A Pipeline v3 run writes one run record whose step statuses match its deli
   assert.equal(rec.delivery_type, 'full_code');
   assert.equal(rec.outcome, 'approved');
   assert.equal(rec.is_new_type, false);
-  assert.equal(rec.mapped_from, null);
+  assert.equal(rec.was_mapped, false);
+  assert.equal(rec.mapped_from, undefined, 'no type name is stored');
   assert.deepEqual(rec.dinged_skills, []);
   assert.deepEqual(rec.infra_error_steps, []);
   assert.equal(rec.regenerate_count, 0);
@@ -203,7 +204,7 @@ test('A run record never contains the kid\'s name or what they asked for', async
     kidName: MARKER, asked: MARKER, askedName: MARKER, submissionId: MARKER, description: MARKER, caption: MARKER,
     image: 'data:image/png;base64,' + MARKER, issues: [MARKER], notes: MARKER, note: MARKER, commitMsg: MARKER, junk: { deep: [MARKER] },
     run_id: 'aaaaaaaa-1111-4222-8333-bbbbbbbbbbbb',
-    actor_handle: MARKER, pipeline: MARKER, delivery_type: MARKER, mapped_from: MARKER, door: MARKER, started: MARKER, ended: MARKER,
+    actor_handle: MARKER, pipeline: MARKER, delivery_type: MARKER, mapped_from: MARKER, was_mapped: MARKER, door: MARKER, started: MARKER, ended: MARKER,
     steps: { 'write-spec': MARKER, 'sprite-gen': 'ok', extra: MARKER, [MARKER]: 'ok' },
     dinged_skills: ['sprite-gen', MARKER, { x: MARKER }], infra_error_steps: [MARKER],
     regenerate_count: MARKER, spec_quality: MARKER, exploratory: MARKER, is_new_type: MARKER, ts: MARKER,
@@ -228,9 +229,10 @@ test('A run record never contains the kid\'s name or what they asked for', async
   const bad = store.records().find(r => r.run_id === 'aaaaaaaa-1111-4222-8333-bbbbbbbbbbbb');
   assert.equal(bad.actor_handle, 'other');
   assert.equal(bad.door, 'unknown');
-  assert.equal(bad.pipeline, null);
-  assert.equal(bad.delivery_type, null);
-  assert.equal(bad.mapped_from, null);
+  assert.equal(bad.pipeline, 'other');
+  assert.equal(bad.delivery_type, 'other');
+  assert.equal(bad.was_mapped, false);
+  assert.equal(bad.mapped_from, undefined);
   assert.equal(bad.started, null);
   assert.deepEqual(bad.steps, { 'write-spec': 'unknown', 'type-resolution': 'unknown', 'sprite-gen': 'ok', 'feature-build': 'unknown' });
   assert.deepEqual(bad.dinged_skills, ['sprite-gen']);
@@ -294,14 +296,14 @@ test('A run record that names no run or no known outcome is turned away and noth
 
   // Do Adventure
   const replies = [];
-  for (const record of [{ ...good, run_id: null }, { ...good, run_id: 'has spaces in it' }, { ...good, outcome: 'won' }, null, 'text', []]) {
+  for (const record of [{ ...good, run_id: null }, { ...good, run_id: 'has spaces in it' }, { ...good, run_id: 'run-42' }, { ...good, run_id: 'emma-smith-age-7' }, { ...good, outcome: 'won' }, null, 'text', []]) {
     replies.push(await proxy.handler(keyedEvent({ action: 'ledger_run', record })));
   }
   const badSkill = await sendIntervention(proxy, { run_id: good.run_id, skill: 'not-a-skill', reason_code: 'other', rater: 'owner', retried: false });
   const badRater = await sendIntervention(proxy, { run_id: good.run_id, skill: 'sprite-gen', reason_code: 'other', rater: 'someone', retried: false });
 
   // Claim the Treasure
-  assert.deepEqual(replies.map(r => r.statusCode), [400, 400, 400, 400, 400, 400]);
+  assert.deepEqual(replies.map(r => r.statusCode), [400, 400, 400, 400, 400, 400, 400, 400], 'a run id must be a UUID');
   assert.deepEqual([badSkill.statusCode, badRater.statusCode], [400, 400]);
   assert.equal(store.writes, 0);
 });
@@ -546,7 +548,7 @@ test('Every model call in Mission Control carries door, skill and step', () => {
     assert.ok(lib.SKILLS.includes(t.skill), 'line ' + t.line + ' uses a skill name the ledger does not know: ' + t.skill);
   }
   assert.ok(helper, 'mission-control.html defines ledgerMeta(skill,step) on one line');
-  assert.deepEqual(meta({}, lib, { run_id: 'run-7' }), { door: 'mission-control', skill: 'sprite-gen', step: 'generate', run_id: 'run-7' });
+  assert.deepEqual(meta({}, lib, { run_id: '4a1e2b3c-0d4e-4f5a-8b6c-7d8e9f0a1b2c' }), { door: 'mission-control', skill: 'sprite-gen', step: 'generate', run_id: '4a1e2b3c-0d4e-4f5a-8b6c-7d8e9f0a1b2c' });
   assert.deepEqual(meta({}, lib, null), { door: 'mission-control', skill: 'sprite-gen', step: 'generate', run_id: null });
   assert.deepEqual(meta({}, undefined, null), { door: 'mission-control', skill: 'sprite-gen', step: 'generate', run_id: null },
     'calls are still tagged when the shared file failed to load');
@@ -591,7 +593,7 @@ test('The browser file and the server keep the same lists of skills, statuses, o
   const server = createRequire(import.meta.url)('../../netlify/functions/lib/ledger-runs.js');
 
   // Do Adventure
-  const names = ['PIPELINE_STEPS', 'SKILLS', 'STEP_STATUSES', 'OUTCOMES', 'ACTOR_HANDLES', 'REASON_CODES', 'RATERS'];
+  const names = ['PIPELINE_STEPS', 'SKILLS', 'STEP_STATUSES', 'OUTCOMES', 'ACTOR_HANDLES', 'REASON_CODES', 'RATERS', 'PIPELINES', 'DELIVERY_TYPES'];
   const browserLists = Object.fromEntries(names.map(n => [n, lib[n]]));
   const serverLists = Object.fromEntries(names.map(n => [n, server[n]]));
 
@@ -1008,4 +1010,176 @@ test('When the browser blocks storage the page carries on and the intervention i
   assert.equal(w.modal.open, false, 'the preview still closed');
   assert.deepEqual(w.sent.map(s => s.body.action), ['ledger_run', 'ledger_intervention']);
   assert.equal(w.sent[1].body.records[0].run_id, null);
+});
+
+// ── No field takes free text ──
+const GAMES = n => fileURLToPath(new URL('../../' + n, import.meta.url));
+
+test('A kid-name-like string in every field of a run record is stored in none of them', async () => {
+  // Gather the Party
+  const lib = loadRunLib();
+  const { proxy, store } = wireProxy();
+  const stuffed = (name, i) => {
+    const everyField = Object.fromEntries([...RUN_FIELDS, 'mapped_from', 'kidName', 'asked'].map(f => [f, name]));
+    return {
+      ...everyField,
+      run_id: '0000000' + i + '-1111-4222-8333-bbbbbbbbbbbb', outcome: 'approved',     // the two things a run record cannot do without
+      steps: { 'write-spec': name, 'type-resolution': name, 'sprite-gen': name, 'feature-build': name, [name]: 'ok' },
+      dinged_skills: [name], infra_error_steps: [name],
+    };
+  };
+  const honest = lib.buildRunPayload(lib.startRun({ now: T0, from: 'dragon-scribe', specInputs: goodInputs }),
+    deliveryEntry({ deliveryType: 'emma-smith-age-7', mappedFrom: 'kidname' }), { now: T0 + 1000 });
+
+  // Do Adventure
+  const replies = [];
+  for (const [i, name] of KID_LABELS.entries()) replies.push(await sendRun(proxy, stuffed(name, i)));
+  const asRunId = [];
+  for (const name of KID_LABELS) asRunId.push(await sendRun(proxy, { ...stuffed(name, 9), run_id: name }));
+  await sendRun(proxy, honest);
+
+  // Claim the Treasure
+  assert.deepEqual(replies.map(r => r.statusCode), KID_LABELS.map(() => 200));
+  assert.deepEqual(asRunId.map(r => r.statusCode), KID_LABELS.map(() => 400), 'a name is not a run id');
+  const recs = runsIn(store);
+  assert.equal(recs.length, KID_LABELS.length + 1);
+  const leaked = [];
+  const walk = (v, where) => {
+    if (typeof v === 'string') { if (KID_LABELS.includes(v)) leaked.push(where + '=' + v); }
+    else if (Array.isArray(v)) v.forEach((x, i) => walk(x, where + '[' + i + ']'));
+    else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) { if (KID_LABELS.includes(k)) leaked.push(where + ' key ' + k); walk(x, where + '.' + k); }
+  };
+  recs.forEach(r => walk(r, 'run'));
+  assert.deepEqual(leaked, [], 'no field kept caller text');
+  for (const rec of recs) assert.deepEqual(Object.keys(rec).sort(), [...RUN_FIELDS].sort());
+  const bad = recs.find(r => r.run_id === '00000000-1111-4222-8333-bbbbbbbbbbbb');
+  assert.equal(bad.pipeline, 'other');
+  assert.equal(bad.delivery_type, 'other');
+  assert.equal(bad.was_mapped, false, 'only the boolean true counts');
+  assert.equal(bad.door, 'unknown');
+  assert.equal(bad.actor_handle, 'other');
+  assert.equal(bad.started, null);
+  const good = recs.find(r => r.run_id === honest.run_id);
+  assert.equal(honest.delivery_type, 'other', 'the browser already sends other for a delivery type it does not know');
+  assert.equal(honest.was_mapped, true);
+  assert.equal(honest.mapped_from, undefined, 'the browser sends no type name');
+  assert.equal(good.delivery_type, 'other');
+  assert.equal(good.was_mapped, true);
+  assert.equal(good.pipeline, 'pipeline-v3');
+});
+
+test('A kid-name-like string in every field of an intervention record is stored in none of them', async () => {
+  // Gather the Party
+  const { proxy, store } = wireProxy();
+  const batchFor = name => [
+    { ...Object.fromEntries(INTERVENTION_FIELDS.map(f => [f, name])), skill: 'sprite-gen', rater: 'owner', note: name, kidName: name },
+    Object.fromEntries(INTERVENTION_FIELDS.map(f => [f, name])),                       // skill and rater are names too: refused
+  ];
+
+  // Do Adventure
+  const replies = [];
+  for (const name of KID_LABELS) replies.push(await proxy.handler(keyedEvent({ action: 'ledger_intervention', records: batchFor(name) })));
+
+  // Claim the Treasure
+  for (const r of replies) assert.deepEqual(JSON.parse(r.body), { recorded: 1, rejected: [1], dropped: [] });
+  const recs = interventionsIn(store);
+  assert.equal(recs.length, KID_LABELS.length);
+  for (const rec of recs) {
+    assert.deepEqual(Object.keys(rec).sort(), [...INTERVENTION_FIELDS].sort());
+    for (const [field, value] of Object.entries(rec)) assert.ok(!KID_LABELS.includes(value), field + ' kept caller text: ' + value);
+    assert.equal(rec.run_id, null);
+    assert.equal(rec.reason_code, 'other');
+    assert.equal(rec.retried, false);
+    assert.match(rec.intervention_id, UUID, 'the id is made on the server');
+    assert.match(rec.ts, ISO);
+  }
+});
+
+test('The run id made without crypto.randomUUID is still a UUID the server accepts', async () => {
+  // Gather the Party
+  const lib = loadRunLib();
+  const { proxy, store } = wireProxy();
+  const oldBrowser = { getRandomValues: a => { for (let i = 0; i < a.length; i++) a[i] = (i * 37 + 11) % 256; return a; } };
+
+  // Do Adventure
+  const withRandomValues = lib.newRunId(oldBrowser);
+  const withNothing = lib.newRunId({});
+  const run = lib.startRun({ now: T0, from: 'other', specInputs: goodInputs, cryptoObj: {} });
+  const res = await sendRun(proxy, lib.buildRunPayload(run, deliveryEntry(), { now: T0 + 1 }));
+  const meta = lib.callMeta(run, 'write-spec', 'interpret');
+
+  // Claim the Treasure
+  assert.match(withRandomValues, UUID);
+  assert.match(withNothing, UUID);
+  assert.match(run.run_id, UUID);
+  assert.equal(res.statusCode, 200);
+  assert.equal(runsIn(store)[0].run_id, run.run_id);
+  assert.equal(meta.run_id, run.run_id);
+});
+
+test('The browser tags a model call with other when the skill or step is not one it knows, and never with a made-up run id', () => {
+  // Gather the Party
+  const lib = loadRunLib();
+
+  // Do Adventure
+  const odd = lib.callMeta({ run_id: 'emma-smith-age-7' }, 'kidname', 'emma-smith-age-7');
+  const started = lib.startRun({ now: T0, from: 'other', run_id: 'kidname' });
+  const payload = lib.buildRunPayload({ ...started, run_id: 'kidname' }, deliveryEntry(), { now: T0 });
+
+  // Claim the Treasure
+  assert.deepEqual(odd, { door: 'mission-control', skill: 'other', step: 'other', run_id: null });
+  assert.match(started.run_id, UUID, 'a run id that is not a UUID is replaced with a fresh one');
+  assert.equal(payload.run_id, null);
+});
+
+test('Every skill and step name the pages and the Candling checker use is on the server\'s lists, and nothing else is', async () => {
+  // Gather the Party
+  const { createRequire } = await import('node:module');
+  const ledger = createRequire(import.meta.url)('../../netlify/functions/lib/ledger.js');
+  const read = n => fs.readFileSync(GAMES(n), 'utf8');
+  const used = { skills: new Set(), steps: new Set() };
+
+  // Do Adventure
+  for (const page of ['games/cannon-master.html', 'games/dragon-scribe.html', 'nick.html']) {
+    for (const m of read(page).matchAll(/meta:\{door:'[^']+',skill:'([^']+)',step:'([^']+)'\}/g)) { used.skills.add(m[1]); used.steps.add(m[2]); }
+  }
+  for (const m of read('mission-control.html').matchAll(/ledgerMeta\('([^']+)','([^']+)'\)/g)) { used.skills.add(m[1]); used.steps.add(m[2]); }
+  for (const m of read('netlify/functions/candle.mjs').matchAll(/skill: '([^']+)', step: '([^']+)'/g)) { used.skills.add(m[1]); used.steps.add(m[2]); }
+  for (const s of PIPELINE_STEPS) used.skills.add(s);        // type-resolution and feature-build: run-record skills with no model call
+
+  // Claim the Treasure
+  assert.equal(used.skills.size, 14, 'the scan found the fourteen skill names');
+  assert.deepEqual([...ledger.CALL_SKILLS].sort(), [...used.skills, 'other'].sort());
+  assert.deepEqual([...ledger.CALL_STEPS].sort(), [...used.steps, 'other'].sort());
+  const lib = loadRunLib();
+  for (const s of lib.SKILLS) assert.ok(ledger.CALL_SKILLS.includes(s), s);
+  for (const s of lib.CALL_STEPS) assert.ok(ledger.CALL_STEPS.includes(s), s);
+});
+
+test('No field of any record type is a free-text rule', async () => {
+  // Gather the Party
+  const { createRequire } = await import('node:module');
+  const req = createRequire(import.meta.url);
+  const ledger = req('../../netlify/functions/lib/ledger.js');
+  const runs = req('../../netlify/functions/lib/ledger-runs.js');
+  const probes = ['emma-smith-age-7', 'kidname', 'Emma', 'a', 'x1', 'emma:smith', 'emma/smith', 'emma_smith', 'emma.smith'];
+
+  // Do Adventure
+  const kept = [];
+  for (const [kind, rules] of [['call', ledger.__fieldRulesForTests('call')], ['run', runs.__fieldRulesForTests('run')], ['intervention', runs.__fieldRulesForTests('intervention')]]) {
+    for (const [field, rule] of Object.entries(rules)) {
+      for (const probe of probes) {
+        const out = JSON.stringify(rule(probe));
+        if (kind === 'call' && field === 'model') continue;        // set by the server from a constant, never read from a request (the call-record tests check that)
+        if (out !== undefined && out.includes(probe) && probe.length > 1) kept.push(kind + '.' + field + ' kept ' + probe);
+        if (probe.length === 1 && out === JSON.stringify(probe)) kept.push(kind + '.' + field + ' kept ' + probe);
+      }
+    }
+  }
+
+  // Claim the Treasure
+  assert.deepEqual(kept, []);
+  assert.deepEqual(Object.keys(ledger.__fieldRulesForTests('call')), CALL_FIELDS);
+  assert.deepEqual(Object.keys(runs.__fieldRulesForTests('run')), RUN_FIELDS);
+  assert.deepEqual(Object.keys(runs.__fieldRulesForTests('intervention')), INTERVENTION_FIELDS);
 });
