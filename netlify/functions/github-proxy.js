@@ -34,6 +34,27 @@ catch (e) { ledgerRuns = { writeRun: async () => 'dropped', writeIntervention: a
 const CLAUDE_MODEL = 'claude-sonnet-4-6';
 let fetchForTests = null; // tests swap in a fake model service; null means the real fetch
 
+// Ledger sends (ledger_run, ledger_intervention) are counted here, on their own, and never in
+// rateLimitMap above, so observation can not use up the allowance the site's real work relies on.
+const LEDGER_ACTIONS = ['ledger_run', 'ledger_intervention'];
+const LEDGER_RATE_LIMIT = 30; // ledger requests per IP per minute (a batch is one request)
+const LEDGER_BATCH_MAX = 8;   // intervention records in one ledger_intervention request
+const ledgerRateLimitMap = {};
+function checkLedgerRateLimit(ip) {
+  const now = Date.now();
+  if (!ledgerRateLimitMap[ip]) ledgerRateLimitMap[ip] = [];
+  ledgerRateLimitMap[ip] = ledgerRateLimitMap[ip].filter(t => now - t < RATE_WINDOW_MS);
+  if (ledgerRateLimitMap[ip].length >= LEDGER_RATE_LIMIT) return false;
+  ledgerRateLimitMap[ip].push(now);
+  return true;
+}
+// True only for a body that parses and names a ledger action. Anything else (bad JSON included)
+// takes the shared counter, exactly as before the ledger existed.
+function isLedgerRequest(rawBody) {
+  try { const b = JSON.parse(rawBody); return !!b && typeof b === 'object' && LEDGER_ACTIONS.includes(b.action); }
+  catch (e) { return false; }
+}
+
 function checkRateLimit(ip) {
   const now = Date.now();
   if (!rateLimitMap[ip]) rateLimitMap[ip] = [];
@@ -105,7 +126,12 @@ exports.handler = async (event) => {
 
   // Rate limit by IP
   const ip = event.headers['x-forwarded-for']?.split(',')[0]?.trim() || 'unknown';
-  if (!checkRateLimit(ip)) {
+  if (isLedgerRequest(event.body)) {
+    // Its own counter, checked before the key, so attempts without the key are limited too.
+    if (!checkLedgerRateLimit(ip)) {
+      return { statusCode: 429, headers: CORS, body: JSON.stringify({ error: 'Too many requests. Slow down!' }) };
+    }
+  } else if (!checkRateLimit(ip)) {
     return { statusCode: 429, headers: CORS, body: JSON.stringify({ error: 'Too many requests. Slow down!' }) };
   }
 
@@ -189,6 +215,21 @@ exports.handler = async (event) => {
   // ── LEDGER: RUN RECORD / INTERVENTION RECORD (Mission Control key required, checked above) ──
   // Observation only. A store failure still answers 200, so it can never get in the owner's way.
   // The reply says only whether a record was written; nothing the page sent is echoed back.
+  if (action === 'ledger_intervention' && body.records !== undefined) {
+    // A batch: one "Not quite right" submit, one request. Each entry is checked on its own and written
+    // as its own record. Good entries are written even when others are turned away; the reply names
+    // the turned-away and the dropped entries by their place in the batch (see the codebook, section 6).
+    const batch = body.records;
+    if (!Array.isArray(batch) || batch.length < 1 || batch.length > LEDGER_BATCH_MAX) {
+      return { statusCode: 400, headers: CORS, body: JSON.stringify({ error: 'Invalid ledger record' }) };
+    }
+    const results = await Promise.all(batch.map(async (entry) => {
+      try { return await ledgerRuns.writeIntervention(entry, { lambdaEvent: event }); }
+      catch (e) { return 'dropped'; }
+    }));
+    const places = (what) => results.map((r, i) => (r === what ? i : -1)).filter(i => i >= 0);
+    return ok(CORS, { recorded: places('recorded').length, rejected: places('invalid'), dropped: places('dropped') });
+  }
   if (action === 'ledger_run' || action === 'ledger_intervention') {
     let result = 'dropped';
     try {

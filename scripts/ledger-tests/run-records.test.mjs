@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import {
-  RUN_FIELDS, INTERVENTION_FIELDS, PIPELINE_STEPS, brokenStore, deliveryEntry, keyedEvent, loadRunLib, proxyEvent, wireProxy,
+  RUN_FIELDS, INTERVENTION_FIELDS, PIPELINE_STEPS, brokenStore, deliveryEntry, freshIp, keyedEvent, loadRunLib, proxyEvent, wireProxy, TEST_MC_KEY,
 } from './helpers.mjs';
 
 const MARKER = 'ZEBRA MARKER 7f3a9c';          // has spaces, like real kid text
@@ -694,7 +694,117 @@ test('Mission Control\'s wiring holds a cancelled run until the key is known, ne
   assert.equal(run.outcome, 'cancelled_at_preview');
   assert.deepEqual(run.infra_error_steps, ['write-spec']);
   assert.equal(run.steps['write-spec'], 'failed');
-  assert.deepEqual(w.sent[1].body.record, { run_id: run.run_id, skill: 'sprite-gen', reason_code: 'off_style', rater: 'owner', retried: false },
+  assert.deepEqual(w.sent[1].body.records, [{ run_id: run.run_id, skill: 'sprite-gen', reason_code: 'off_style', rater: 'owner', retried: false }],
     'a later Not Quite Right names the run its submission went through');
   assert.ok(!w.sent.some(s => s.raw.includes('ZEBRA')));
+});
+
+// ── Rate limits and batches ──
+const RUN_ID_A = 'aaaaaaaa-1111-4222-8333-bbbbbbbbbbbb';
+const iv = (over = {}) => ({ run_id: RUN_ID_A, skill: 'sprite-gen', reason_code: 'off_style', rater: 'owner', retried: false, ...over });
+
+test('Twenty-five run records from one address leave the model-call allowance untouched', async () => {
+  // Gather the Party
+  const lib = loadRunLib();
+  const { proxy, store, model } = wireProxy();
+  const ip = freshIp();
+  const runPayload = () => lib.buildRunPayload(lib.startRun({ now: T0, from: 'dragon-scribe', specInputs: goodInputs }), deliveryEntry(), { now: T0 + 1000 });
+
+  // Do Adventure
+  const ledgerReplies = [];
+  for (let i = 0; i < 25; i++) ledgerReplies.push(await proxy.handler(keyedEvent({ action: 'ledger_run', record: runPayload() }, TEST_MC_KEY, ip)));
+  const modelReplies = [];
+  for (let i = 0; i < 16; i++) modelReplies.push(await proxy.handler(proxyEvent({ action: 'claude_complete', messages: [{ role: 'user', content: 'hi' }] }, ip)));
+
+  // Claim the Treasure
+  assert.deepEqual(ledgerReplies.map(r => r.statusCode), Array(25).fill(200));
+  assert.equal(runsIn(store).length, 25);
+  assert.deepEqual(modelReplies.map(r => r.statusCode), [...Array(15).fill(200), 429], 'model calls are counted exactly as if no ledger request had been made');
+  assert.equal(model.calls.length, 15);
+});
+
+test('Ledger requests have their own limit of thirty a minute, counted before the key is checked', async () => {
+  // Gather the Party
+  const { proxy, store } = wireProxy();
+  const noKeyIp = freshIp(), keyedIp = freshIp();
+
+  // Do Adventure
+  const noKey = [];
+  for (let i = 0; i < 31; i++) noKey.push(await proxy.handler(keyedEvent({ action: 'ledger_intervention', record: iv() }, null, noKeyIp)));
+  const keyed = [];
+  for (let i = 0; i < 31; i++) keyed.push(await proxy.handler(keyedEvent({ action: 'ledger_intervention', record: iv() }, TEST_MC_KEY, keyedIp)));
+  const otherAction = await proxy.handler(proxyEvent({ action: 'no_such_action' }, keyedIp));
+
+  // Claim the Treasure
+  assert.deepEqual(noKey.map(r => r.statusCode), [...Array(30).fill(401), 429], 'attempts without the key are limited too');
+  assert.deepEqual(keyed.map(r => r.statusCode), [...Array(30).fill(200), 429]);
+  assert.equal(JSON.parse(keyed[30].body).error, 'Too many requests. Slow down!');
+  assert.equal(interventionsIn(store).length, 30, 'nothing is written without the key or over the limit');
+  assert.equal(otherAction.statusCode, 400, 'a full ledger limiter does not block the other actions');
+});
+
+test('A batch of three interventions writes three separate records with one request', async () => {
+  // Gather the Party
+  const { proxy, store } = wireProxy();
+  const batch = [iv({ skill: 'write-spec', reason_code: 'wrong_intent' }), iv({ skill: 'sprite-gen' }), iv({ skill: 'feature-build', reason_code: 'other', retried: true })];
+
+  // Do Adventure
+  const res = await proxy.handler(keyedEvent({ action: 'ledger_intervention', records: batch }));
+
+  // Claim the Treasure
+  assert.equal(res.statusCode, 200);
+  assert.deepEqual(JSON.parse(res.body), { recorded: 3, rejected: [], dropped: [] });
+  const recs = interventionsIn(store);
+  assert.equal(recs.length, 3);
+  assert.equal(store.overwrites, 0);
+  assert.equal(new Set(store.keys()).size, 3, 'three keys');
+  assert.equal(new Set(recs.map(r => r.intervention_id)).size, 3, 'three ids');
+  assert.deepEqual(recs.map(r => r.skill).sort(), ['feature-build', 'sprite-gen', 'write-spec']);
+  for (const r of recs) assert.deepEqual(Object.keys(r).sort(), [...INTERVENTION_FIELDS].sort());
+});
+
+test('A batch with one bad intervention still writes the good ones and says which was turned away', async () => {
+  // Gather the Party
+  const { proxy, store } = wireProxy();
+  const batch = [iv({ skill: 'write-spec' }), iv({ skill: MARKER }), iv({ skill: 'feature-build' }), 'not an object'];
+
+  // Do Adventure
+  const res = await proxy.handler(keyedEvent({ action: 'ledger_intervention', records: batch }));
+
+  // Claim the Treasure
+  assert.equal(res.statusCode, 200);
+  assert.deepEqual(JSON.parse(res.body), { recorded: 2, rejected: [1, 3], dropped: [] }, 'rejected entries are named by their place in the batch');
+  assert.deepEqual(interventionsIn(store).map(r => r.skill).sort(), ['feature-build', 'write-spec']);
+  assert.ok(!res.body.includes('ZEBRA') && !JSON.stringify([...store.entries.entries()]).includes('ZEBRA'));
+});
+
+test('A batch that is empty, too long or not a list is turned away whole', async () => {
+  // Gather the Party
+  const { proxy, store } = wireProxy();
+
+  // Do Adventure
+  const empty = await proxy.handler(keyedEvent({ action: 'ledger_intervention', records: [] }));
+  const nine = await proxy.handler(keyedEvent({ action: 'ledger_intervention', records: Array.from({ length: 9 }, () => iv()) }));
+  const notList = await proxy.handler(keyedEvent({ action: 'ledger_intervention', records: { 0: iv() } }));
+  const eight = await proxy.handler(keyedEvent({ action: 'ledger_intervention', records: Array.from({ length: 8 }, () => iv()) }));
+
+  // Claim the Treasure
+  assert.deepEqual([empty.statusCode, nine.statusCode, notList.statusCode], [400, 400, 400]);
+  assert.equal(eight.statusCode, 200);
+  assert.equal(interventionsIn(store).length, 8, 'only the batch of eight was written');
+});
+
+test('One Not Quite Right submit that names two skills sends one batched request', async () => {
+  // Gather the Party
+  const w = loadWiring();
+
+  // Do Adventure
+  w.ledgerIntervention(1766189000000, ['missed_intent', 'wrong_look', 'fell_back'], { missed_intent: 'write-spec', wrong_look: 'sprite-gen', fell_back: 'sprite-gen' }, true);
+  await tick();
+
+  // Claim the Treasure
+  assert.equal(w.sent.length, 1, 'one request for the whole submit');
+  assert.equal(w.sent[0].body.action, 'ledger_intervention');
+  assert.equal(w.sent[0].body.record, undefined);
+  assert.deepEqual(w.sent[0].body.records.map(r => [r.skill, r.reason_code, r.retried]), [['write-spec', 'wrong_intent', true], ['sprite-gen', 'off_style', true]]);
 });

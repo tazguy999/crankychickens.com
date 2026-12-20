@@ -254,8 +254,21 @@ key: the run record is never rewritten.
 | `rater` | string | `owner` or `el-jaguar` |
 | `retried` | boolean | true when the owner chose "Log & Retry" |
 
+**Batches.** A `ledger_intervention` request carries either one `record` or `records`, a list of
+1 to 8 entries. Each entry is checked on its own and written as its own record under its own key.
+A batch with a bad entry is **not** turned away whole: the good entries are written, and the reply
+`{ recorded: <count>, rejected: [places], dropped: [places] }` names the entries that were refused
+(unknown skill or rater, or not an object) and those the store failed to take, by their place in
+the list (0-based). Nothing a caller sent is echoed back. A list that is empty, longer than 8 or
+not a list gets a 400 and nothing is written.
+
+**Rate limit.** `ledger_run` and `ledger_intervention` requests have their own in-memory limit of
+30 a minute per IP address (a batch is one request). It is checked before the key, so attempts
+without the key are limited too. These requests are never counted in the shared per-IP counter
+that every other action uses, so ledger sends cannot use up the allowance for model calls.
+
 Source today: Mission Control's "Not quite right" form, in addition to what that form already
-writes to the delivery log. One submit makes one record per skill it names. Two ticked reasons
+writes to the delivery log. One submit makes one request holding one record per skill it names. Two ticked reasons
 that point at the same skill make one record, and a specific code wins over `other`. The
 owner's note is not sent. Every record so far is single-rater (`owner`); see section 2.
 

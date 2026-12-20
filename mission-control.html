@@ -470,7 +470,7 @@ function ledgerRunClose(cancelled){
     const run=mcRun, entry=cancelled?null:mcRunEntry, subId=mcRunSubId;
     mcRun=null; mcRunIdx=null; mcRunSubId=null; mcRunApproving=false; mcRunEntry=null;
     ledgerRememberRun(subId,run.run_id);
-    ledgerSend('ledger_run',LedgerRun.buildRunPayload(run,entry,{cancelled:cancelled}));
+    ledgerSend({action:'ledger_run',record:LedgerRun.buildRunPayload(run,entry,{cancelled:cancelled})});
   }catch(e){mcRun=null;}
 }
 // Which run a submission last went through, so a later "Not quite right" can name it. Kept in this tab only.
@@ -483,13 +483,14 @@ function ledgerRunFor(subId){try{return JSON.parse(sessionStorage.getItem('mc_le
 function ledgerIntervention(subId,reasons,reasonToSkill,retried){
   try{
     if(typeof LedgerRun==='undefined')return;
-    LedgerRun.interventionsFromNqr({reasons:reasons,reasonToSkill:reasonToSkill,run_id:ledgerRunFor(subId),retried:retried,rater:'owner'})
-      .forEach(function(rec){ledgerSend('ledger_intervention',rec);});
+    // One submit = one request: every skill it names goes in a single batch (the server takes up to 8).
+    const records=LedgerRun.interventionsFromNqr({reasons:reasons,reasonToSkill:reasonToSkill,run_id:ledgerRunFor(subId),retried:retried,rater:'owner'}).slice(0,8);
+    if(records.length)ledgerSend({action:'ledger_intervention',records:records});
   }catch(e){}
 }
 // Fire and forget. Uses the key Mission Control already holds for this session; never asks for it, never alerts.
-function ledgerSend(action,record){
-  try{mcLedgerQueue.push({action:action,record:record});if(mcLedgerQueue.length>50)mcLedgerQueue.shift();ledgerFlush();}catch(e){}
+function ledgerSend(body){
+  try{mcLedgerQueue.push(body);if(mcLedgerQueue.length>50)mcLedgerQueue.shift();ledgerFlush();}catch(e){}
 }
 function ledgerFlush(){
   try{
