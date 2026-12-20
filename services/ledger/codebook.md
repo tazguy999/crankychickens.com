@@ -117,18 +117,26 @@ Fields — exactly these, no others:
 `run_id`, `skill` and `step` must match `/^[a-z0-9:_\/-]{1,40}$/i`; anything else is null.
 
 Short `error_code` values: `no_api_key`, `missing_messages`, `invalid_messages`,
-`fetch_failed`, `timeout`, `rate_limited`, `budget_exhausted`, or the model API's HTTP status.
+`fetch_failed`, `bad_reply`, `timeout`, `rate_limited`, `budget_exhausted`, or the model API's HTTP status.
 
 Cost is `input_tokens × input price + output_tokens × output price`, in USD per million
-tokens. Prices are never estimated: a model without a confirmed price gets
+tokens, rounded to 8 decimal places. Where the price table lists a higher tier above a
+prompt-length threshold (Claude Haiku 5.5, over 100,000 input tokens), that tier prices
+the whole call. Prices are never estimated: a model without a confirmed price gets
 `cost_usd: null` and `price_missing: true`. Cache-token prices are not modelled, because
-neither call path uses prompt caching.
+neither call path uses prompt caching. A call with no token counts (blocked, or failed
+before a reply) has `cost_usd: null`, not 0.
 
 ### Request metadata (how a page names its door)
 
 A `claude_complete` request body may carry
 `meta: { door, skill, step, run_id }` — all optional. The proxy reads only those four
 keys from `meta`. A request with no `meta` is recorded with door `unknown`.
+
+Skill and step names in use: `nick` → `config-gen` / `generate`, `generate-2`;
+`portal:cannon-master` → `submission-interpret` / `interpret`;
+`portal:dragon-scribe` → `scribe-brief` / `brief`, `scribe-chat` / `chat`, `write-spec` / `generate`;
+`candling` → `jaguar-review` / `review`. Mission Control's calls are not tagged yet.
 
 ## 4. Privacy rules (enforced in code, not only written here)
 
