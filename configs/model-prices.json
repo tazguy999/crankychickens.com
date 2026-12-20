@@ -1,0 +1,17 @@
+{
+  "_about": "List prices for the models this site calls, in USD per million tokens. Read by netlify/functions/lib/ledger.js to fill cost_usd in call records. A price is never estimated: a model whose price could not be confirmed on an official Anthropic page must be set to null here, and its calls are recorded with cost_usd null and price_missing true.",
+  "_source": "https://platform.claude.com/docs/en/about-claude/pricing",
+  "_model_id_sources": [
+    "https://platform.claude.com/docs/en/models/sonnet-4-6/overview",
+    "https://platform.claude.com/docs/en/models/haiku-5-5/overview"
+  ],
+  "_read_on": "2026-12-19",
+  "_notes": "Base (standard, non-batch, global) input and output prices only. Cache-write, cache-read, batch and US-only-inference prices are not modelled because neither call path uses them. Claude Haiku 5.5 is priced in two tiers by prompt length (all input tokens): the 'over_prompt_tokens' block applies to the whole call when input tokens exceed the threshold.",
+  "models": {
+    "claude-sonnet-4-6": { "input_per_mtok": 3, "output_per_mtok": 15 },
+    "claude-haiku-5-5": {
+      "input_per_mtok": 0.10, "output_per_mtok": 0.50,
+      "over_prompt_tokens": { "threshold": 100000, "input_per_mtok": 0.50, "output_per_mtok": 2.50 }
+    }
+  }
+}
