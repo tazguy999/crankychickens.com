@@ -62,3 +62,38 @@ export const candleFlags = () => [{
     { value: 140, times: 1, sources: [{ where: 'meta description', snippet: '140 rooms of pure comfort.' }] },
   ],
 }];
+
+// ── Step 3: run records ──
+export const loadRunLib = () => require('../../js/ledger-run.js');   // the one file the browser and these tests share
+export const TEST_MC_KEY = 'test-mc-key-not-real';
+// A proxy request that carries the Mission Control key the way mission-control.html sends it.
+export function keyedEvent(body, key = TEST_MC_KEY, ip = freshIp()) {
+  process.env.MC_KEY = TEST_MC_KEY;
+  const e = proxyEvent(body, ip);
+  if (key) e.headers['x-mc-key'] = key;
+  return e;
+}
+export const RUN_FIELDS = [
+  'run_id', 'ts', 'door', 'actor_handle', 'pipeline', 'started', 'ended', 'steps', 'dinged_skills', 'infra_error_steps',
+  'delivery_type', 'is_new_type', 'mapped_from', 'outcome', 'regenerate_count', 'spec_quality', 'exploratory',
+];
+export const INTERVENTION_FIELDS = ['intervention_id', 'ts', 'run_id', 'skill', 'reason_code', 'rater', 'retried'];
+export const PIPELINE_STEPS = ['write-spec', 'type-resolution', 'sprite-gen', 'feature-build'];
+// A delivery-log entry shaped like the ones approve() in mission-control.html writes, with the app's real step strings.
+export function deliveryEntry(over = {}) {
+  return {
+    id: 1766190000000, timestamp: '2026-12-19T20:00:00.000Z', submissionId: 1766189000000,
+    kidName: 'Dragon Scribe', contribType: 'enemy', asked: 'a glowing fish', askedName: 'Glowfish',
+    targetGame: 'In Space', targetZone: 'Moon Base',
+    delivered: 'New fish "Glowfish" — sprite injected, config placed.', deliveryType: 'full_code',
+    issues: [], commitSha: null,
+    stepResults: {
+      'write-spec': '✅ A glowing fish that swims side to side',
+      'type-resolution': '✨ New type "fish" — generating sprite',
+      'sprite-gen': '✨ New drawCharacter_fish created',
+      'feature-build': '✅ placed at screen 2',
+    },
+    dingedSkills: [], isNewType: true,
+    ...over,
+  };
+}

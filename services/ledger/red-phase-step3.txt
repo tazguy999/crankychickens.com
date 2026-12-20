@@ -1,0 +1,3574 @@
+Red phase, Step 3 (run records and intervention records). Captured 2026-12-19 with: node --test scripts/ledger-tests/
+Tests were written before js/ledger-run.js existed, before the proxy had the ledger_run and ledger_intervention actions,
+and before mission-control.html was touched.
+Result: 34 tests, 12 pass (the Step 2 call-record tests), 22 fail (every Step 3 test). Full runner output follows.
+
+TAP version 13
+# Subtest: A model call through the proxy writes exactly one call record with door, skill, tokens and cost
+ok 1 - A model call through the proxy writes exactly one call record with door, skill, tokens and cost
+  ---
+  duration_ms: 18.38291
+  type: 'test'
+  ...
+# Subtest: A call stopped by the rate limit or the daily budget writes a record with a blocked status
+ok 2 - A call stopped by the rate limit or the daily budget writes a record with a blocked status
+  ---
+  duration_ms: 14.436239
+  type: 'test'
+  ...
+# Subtest: No call record contains prompt text or submission text
+ok 3 - No call record contains prompt text or submission text
+  ---
+  duration_ms: 0.738104
+  type: 'test'
+  ...
+# Subtest: A model service error is recorded as an error with only its status code, never its message
+ok 4 - A model service error is recorded as an error with only its status code, never its message
+  ---
+  duration_ms: 0.362907
+  type: 'test'
+  ...
+# Subtest: A failed ledger write does not fail the user's request
+ok 5 - A failed ledger write does not fail the user's request
+  ---
+  duration_ms: 1.695836
+  type: 'test'
+  ...
+# Subtest: A Candling review writes one call record with door candling
+ok 6 - A Candling review writes one call record with door candling
+  ---
+  duration_ms: 1.175991
+  type: 'test'
+  ...
+# Subtest: A request with no metadata is recorded with door unknown
+ok 7 - A request with no metadata is recorded with door unknown
+  ---
+  duration_ms: 0.398532
+  type: 'test'
+  ...
+# Subtest: An unknown model id records a null cost and flags the missing price
+ok 8 - An unknown model id records a null cost and flags the missing price
+  ---
+  duration_ms: 0.237362
+  type: 'test'
+  ...
+# Subtest: A model reply without usage is recorded with null tokens and a null cost
+ok 9 - A model reply without usage is recorded with null tokens and a null cost
+  ---
+  duration_ms: 0.478082
+  type: 'test'
+  ...
+# Subtest: Requests that are not model calls write nothing to the ledger and behave as before
+ok 10 - Requests that are not model calls write nothing to the ledger and behave as before
+  ---
+  duration_ms: 0.79087
+  type: 'test'
+  ...
+# Subtest: When Netlify Blobs is not set up, the request still succeeds and the record is counted as dropped
+ok 11 - When Netlify Blobs is not set up, the request still succeeds and the record is counted as dropped
+  ---
+  duration_ms: 4.404095
+  type: 'test'
+  ...
+# Subtest: Another record type can be added with its own field list, and only those fields are stored
+ok 12 - Another record type can be added with its own field list, and only those fields are stored
+  ---
+  duration_ms: 0.438027
+  type: 'test'
+  ...
+# Subtest: A Pipeline v3 run writes one run record whose step statuses match its delivery log
+not ok 13 - A Pipeline v3 run writes one run record whose step statuses match its delivery log
+  ---
+  duration_ms: 0.820237
+  type: 'test'
+  location: '<repo>/scripts/ledger-tests/run-records.test.mjs:23:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Cannot find module '../../js/ledger-run.js'
+    Require stack:
+    - <repo>/scripts/ledger-tests/helpers.mjs
+  code: 'MODULE_NOT_FOUND'
+  stack: |-
+    Function._resolveFilename (node:internal/modules/cjs/loader:1430:15)
+    defaultResolveImpl (node:internal/modules/cjs/loader:1040:19)
+    resolveForCJSWithHooks (node:internal/modules/cjs/loader:1045:22)
+    Function._load (node:internal/modules/cjs/loader:1216:25)
+    wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    Module.require (node:internal/modules/cjs/loader:1527:12)
+    require (node:internal/modules/helpers:147:16)
+    loadRunLib (file://<repo>/scripts/ledger-tests/helpers.mjs:67:33)
+    TestContext.<anonymous> (file://<repo>/scripts/ledger-tests/run-records.test.mjs:25:15)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+  ...
+# Subtest: Every step string the app writes maps to one status, and a missing step is unknown
+not ok 14 - Every step string the app writes maps to one status, and a missing step is unknown
+  ---
+  duration_ms: 0.249526
+  type: 'test'
+  location: '<repo>/scripts/ledger-tests/run-records.test.mjs:68:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Cannot find module '../../js/ledger-run.js'
+    Require stack:
+    - <repo>/scripts/ledger-tests/helpers.mjs
+  code: 'MODULE_NOT_FOUND'
+  stack: |-
+    Function._resolveFilename (node:internal/modules/cjs/loader:1430:15)
+    defaultResolveImpl (node:internal/modules/cjs/loader:1040:19)
+    resolveForCJSWithHooks (node:internal/modules/cjs/loader:1045:22)
+    Function._load (node:internal/modules/cjs/loader:1216:25)
+    wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    Module.require (node:internal/modules/cjs/loader:1527:12)
+    require (node:internal/modules/helpers:147:16)
+    loadRunLib (file://<repo>/scripts/ledger-tests/helpers.mjs:67:33)
+    TestContext.<anonymous> (file://<repo>/scripts/ledger-tests/run-records.test.mjs:70:15)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+  ...
+# Subtest: A Regenerate click raises regenerate_count and adds call records under the same run id
+not ok 15 - A Regenerate click raises regenerate_count and adds call records under the same run id
+  ---
+  duration_ms: 0.279528
+  type: 'test'
+  location: '<repo>/scripts/ledger-tests/run-records.test.mjs:95:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Cannot find module '../../js/ledger-run.js'
+    Require stack:
+    - <repo>/scripts/ledger-tests/helpers.mjs
+  code: 'MODULE_NOT_FOUND'
+  stack: |-
+    Function._resolveFilename (node:internal/modules/cjs/loader:1430:15)
+    defaultResolveImpl (node:internal/modules/cjs/loader:1040:19)
+    resolveForCJSWithHooks (node:internal/modules/cjs/loader:1045:22)
+    Function._load (node:internal/modules/cjs/loader:1216:25)
+    wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    Module.require (node:internal/modules/cjs/loader:1527:12)
+    require (node:internal/modules/helpers:147:16)
+    loadRunLib (file://<repo>/scripts/ledger-tests/helpers.mjs:67:33)
+    TestContext.<anonymous> (file://<repo>/scripts/ledger-tests/run-records.test.mjs:97:15)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+  ...
+# Subtest: A model call made outside any run is tagged for Mission Control with a null run id
+not ok 16 - A model call made outside any run is tagged for Mission Control with a null run id
+  ---
+  duration_ms: 0.149325
+  type: 'test'
+  location: '<repo>/scripts/ledger-tests/run-records.test.mjs:119:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Cannot find module '../../js/ledger-run.js'
+    Require stack:
+    - <repo>/scripts/ledger-tests/helpers.mjs
+  code: 'MODULE_NOT_FOUND'
+  stack: |-
+    Function._resolveFilename (node:internal/modules/cjs/loader:1430:15)
+    defaultResolveImpl (node:internal/modules/cjs/loader:1040:19)
+    resolveForCJSWithHooks (node:internal/modules/cjs/loader:1045:22)
+    Function._load (node:internal/modules/cjs/loader:1216:25)
+    wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    Module.require (node:internal/modules/cjs/loader:1527:12)
+    require (node:internal/modules/helpers:147:16)
+    loadRunLib (file://<repo>/scripts/ledger-tests/helpers.mjs:67:33)
+    TestContext.<anonymous> (file://<repo>/scripts/ledger-tests/run-records.test.mjs:121:15)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+  ...
+# Subtest: A run with low Spec Quality is flagged exploratory and left out of Intervention Rate
+not ok 17 - A run with low Spec Quality is flagged exploratory and left out of Intervention Rate
+  ---
+  duration_ms: 0.226907
+  type: 'test'
+  location: '<repo>/scripts/ledger-tests/run-records.test.mjs:130:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Cannot find module '../../js/ledger-run.js'
+    Require stack:
+    - <repo>/scripts/ledger-tests/helpers.mjs
+  code: 'MODULE_NOT_FOUND'
+  stack: |-
+    Function._resolveFilename (node:internal/modules/cjs/loader:1430:15)
+    defaultResolveImpl (node:internal/modules/cjs/loader:1040:19)
+    resolveForCJSWithHooks (node:internal/modules/cjs/loader:1045:22)
+    Function._load (node:internal/modules/cjs/loader:1216:25)
+    wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    Module.require (node:internal/modules/cjs/loader:1527:12)
+    require (node:internal/modules/helpers:147:16)
+    loadRunLib (file://<repo>/scripts/ledger-tests/helpers.mjs:67:33)
+    TestContext.<anonymous> (file://<repo>/scripts/ledger-tests/run-records.test.mjs:132:15)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+  ...
+# Subtest: Intervention Rate is unknown, not zero, when a skill has no non-exploratory runs
+not ok 18 - Intervention Rate is unknown, not zero, when a skill has no non-exploratory runs
+  ---
+  duration_ms: 0.12162
+  type: 'test'
+  location: '<repo>/scripts/ledger-tests/run-records.test.mjs:162:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Cannot find module '../../js/ledger-run.js'
+    Require stack:
+    - <repo>/scripts/ledger-tests/helpers.mjs
+  code: 'MODULE_NOT_FOUND'
+  stack: |-
+    Function._resolveFilename (node:internal/modules/cjs/loader:1430:15)
+    defaultResolveImpl (node:internal/modules/cjs/loader:1040:19)
+    resolveForCJSWithHooks (node:internal/modules/cjs/loader:1045:22)
+    Function._load (node:internal/modules/cjs/loader:1216:25)
+    wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    Module.require (node:internal/modules/cjs/loader:1527:12)
+    require (node:internal/modules/helpers:147:16)
+    loadRunLib (file://<repo>/scripts/ledger-tests/helpers.mjs:67:33)
+    TestContext.<anonymous> (file://<repo>/scripts/ledger-tests/run-records.test.mjs:164:15)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+  ...
+# Subtest: Spec Quality is unknown, and the run is not called exploratory, when its inputs are not available
+not ok 19 - Spec Quality is unknown, and the run is not called exploratory, when its inputs are not available
+  ---
+  duration_ms: 0.103357
+  type: 'test'
+  location: '<repo>/scripts/ledger-tests/run-records.test.mjs:176:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Cannot find module '../../js/ledger-run.js'
+    Require stack:
+    - <repo>/scripts/ledger-tests/helpers.mjs
+  code: 'MODULE_NOT_FOUND'
+  stack: |-
+    Function._resolveFilename (node:internal/modules/cjs/loader:1430:15)
+    defaultResolveImpl (node:internal/modules/cjs/loader:1040:19)
+    resolveForCJSWithHooks (node:internal/modules/cjs/loader:1045:22)
+    Function._load (node:internal/modules/cjs/loader:1216:25)
+    wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    Module.require (node:internal/modules/cjs/loader:1527:12)
+    require (node:internal/modules/helpers:147:16)
+    loadRunLib (file://<repo>/scripts/ledger-tests/helpers.mjs:67:33)
+    TestContext.<anonymous> (file://<repo>/scripts/ledger-tests/run-records.test.mjs:178:15)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+  ...
+# Subtest: A run record never contains the kid's name or what they asked for
+not ok 20 - A run record never contains the kid's name or what they asked for
+  ---
+  duration_ms: 0.285842
+  type: 'test'
+  location: '<repo>/scripts/ledger-tests/run-records.test.mjs:189:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Cannot find module '../../js/ledger-run.js'
+    Require stack:
+    - <repo>/scripts/ledger-tests/helpers.mjs
+  code: 'MODULE_NOT_FOUND'
+  stack: |-
+    Function._resolveFilename (node:internal/modules/cjs/loader:1430:15)
+    defaultResolveImpl (node:internal/modules/cjs/loader:1040:19)
+    resolveForCJSWithHooks (node:internal/modules/cjs/loader:1045:22)
+    Function._load (node:internal/modules/cjs/loader:1216:25)
+    wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    Module.require (node:internal/modules/cjs/loader:1527:12)
+    require (node:internal/modules/helpers:147:16)
+    loadRunLib (file://<repo>/scripts/ledger-tests/helpers.mjs:67:33)
+    TestContext.<anonymous> (file://<repo>/scripts/ledger-tests/run-records.test.mjs:191:15)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+  ...
+# Subtest: An intervention record never contains the note, the reasons text or the submission
+not ok 21 - An intervention record never contains the note, the reasons text or the submission
+  ---
+  duration_ms: 1.217103
+  type: 'test'
+  location: '<repo>/scripts/ledger-tests/run-records.test.mjs:245:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    400 !== 200
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 200
+  actual: 400
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/scripts/ledger-tests/run-records.test.mjs:257:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: A run record sent without the Mission Control key is refused and nothing is written
+not ok 22 - A run record sent without the Mission Control key is refused and nothing is written
+  ---
+  duration_ms: 1.67396
+  type: 'test'
+  location: '<repo>/scripts/ledger-tests/run-records.test.mjs:269:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Cannot find module '../../js/ledger-run.js'
+    Require stack:
+    - <repo>/scripts/ledger-tests/helpers.mjs
+  code: 'MODULE_NOT_FOUND'
+  stack: |-
+    Function._resolveFilename (node:internal/modules/cjs/loader:1430:15)
+    defaultResolveImpl (node:internal/modules/cjs/loader:1040:19)
+    resolveForCJSWithHooks (node:internal/modules/cjs/loader:1045:22)
+    Function._load (node:internal/modules/cjs/loader:1216:25)
+    wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    Module.require (node:internal/modules/cjs/loader:1527:12)
+    require (node:internal/modules/helpers:147:16)
+    loadRunLib (file://<repo>/scripts/ledger-tests/helpers.mjs:67:33)
+    TestContext.<anonymous> (file://<repo>/scripts/ledger-tests/run-records.test.mjs:271:15)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+  ...
+# Subtest: A run record that names no run or no known outcome is turned away and nothing is written
+not ok 23 - A run record that names no run or no known outcome is turned away and nothing is written
+  ---
+  duration_ms: 0.290916
+  type: 'test'
+  location: '<repo>/scripts/ledger-tests/run-records.test.mjs:289:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Cannot find module '../../js/ledger-run.js'
+    Require stack:
+    - <repo>/scripts/ledger-tests/helpers.mjs
+  code: 'MODULE_NOT_FOUND'
+  stack: |-
+    Function._resolveFilename (node:internal/modules/cjs/loader:1430:15)
+    defaultResolveImpl (node:internal/modules/cjs/loader:1040:19)
+    resolveForCJSWithHooks (node:internal/modules/cjs/loader:1045:22)
+    Function._load (node:internal/modules/cjs/loader:1216:25)
+    wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    Module.require (node:internal/modules/cjs/loader:1527:12)
+    require (node:internal/modules/helpers:147:16)
+    loadRunLib (file://<repo>/scripts/ledger-tests/helpers.mjs:67:33)
+    TestContext.<anonymous> (file://<repo>/scripts/ledger-tests/run-records.test.mjs:291:15)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+  ...
+# Subtest: A rate-limit error is recorded as an infrastructure error, separately from skill dings
+not ok 24 - A rate-limit error is recorded as an infrastructure error, separately from skill dings
+  ---
+  duration_ms: 0.365359
+  type: 'test'
+  location: '<repo>/scripts/ledger-tests/run-records.test.mjs:309:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Cannot find module '../../js/ledger-run.js'
+    Require stack:
+    - <repo>/scripts/ledger-tests/helpers.mjs
+  code: 'MODULE_NOT_FOUND'
+  stack: |-
+    Function._resolveFilename (node:internal/modules/cjs/loader:1430:15)
+    defaultResolveImpl (node:internal/modules/cjs/loader:1040:19)
+    resolveForCJSWithHooks (node:internal/modules/cjs/loader:1045:22)
+    Function._load (node:internal/modules/cjs/loader:1216:25)
+    wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    Module.require (node:internal/modules/cjs/loader:1527:12)
+    require (node:internal/modules/helpers:147:16)
+    loadRunLib (file://<repo>/scripts/ledger-tests/helpers.mjs:67:33)
+    TestContext.<anonymous> (file://<repo>/scripts/ledger-tests/run-records.test.mjs:311:15)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+  ...
+# Subtest: An intervention logged later is appended as its own record and the run record is not rewritten
+not ok 25 - An intervention logged later is appended as its own record and the run record is not rewritten
+  ---
+  duration_ms: 0.431453
+  type: 'test'
+  location: '<repo>/scripts/ledger-tests/run-records.test.mjs:338:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Cannot find module '../../js/ledger-run.js'
+    Require stack:
+    - <repo>/scripts/ledger-tests/helpers.mjs
+  code: 'MODULE_NOT_FOUND'
+  stack: |-
+    Function._resolveFilename (node:internal/modules/cjs/loader:1430:15)
+    defaultResolveImpl (node:internal/modules/cjs/loader:1040:19)
+    resolveForCJSWithHooks (node:internal/modules/cjs/loader:1045:22)
+    Function._load (node:internal/modules/cjs/loader:1216:25)
+    wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    Module.require (node:internal/modules/cjs/loader:1527:12)
+    require (node:internal/modules/helpers:147:16)
+    loadRunLib (file://<repo>/scripts/ledger-tests/helpers.mjs:67:33)
+    TestContext.<anonymous> (file://<repo>/scripts/ledger-tests/run-records.test.mjs:340:15)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+  ...
+# Subtest: The Not Quite Right reasons map to reason codes, one intervention per skill, and anything unmapped is other
+not ok 26 - The Not Quite Right reasons map to reason codes, one intervention per skill, and anything unmapped is other
+  ---
+  duration_ms: 0.197083
+  type: 'test'
+  location: '<repo>/scripts/ledger-tests/run-records.test.mjs:375:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Cannot find module '../../js/ledger-run.js'
+    Require stack:
+    - <repo>/scripts/ledger-tests/helpers.mjs
+  code: 'MODULE_NOT_FOUND'
+  stack: |-
+    Function._resolveFilename (node:internal/modules/cjs/loader:1430:15)
+    defaultResolveImpl (node:internal/modules/cjs/loader:1040:19)
+    resolveForCJSWithHooks (node:internal/modules/cjs/loader:1045:22)
+    Function._load (node:internal/modules/cjs/loader:1216:25)
+    wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    Module.require (node:internal/modules/cjs/loader:1527:12)
+    require (node:internal/modules/helpers:147:16)
+    loadRunLib (file://<repo>/scripts/ledger-tests/helpers.mjs:67:33)
+    TestContext.<anonymous> (file://<repo>/scripts/ledger-tests/run-records.test.mjs:377:15)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+  ...
+# Subtest: A cancelled preview is recorded with outcome cancelled at preview
+not ok 27 - A cancelled preview is recorded with outcome cancelled at preview
+  ---
+  duration_ms: 2.511498
+  type: 'test'
+  location: '<repo>/scripts/ledger-tests/run-records.test.mjs:392:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Cannot find module '../../js/ledger-run.js'
+    Require stack:
+    - <repo>/scripts/ledger-tests/helpers.mjs
+  code: 'MODULE_NOT_FOUND'
+  stack: |-
+    Function._resolveFilename (node:internal/modules/cjs/loader:1430:15)
+    defaultResolveImpl (node:internal/modules/cjs/loader:1040:19)
+    resolveForCJSWithHooks (node:internal/modules/cjs/loader:1045:22)
+    Function._load (node:internal/modules/cjs/loader:1216:25)
+    wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    Module.require (node:internal/modules/cjs/loader:1527:12)
+    require (node:internal/modules/helpers:147:16)
+    loadRunLib (file://<repo>/scripts/ledger-tests/helpers.mjs:67:33)
+    TestContext.<anonymous> (file://<repo>/scripts/ledger-tests/run-records.test.mjs:394:15)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+  ...
+# Subtest: Each delivery type the app writes maps to one outcome
+not ok 28 - Each delivery type the app writes maps to one outcome
+  ---
+  duration_ms: 0.267834
+  type: 'test'
+  location: '<repo>/scripts/ledger-tests/run-records.test.mjs:413:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Cannot find module '../../js/ledger-run.js'
+    Require stack:
+    - <repo>/scripts/ledger-tests/helpers.mjs
+  code: 'MODULE_NOT_FOUND'
+  stack: |-
+    Function._resolveFilename (node:internal/modules/cjs/loader:1430:15)
+    defaultResolveImpl (node:internal/modules/cjs/loader:1040:19)
+    resolveForCJSWithHooks (node:internal/modules/cjs/loader:1045:22)
+    Function._load (node:internal/modules/cjs/loader:1216:25)
+    wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    Module.require (node:internal/modules/cjs/loader:1527:12)
+    require (node:internal/modules/helpers:147:16)
+    loadRunLib (file://<repo>/scripts/ledger-tests/helpers.mjs:67:33)
+    TestContext.<anonymous> (file://<repo>/scripts/ledger-tests/run-records.test.mjs:415:15)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+  ...
+# Subtest: Cost per run is the sum of its calls, and is unknown when any call's price is missing
+not ok 29 - Cost per run is the sum of its calls, and is unknown when any call's price is missing
+  ---
+  duration_ms: 0.214825
+  type: 'test'
+  location: '<repo>/scripts/ledger-tests/run-records.test.mjs:443:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Cannot find module '../../js/ledger-run.js'
+    Require stack:
+    - <repo>/scripts/ledger-tests/helpers.mjs
+  code: 'MODULE_NOT_FOUND'
+  stack: |-
+    Function._resolveFilename (node:internal/modules/cjs/loader:1430:15)
+    defaultResolveImpl (node:internal/modules/cjs/loader:1040:19)
+    resolveForCJSWithHooks (node:internal/modules/cjs/loader:1045:22)
+    Function._load (node:internal/modules/cjs/loader:1216:25)
+    wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    Module.require (node:internal/modules/cjs/loader:1527:12)
+    require (node:internal/modules/helpers:147:16)
+    loadRunLib (file://<repo>/scripts/ledger-tests/helpers.mjs:67:33)
+    TestContext.<anonymous> (file://<repo>/scripts/ledger-tests/run-records.test.mjs:445:15)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+  ...
+# Subtest: A valuable run is approved, has no intervention and used no fallback
+not ok 30 - A valuable run is approved, has no intervention and used no fallback
+  ---
+  duration_ms: 0.212863
+  type: 'test'
+  location: '<repo>/scripts/ledger-tests/run-records.test.mjs:473:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Cannot find module '../../js/ledger-run.js'
+    Require stack:
+    - <repo>/scripts/ledger-tests/helpers.mjs
+  code: 'MODULE_NOT_FOUND'
+  stack: |-
+    Function._resolveFilename (node:internal/modules/cjs/loader:1430:15)
+    defaultResolveImpl (node:internal/modules/cjs/loader:1040:19)
+    resolveForCJSWithHooks (node:internal/modules/cjs/loader:1045:22)
+    Function._load (node:internal/modules/cjs/loader:1216:25)
+    wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    Module.require (node:internal/modules/cjs/loader:1527:12)
+    require (node:internal/modules/helpers:147:16)
+    loadRunLib (file://<repo>/scripts/ledger-tests/helpers.mjs:67:33)
+    TestContext.<anonymous> (file://<repo>/scripts/ledger-tests/run-records.test.mjs:475:15)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+  ...
+# Subtest: A ledger store that is down never fails the owner's request
+not ok 31 - A ledger store that is down never fails the owner's request
+  ---
+  duration_ms: 0.225005
+  type: 'test'
+  location: '<repo>/scripts/ledger-tests/run-records.test.mjs:506:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Cannot find module '../../js/ledger-run.js'
+    Require stack:
+    - <repo>/scripts/ledger-tests/helpers.mjs
+  code: 'MODULE_NOT_FOUND'
+  stack: |-
+    Function._resolveFilename (node:internal/modules/cjs/loader:1430:15)
+    defaultResolveImpl (node:internal/modules/cjs/loader:1040:19)
+    resolveForCJSWithHooks (node:internal/modules/cjs/loader:1045:22)
+    Function._load (node:internal/modules/cjs/loader:1216:25)
+    wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    Module.require (node:internal/modules/cjs/loader:1527:12)
+    require (node:internal/modules/helpers:147:16)
+    loadRunLib (file://<repo>/scripts/ledger-tests/helpers.mjs:67:33)
+    TestContext.<anonymous> (file://<repo>/scripts/ledger-tests/run-records.test.mjs:508:15)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+  ...
+# Subtest: Every model call in Mission Control carries door, skill and step
+not ok 32 - Every model call in Mission Control carries door, skill and step
+  ---
+  duration_ms: 0.269299
+  type: 'test'
+  location: '<repo>/scripts/ledger-tests/run-records.test.mjs:525:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Cannot find module '../../js/ledger-run.js'
+    Require stack:
+    - <repo>/scripts/ledger-tests/helpers.mjs
+  code: 'MODULE_NOT_FOUND'
+  stack: |-
+    Function._resolveFilename (node:internal/modules/cjs/loader:1430:15)
+    defaultResolveImpl (node:internal/modules/cjs/loader:1040:19)
+    resolveForCJSWithHooks (node:internal/modules/cjs/loader:1045:22)
+    Function._load (node:internal/modules/cjs/loader:1216:25)
+    wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    Module.require (node:internal/modules/cjs/loader:1527:12)
+    require (node:internal/modules/helpers:147:16)
+    loadRunLib (file://<repo>/scripts/ledger-tests/helpers.mjs:67:33)
+    TestContext.<anonymous> (file://<repo>/scripts/ledger-tests/run-records.test.mjs:527:15)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+  ...
+# Subtest: Mission Control loads the shared run file and its inline scripts still parse
+not ok 33 - Mission Control loads the shared run file and its inline scripts still parse
+  ---
+  duration_ms: 3.915965
+  type: 'test'
+  location: '<repo>/scripts/ledger-tests/run-records.test.mjs:554:1'
+  failureType: 'testCodeFailure'
+  error: 'the shared file is loaded with a script tag'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    <!DOCTYPE html>
+    <html lang="en">
+    <head>
+    <meta charset="UTF-8">
+    <meta name="robots" content="noindex, nofollow">
+    
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mission Control — Nick's Dashboard</title>
+    <style>
+    @import url('https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;700;900&display=swap');
+    
+    :root {
+      --green: #00cc66;
+      --blue: #4488ff;
+      --orange: #ff6b00;
+      --red: #e63946;
+      --gold: #ffcc02;
+      --dark: #0a0f1a;
+      --surface: #111827;
+      --surface2: #1a2535;
+      --border: rgba(100,150,255,0.2);
+    }
+    
+    * { margin:0; padding:0; box-sizing:border-box; }
+    html, body {
+      background:var(--dark);
+      min-height:100vh;
+      font-family:'Nunito',sans-serif;
+      color:#e0e8f0;
+    }
+    
+    /* ── HEADER ── */
+    .hdr {
+      background:linear-gradient(135deg,#0d1220,#111827);
+      border-bottom:2px solid var(--border);
+      padding:16px 24px;
+      display:flex;align-items:center;justify-content:space-between;
+      flex-wrap:wrap;gap:10px;
+    }
+    .hdr-left { display:flex;flex-direction:column; }
+    .hdr-title {
+      font-family:'Fredoka One',cursive;
+      font-size:clamp(20px,4vw,28px);
+      color:var(--gold);
+      text-shadow:0 0 20px rgba(255,204,2,0.4);
+    }
+    .hdr-sub { font-size:13px;color:rgba(100,150,255,0.7);letter-spacing:1px; }
+    
+    .hdr-stats { display:flex;gap:12px;flex-wrap:wrap; }
+    .stat-pill {
+      background:var(--surface2);border:1px solid var(--border);
+      border-radius:20px;padding:6px 14px;
+      font-family:'Fredoka One',cursive;font-size:14px;
+      display:flex;align-items:center;gap:6px;
+    }
+    .stat-pill .stat-n { color:var(--gold); }
+    
+    /* ── LAYOUT ── */
+    .main { max-width:900px;margin:0 auto;padding:20px 16px; }
+    
+    /* ── TABS ── */
+    .tabs { display:flex;gap:4px;margin-bottom:20px;border-bottom:2px solid var(--border);padding-bottom:0; }
+    .tab {
+      font-family:'Fredoka One',cursive;font-size:14px;
+      padding:10px 18px;border-radius:10px 10px 0 0;
+      cursor:pointer;color:rgba(200,220,255,0.5);
+      border:1px solid transparent;border-bottom:none;
+      transition:all 0.15s;
+      -webkit-user-select:none;user-select:none;
+    }
+    .tab.active { background:var(--surface);color:var(--gold);border-color:var(--border); }
+    .tab:hover:not(.active) { color:rgba(200,220,255,0.8); }
+    .tab-count {
+      background:var(--red);color:#fff;
+      font-size:10px;border-radius:10px;padding:1px 6px;
+      margin-left:4px;vertical-align:middle;
+    }
+    
+    /* ── SUBMISSION CARD ── */
+    .submission-card {
+      background:var(--surface);
+      border:2px solid var(--border);
+      border-radius:16px;
+      padding:18px;
+      margin-bottom:14px;
+      transition:border-color 0.2s;
+    }
+    .submission-card:hover { border-color:rgba(100,150,255,0.4); }
+    .submission-card.approved { border-color:rgba(0,204,102,0.4);background:rgba(0,204,102,0.04); }
+    .submission-card.rejected { border-color:rgba(230,57,70,0.3);background:rgba(230,57,70,0.03);opacity:0.7; }
+    
+    .card-top { display:flex;align-items:flex-start;gap:12px;margin-bottom:12px; }
+    .card-type-icon { font-size:32px;flex-shrink:0; }
+    .card-header { flex:1;min-width:0; }
+    .card-title {
+      font-family:'Fredoka One',cursive;
+      font-size:clamp(15px,3vw,18px);
+      color:#e0e8ff;line-height:1.2;margin-bottom:4px;
+    }
+    .card-meta { display:flex;gap:8px;flex-wrap:wrap;align-items:center; }
+    .badge {
+      font-size:11px;padding:2px 10px;border-radius:12px;
+      font-family:'Fredoka One',cursive;letter-spacing:0.5px;
+    }
+    .badge-cannon { background:rgba(255,107,0,0.15);color:var(--orange);border:1px solid rgba(255,107,0,0.3); }
+    .badge-scribe { background:rgba(123,47,255,0.15);color:#aa66ff;border:1px solid rgba(123,47,255,0.3); }
+    .badge-type { background:rgba(100,150,255,0.1);color:#88aaff;border:1px solid var(--border); }
+    .badge-priority-high { background:rgba(230,57,70,0.15);color:#ff6b7a;border:1px solid rgba(230,57,70,0.3); }
+    .badge-priority-medium { background:rgba(255,204,2,0.1);color:var(--gold);border:1px solid rgba(255,204,2,0.2); }
+    .badge-priority-low { background:rgba(100,150,255,0.1);color:#88aaff;border:1px solid var(--border); }
+    .card-time { font-size:11px;color:rgba(150,170,200,0.5);margin-left:auto; }
+    
+    .card-summary {
+      font-size:clamp(13px,2.5vw,15px);
+      color:rgba(200,220,255,0.85);line-height:1.5;
+      margin-bottom:10px;
+    }
+    .card-dev-note {
+      background:rgba(0,0,0,0.2);border-left:3px solid var(--blue);
+      border-radius:0 8px 8px 0;padding:10px 12px;
+      font-size:clamp(12px,2.2vw,14px);color:rgba(150,200,255,0.8);
+      font-style:italic;margin-bottom:12px;line-height:1.5;
+    }
+    .card-lore {
+      background:rgba(123,47,255,0.05);border:1px solid rgba(123,47,255,0.2);
+      border-radius:8px;padding:10px 12px;
+      font-size:clamp(12px,2.2vw,13px);color:rgba(200,180,255,0.75);
+      line-height:1.6;margin-bottom:12px;
+      max-height:80px;overflow:hidden;transition:max-height 0.3s;
+      cursor:pointer;
+    }
+    .card-lore.expanded { max-height:400px; }
+    .card-lore-label {
+      font-family:'Fredoka One',cursive;font-size:10px;
+      color:#aa66ff;letter-spacing:1px;text-transform:uppercase;
+      margin-bottom:4px;
+    }
+    
+    /* ── ACTION BUTTONS ── */
+    .card-actions { display:flex;gap:8px;flex-wrap:wrap; }
+    .act-btn {
+      font-family:'Fredoka One',cursive;font-size:13px;
+      padding:8px 18px;border-radius:20px;cursor:pointer;
+      border:2px solid;transition:all 0.15s;
+      -webkit-user-select:none;user-select:none;
+      display:flex;align-items:center;gap:6px;
+    }
+    .act-btn:active { transform:scale(0.96); }
+    .btn-approve { background:rgba(0,204,102,0.1);border-color:rgba(0,204,102,0.4);color:var(--green); }
+    .btn-approve:hover { background:rgba(0,204,102,0.2); }
+    .btn-reject { background:rgba(230,57,70,0.08);border-color:rgba(230,57,70,0.3);color:var(--red); }
+    .btn-reject:hover { background:rgba(230,57,70,0.15); }
+    .btn-view { background:rgba(100,150,255,0.08);border-color:var(--border);color:#88aaff; }
+    .btn-view:hover { background:rgba(100,150,255,0.15); }
+    .btn-nqr { background:rgba(255,107,0,0.12);border-color:var(--orange);color:var(--orange);font-size:12px; }
+    .btn-nqr:hover { background:rgba(255,107,0,0.25); }
+    
+    .status-approved {
+      display:flex;align-items:center;gap:6px;
+      font-family:'Fredoka One',cursive;font-size:13px;color:var(--green);
+    }
+    .status-rejected {
+      display:flex;align-items:center;gap:6px;
+      font-family:'Fredoka One',cursive;font-size:13px;color:var(--red);
+    }
+    
+    /* ── EMPTY STATE ── */
+    .empty {
+      text-align:center;padding:60px 24px;
+      display:flex;flex-direction:column;align-items:center;gap:12px;
+    }
+    .empty-icon { font-size:56px;opacity:0.3; }
+    .empty-text { font-family:'Fredoka One',cursive;font-size:18px;color:rgba(150,170,200,0.4); }
+    .empty-sub { font-size:13px;color:rgba(150,170,200,0.3);max-width:300px;line-height:1.6; }
+    
+    /* ── MERGE PANEL ── */
+    .merge-panel {
+      background:linear-gradient(135deg,rgba(0,204,102,0.08),rgba(0,0,0,0));
+      border:2px solid rgba(0,204,102,0.3);
+      border-radius:16px;padding:18px;margin-bottom:20px;
+      display:none;
+    }
+    .merge-panel.active { display:block; }
+    .merge-title {
+      font-family:'Fredoka One',cursive;font-size:18px;
+      color:var(--green);margin-bottom:8px;
+    }
+    .merge-sub { font-size:13px;color:rgba(150,200,150,0.7);margin-bottom:14px;line-height:1.5; }
+    
+    /* ── PREVIEW LINK ── */
+    .preview-link {
+      display:inline-flex;align-items:center;gap:6px;
+      background:rgba(100,150,255,0.08);border:1px solid var(--border);
+      border-radius:10px;padding:6px 12px;
+      font-size:13px;color:#88aaff;text-decoration:none;
+      transition:background 0.15s;
+    }
+    .preview-link:hover { background:rgba(100,150,255,0.15); }
+    
+    /* ── PREVIEW MODAL ── */
+    #previewModal{
+      display:none;position:fixed;inset:0;z-index:200;
+      background:rgba(0,0,0,0.85);
+      align-items:center;justify-content:center;
+      flex-direction:column;gap:16px;padding:20px;
+    }
+    #previewModal.open{display:flex;}
+    .preview-box{
+      background:linear-gradient(135deg,#0d1220,#111827);
+      border:2px solid rgba(100,150,255,0.3);
+      border-radius:20px;padding:20px;
+      width:100%;max-width:500px;
+      display:flex;flex-direction:column;gap:14px;
+    }
+    .preview-title{font-family:'Fredoka One',cursive;color:#ffcc02;font-size:18px;text-align:center;}
+    .preview-sub{color:rgba(200,220,255,0.5);font-size:11px;text-align:center;letter-spacing:1px;}
+    #previewCanvas{border-radius:10px;background:#000008;width:100%;max-width:460px;height:180px;align-self:center;}
+    .preview-variants{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;}
+    .variant-chip{
+      font-family:'Fredoka One',cursive;font-size:12px;
+      padding:6px 14px;border-radius:14px;
+      border:2px solid rgba(100,150,255,0.3);
+      background:rgba(100,150,255,0.08);color:#adf;
+      cursor:pointer;transition:all 0.15s;
+    }
+    .variant-chip.active{background:#ffcc02;color:#1a0a2e;border-color:#ffcc02;}
+    .preview-actions{display:flex;gap:10px;justify-content:center;}
+    .preview-confirm{
+      font-family:'Fredoka One',cursive;font-size:14px;
+      padding:10px 24px;border-radius:16px;
+      border:2px solid #00cc66;background:rgba(0,204,102,0.15);
+      color:#00cc66;cursor:pointer;
+    }
+    .preview-confirm:hover{background:rgba(0,204,102,0.3);}
+    .preview-cancel{
+      font-family:'Fredoka One',cursive;font-size:14px;
+      padding:10px 20px;border-radius:16px;
+      border:2px solid rgba(200,80,80,0.5);background:rgba(200,80,80,0.08);
+      color:rgba(255,120,120,0.8);cursor:pointer;
+    }
+    
+    .toast {
+      position:fixed;bottom:24px;right:24px;
+      background:var(--surface2);border:2px solid var(--green);
+      border-radius:12px;padding:12px 18px;
+      font-family:'Fredoka One',cursive;font-size:14px;color:var(--green);
+      box-shadow:0 4px 20px rgba(0,0,0,0.4);
+      transform:translateY(80px);opacity:0;
+      transition:all 0.3s;z-index:100;
+    }
+    .toast.show { transform:translateY(0);opacity:1; }
+    
+    /* ── LOADING ── */
+    .loading {
+      display:flex;align-items:center;gap:10px;
+      padding:20px;color:rgba(150,170,200,0.6);
+      font-family:'Fredoka One',cursive;font-size:14px;
+    }
+    .spinner { animation:spin 1s linear infinite;font-size:20px; }
+    @keyframes spin{to{transform:rotate(360deg);}}
+    </style>
+    </head>
+    <body>
+    
+    <div class="hdr">
+      <div class="hdr-left">
+        <div class="hdr-title">🚀 Mission Control</div>
+        <div class="hdr-sub">CRANKY CHICKENS — NICK'S REVIEW DASHBOARD</div>
+      </div>
+      <div class="hdr-stats">
+        <div class="stat-pill">📜 Pending <span class="stat-n" id="statPending">—</span></div>
+        <div class="stat-pill">✅ Approved <span class="stat-n" id="statApproved">—</span></div>
+        <div class="stat-pill">🚀 Deployed <span class="stat-n" id="statDeployed">—</span></div>
+        <a href="https://kids-preview--crankychickens.netlify.app" target="_blank" class="preview-link">
+          🌐 Preview Branch ↗
+        </a>
+      <button class="stat-pill" style="cursor:pointer;border-color:rgba(120,255,120,0.4);color:#9f9;background:rgba(120,255,120,0.06);font-family:inherit;font-size:inherit;" onclick="notifyKids()">📣 Notify Kids</button>
+      <button class="stat-pill" style="cursor:pointer;border-color:rgba(140,200,255,0.4);color:#8cf;background:rgba(140,200,255,0.06);font-family:inherit;font-size:inherit;" onclick="showDrafts()">🤖 Drafts</button>
+      </div>
+    </div>
+    
+    <div class="main">
+    
+      <!-- Merge panel -->
+      <div class="merge-panel" id="mergePanel">
+        <div class="merge-title">✅ Ready to Merge to Main</div>
+        <div class="merge-sub" id="mergeSub">You have approved submissions ready to deploy to production.</div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <button class="act-btn btn-merge" onclick="mergeToMain()">🚀 Merge kids-preview → main</button>
+          <a href="https://github.com/tazguy999/crankychickens.com/compare/main...kids-preview" target="_blank" class="act-btn btn-view">👁 View PR on GitHub ↗</a>
+        </div>
+      </div>
+    
+      <!-- Tabs -->
+      <div class="tabs">
+        <div class="tab active" onclick="switchTab('pending',this)">📬 Pending <span class="tab-count" id="tabPendingCount">0</span></div>
+        <div class="tab" onclick="switchTab('approved',this)">✅ Approved</div>
+        <div class="tab" onclick="switchTab('all',this)">📋 All</div>
+        <div class="tab" onclick="switchTab('log',this)">📊 Delivery Log</div>
+        <div class="tab" onclick="switchTab('aiops',this)">🥚 AI Ops</div>
+      </div>
+    
+      <!-- Content -->
+      <div id="tabContent">
+        <div class="loading"><span class="spinner">⚙️</span> Loading submissions from kids-preview branch...</div>
+      </div>
+    
+    </div>
+    
+    <div id="previewModal">
+      <div class="preview-box">
+        <div class="preview-title" id="previewTitle">Preview</div>
+        <div class="preview-sub" id="previewSub">GENERATING SPRITE — PLEASE WAIT</div>
+        <canvas id="previewCanvas" width="460" height="180"></canvas>
+        <div id="previewVariants" class="preview-variants"></div>
+        <div id="previewDesc" style="font-size:12px;color:rgba(200,220,255,0.6);text-align:center;line-height:1.5;min-height:36px"></div>
+        <details id="previewCodeDump" style="display:none;margin:6px 0;"><summary style="font-family:monospace;font-size:10px;color:rgba(180,180,255,0.5);cursor:pointer">▶ Show generated code</summary><pre id="previewCodePre" style="font-size:9px;color:rgba(200,255,200,0.7);background:rgba(0,0,0,0.4);padding:8px;border-radius:6px;overflow:auto;max-height:140px;white-space:pre-wrap;word-break:break-all;margin-top:4px"></pre></details>
+        <div id="previewSteps" style="display:flex;flex-direction:column;gap:3px;margin:4px 0;font-family:'JetBrains Mono',monospace;font-size:10px;"></div>
+        <div class="preview-actions" id="previewActions">
+          <button class="preview-cancel" onclick="closePreview()">✕ Cancel</button>
+        </div>
+      </div>
+    </div>
+    <div id="passModal" style="display:none;position:fixed;inset:0;z-index:200;background:rgba(0,0,0,0.85);align-items:center;justify-content:center;padding:20px;">
+      <div style="background:linear-gradient(135deg,#0d1220,#111827);border:2px solid rgba(230,57,70,0.35);border-radius:20px;padding:24px;width:100%;max-width:420px;display:flex;flex-direction:column;gap:16px;">
+        <div style="font-family:'Fredoka One',cursive;color:var(--red);font-size:18px;text-align:center;">✕ Pass — Why?</div>
+        <div id="passSubmissionName" style="font-family:'Fredoka One',cursive;color:#ffcc02;font-size:14px;text-align:center;"></div>
+        <div style="display:flex;flex-direction:column;gap:10px;">
+    
+          <div onclick="submitPass('kid')" style="cursor:pointer;padding:16px;border-radius:12px;border:2px solid rgba(100,150,255,0.25);background:rgba(100,150,255,0.06);transition:all 0.15s;" onmouseover="this.style.background='rgba(100,150,255,0.14)'" onmouseout="this.style.background='rgba(100,150,255,0.06)'">
+            <div style="font-family:'Fredoka One',cursive;font-size:15px;color:#aaddff;margin-bottom:4px">🐣 Not ready — kid's idea</div>
+            <div style="font-size:12px;color:rgba(150,180,220,0.6);line-height:1.5">The concept needs more development. Goes back to the kid to rethink and resubmit. No skill ding.</div>
+          </div>
+    
+          <div onclick="openAiPassPicker()" style="cursor:pointer;padding:16px;border-radius:12px;border:2px solid rgba(255,107,0,0.25);background:rgba(255,107,0,0.06);transition:all 0.15s;" onmouseover="this.style.background='rgba(255,107,0,0.14)'" onmouseout="this.style.background='rgba(255,107,0,0.06)'">
+            <div style="font-family:'Fredoka One',cursive;font-size:15px;color:#ff9944;margin-bottom:4px">🤖 Bad execution — AI's fault</div>
+            <div style="font-size:12px;color:rgba(220,180,150,0.6);line-height:1.5">The idea was good but the AI got it wrong. Pick what failed — the right skill gets dinged.</div>
+          </div>
+    
+        </div>
+        <button onclick="closePassModal()" style="font-family:'Fredoka One',cursive;font-size:13px;padding:8px 20px;border-radius:14px;border:1px solid rgba(150,150,150,0.2);background:transparent;color:rgba(200,220,255,0.4);cursor:pointer;align-self:center;">Cancel</button>
+      </div>
+    </div>
+    
+    <!-- AI Pass reason picker (reuses NQR reasons) -->
+    <div id="aiPassModal" style="display:none;position:fixed;inset:0;z-index:210;background:rgba(0,0,0,0.85);align-items:center;justify-content:center;padding:20px;">
+      <div style="background:linear-gradient(135deg,#0d1220,#111827);border:2px solid rgba(255,107,0,0.4);border-radius:20px;padding:20px;width:100%;max-width:420px;display:flex;flex-direction:column;gap:14px;">
+        <div style="font-family:'Fredoka One',cursive;color:#ff6b00;font-size:17px;text-align:center;">🤖 What did the AI get wrong?</div>
+        <div style="display:flex;flex-direction:column;gap:8px;" id="aiPassReasons">
+          <label style="display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:10px;border:1.5px solid rgba(255,107,0,0.2);background:rgba(255,107,0,0.05);cursor:pointer;">
+            <input type="checkbox" value="wrong_behavior" style="width:16px;height:16px;accent-color:#ff6b00;">
+            <span><strong>🎯 Wrong behavior</strong><br><span style="font-size:11px;opacity:0.6">Did something different than described</span></span>
+          </label>
+          <label style="display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:10px;border:1.5px solid rgba(255,107,0,0.2);background:rgba(255,107,0,0.05);cursor:pointer;">
+            <input type="checkbox" value="wrong_look" style="width:16px;height:16px;accent-color:#ff6b00;">
+            <span><strong>🎨 Wrong look</strong><br><span style="font-size:11px;opacity:0.6">Visual doesn't match the idea</span></span>
+          </label>
+          <label style="display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:10px;border:1.5px solid rgba(255,107,0,0.2);background:rgba(255,107,0,0.05);cursor:pointer;">
+            <input type="checkbox" value="fell_back" style="width:16px;height:16px;accent-color:#ff6b00;">
+            <span><strong>🤖 Fell back to default</strong><br><span style="font-size:11px;opacity:0.6">Got iguana instead of something real</span></span>
+          </label>
+          <label style="display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:10px;border:1.5px solid rgba(255,107,0,0.2);background:rgba(255,107,0,0.05);cursor:pointer;">
+            <input type="checkbox" value="missed_intent" style="width:16px;height:16px;accent-color:#ff6b00;">
+            <span><strong>💬 Missed the intent</strong><br><span style="font-size:11px;opacity:0.6">Technically worked but wasn't what the kid meant</span></span>
+          </label>
+        </div>
+        <textarea id="aiPassNote" placeholder="Optional note..." rows="2" style="background:rgba(0,0,0,0.3);border:1.5px solid rgba(255,107,0,0.2);border-radius:8px;padding:10px;color:#e0e8f0;font-family:'Nunito',sans-serif;font-size:13px;resize:none;"></textarea>
+        <div style="display:flex;gap:10px;justify-content:center;">
+          <button onclick="closePassModal()" style="font-family:'Fredoka One',cursive;font-size:13px;padding:10px 20px;border-radius:14px;border:1px solid rgba(150,150,150,0.2);background:transparent;color:rgba(200,220,255,0.4);cursor:pointer;">Cancel</button>
+          <button onclick="submitPass('ai')" style="font-family:'Fredoka One',cursive;font-size:14px;padding:10px 24px;border-radius:16px;border:2px solid #ff6b00;background:rgba(255,107,0,0.15);color:#ff6b00;cursor:pointer;">✕ Pass & Ding AI</button>
+        </div>
+      </div>
+    </div>
+    
+    <div id="nqrModal" style="display:none;position:fixed;inset:0;z-index:200;background:rgba(0,0,0,0.85);align-items:center;justify-content:center;flex-direction:column;padding:20px;">
+      <div style="background:linear-gradient(135deg,#0d1220,#111827);border:2px solid rgba(255,107,0,0.4);border-radius:20px;padding:20px;width:100%;max-width:440px;display:flex;flex-direction:column;gap:14px;">
+        <div style="font-family:'Fredoka One',cursive;color:#ff6b00;font-size:18px;text-align:center;">🎯 Not Quite Right</div>
+        <div style="color:rgba(200,220,255,0.6);font-size:12px;text-align:center;letter-spacing:1px;">WHAT WAS OFF? (TAP ALL THAT APPLY)</div>
+        <div id="nqrSubmissionName" style="font-family:'Fredoka One',cursive;color:#ffcc02;font-size:14px;text-align:center;"></div>
+        <div style="display:flex;flex-direction:column;gap:8px;" id="nqrReasons">
+          <label style="display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:10px;border:1.5px solid rgba(255,107,0,0.25);background:rgba(255,107,0,0.06);cursor:pointer;">
+            <input type="checkbox" value="wrong_behavior" style="width:16px;height:16px;accent-color:#ff6b00;">
+            <span><strong>🎯 Wrong behavior</strong><br><span style="font-size:11px;opacity:0.6">Did something different than described</span></span>
+          </label>
+          <label style="display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:10px;border:1.5px solid rgba(255,107,0,0.25);background:rgba(255,107,0,0.06);cursor:pointer;">
+            <input type="checkbox" value="wrong_look" style="width:16px;height:16px;accent-color:#ff6b00;">
+            <span><strong>🎨 Wrong look</strong><br><span style="font-size:11px;opacity:0.6">Visual doesn't match the idea</span></span>
+          </label>
+          <label style="display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:10px;border:1.5px solid rgba(255,107,0,0.25);background:rgba(255,107,0,0.06);cursor:pointer;">
+            <input type="checkbox" value="wrong_placement" style="width:16px;height:16px;accent-color:#ff6b00;">
+            <span><strong>📍 Wrong placement</strong><br><span style="font-size:11px;opacity:0.6">Spawned in bad location</span></span>
+          </label>
+          <label style="display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:10px;border:1.5px solid rgba(255,107,0,0.25);background:rgba(255,107,0,0.06);cursor:pointer;">
+            <input type="checkbox" value="fell_back" style="width:16px;height:16px;accent-color:#ff6b00;">
+            <span><strong>🤖 Fell back to default</strong><br><span style="font-size:11px;opacity:0.6">Got iguana or orbital instead of the real thing</span></span>
+          </label>
+          <label style="display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:10px;border:1.5px solid rgba(255,107,0,0.25);background:rgba(255,107,0,0.06);cursor:pointer;">
+            <input type="checkbox" value="missed_intent" style="width:16px;height:16px;accent-color:#ff6b00;">
+            <span><strong>💬 Missed the kid's intent</strong><br><span style="font-size:11px;opacity:0.6">Technically worked but wasn't what they meant</span></span>
+          </label>
+        </div>
+        <textarea id="nqrNote" placeholder="Optional: what would have been better? (helps train the AI)" rows="2" style="background:rgba(0,0,0,0.3);border:1.5px solid rgba(255,107,0,0.25);border-radius:8px;padding:10px;color:#e0e8f0;font-family:'Nunito',sans-serif;font-size:13px;resize:none;"></textarea>
+        <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+          <button onclick="closeNQR()" style="font-family:'Fredoka One',cursive;font-size:14px;padding:10px 20px;border-radius:16px;border:2px solid rgba(200,80,80,0.5);background:rgba(200,80,80,0.08);color:rgba(255,120,120,0.8);cursor:pointer;">✕ Cancel</button>
+          <button onclick="submitNQR(false)" style="font-family:'Fredoka One',cursive;font-size:14px;padding:10px 24px;border-radius:16px;border:2px solid #ff6b00;background:rgba(255,107,0,0.15);color:#ff6b00;cursor:pointer;">📝 Log Only</button>
+          <button onclick="submitNQR(true)" style="font-family:'Fredoka One',cursive;font-size:14px;padding:10px 24px;border-radius:16px;border:2px solid #00cc66;background:rgba(0,204,102,0.15);color:#00cc66;cursor:pointer;">🔄 Log & Retry</button>
+        </div>
+      </div>
+    </div>
+    <div class="toast" id="toast"></div>
+    
+    <script>
+    // ── MISSION CONTROL KEY ──
+    // Writes to the repo require the MC_KEY set in Netlify. Ask once per browser session.
+    (function(){
+      const KEY_NAME='mc_key';
+      function getKey(){
+        let k='';try{k=sessionStorage.getItem(KEY_NAME)||''}catch(e){}
+        if(!k){k=prompt('Mission Control key (set as MC_KEY in Netlify):')||'';try{sessionStorage.setItem(KEY_NAME,k)}catch(e){}}
+        return k;
+      }
+      const realFetch=window.fetch.bind(window);
+      window.fetch=function(url,opts){
+        if(typeof url==='string'&&url.includes('github-proxy')&&opts&&opts.body){
+          let action='';try{action=JSON.parse(opts.body).action}catch(e){}
+          if(['save_file','merge_to_main','push_send'].includes(action)){
+            opts=Object.assign({},opts,{headers:Object.assign({},opts.headers||{},{'X-MC-Key':getKey()})});
+          }
+        }
+        return realFetch(url,opts).then(r=>{if(r.status===401){try{sessionStorage.removeItem(KEY_NAME)}catch(e){};alert('Wrong Mission Control key. Reload and try again.')}return r});
+      };
+    })();
+    
+    const PROXY='/.netlify/functions/github-proxy';
+    
+    async function notifyKids(){
+      const title=prompt('Notification title:','📺 NEW EPISODE!');
+      if(title===null)return;
+      const bodyMsg=prompt('Message:','Invasion of the Corn Snatchers is ready to watch!');
+      if(bodyMsg===null)return;
+      const url=prompt('Link to open:','/shows/episode-2.html');
+      if(url===null)return;
+      toast('📣 Sending...');
+      try{
+        const res=await fetch(PROXY,{method:'POST',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({action:'push_send',title,body:bodyMsg,url})});
+        const d=await res.json();
+        if(d.error)toast('❌ '+d.error.slice(0,80));
+        else toast('📣 Sent to '+d.sent+' device(s)!');
+      }catch(e){toast('❌ '+e.message.slice(0,60));}
+    }
+    
+    // ═══ EPISODE AUTO-DRAFT — the Claude loop applied to episodes ═══
+    const EP_SCHEMA='Each scene: {"dur":8-30,"bg":"farmDay"|"farmNight"|"space"|"shipInt"|"throne","music":"theme"|"calm"|"spooky"|"villain"|"adventure"|"hypno"|"heart","cast":[{"who":"scratchy"|"pearl"|"jaguar"|"barb"|"kevin"|"king"|"nut","x":60-580,"fc":1|-1}],"lines":[{"t":seconds,"who":"SCRATCHY"|"PEARL"|"EL JAGUAR"|"AUNT BARB"|"KEVIN"|"KING SQUIRRELINGTON"|"NUT"|"NARRATOR","text":"...","d":optional_seconds}]}';
+    function validateEpisodeJSON(txt){
+      let scenes;
+      try{ scenes=JSON.parse(txt.replace(/```json|```/g,'').trim()); }
+      catch(e){ return {ok:false,error:'JSON parse: '+e.message}; }
+      if(!Array.isArray(scenes)) return {ok:false,error:'Not an array'};
+      if(scenes.length<10||scenes.length>28) return {ok:false,error:'Need 10-28 scenes, got '+scenes.length};
+      const OKBG=['farmDay','farmNight','space','shipInt','throne'];
+      const OKWHO=['scratchy','pearl','jaguar','barb','kevin','king','nut'];
+      const OKSPK=['SCRATCHY','PEARL','EL JAGUAR','AUNT BARB','KEVIN','KING SQUIRRELINGTON','NUT','NARRATOR'];
+      let total=0; const errs=[];
+      scenes.forEach((s,i)=>{
+        if(!s.dur||s.dur<8||s.dur>30) errs.push('scene '+i+': dur must be 8-30');
+        total+=s.dur||0;
+        if(!OKBG.includes(s.bg)) errs.push('scene '+i+': bad bg "'+s.bg+'"');
+        (s.cast||[]).forEach(a=>{ if(!OKWHO.includes(a.who)) errs.push('scene '+i+': unknown cast "'+a.who+'"'); });
+        (s.lines||[]).forEach((l,j)=>{
+          if(!OKSPK.includes(l.who)) errs.push('scene '+i+' line '+j+': unknown speaker "'+l.who+'"');
+          if(l.t===undefined||l.t<0||l.t>(s.dur-1)) errs.push('scene '+i+' line '+j+': t outside scene');
+          if(!l.text) errs.push('scene '+i+' line '+j+': empty text');
+          if(l.who!=='NARRATOR'&&l.who!=='KEVIN'&&s.cast&&!s.cast.find(a=>({SCRATCHY:'scratchy',PEARL:'pearl','EL JAGUAR':'jaguar','AUNT BARB':'barb',KEVIN:'kevin','KING SQUIRRELINGTON':'king',NUT:'nut'}[l.who]===a.who))) errs.push('scene '+i+' line '+j+': speaker '+l.who+' not in cast');
+        });
+        if(!(s.lines||[]).length&&!(s.cast||[]).length) errs.push('scene '+i+': empty scene');
+      });
+      if(total<200||total>620) errs.push('total duration '+total+'s — target 240-600s');
+      if(errs.length) return {ok:false,error:errs.slice(0,8).join('; ')};
+      return {ok:true,scenes,total};
+    }
+    // ═══ DRAFT MONITOR — persistent progress panel ═══
+    function draftPanel(){
+      let p=document.getElementById('draftMonitor');
+      if(!p){
+        p=document.createElement('div');p.id='draftMonitor';
+        p.style.cssText='position:fixed;bottom:12px;left:12px;right:12px;max-width:460px;margin:0 auto;background:#0e1226;border:2px solid rgba(140,200,255,0.4);border-radius:12px;padding:12px;z-index:998;font-family:\'Fredoka One\',cursive;box-shadow:0 8px 30px rgba(0,0,0,0.6);';
+        p.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><span style="color:#8cf;font-size:13px;">🤖 Draft Monitor</span><button onclick="document.getElementById(\'draftMonitor\').remove()" style="background:none;border:none;color:rgba(255,255,255,0.5);font-size:15px;cursor:pointer;font-family:inherit;">✕</button></div><div id="draftLog" style="font-size:11px;line-height:1.7;color:rgba(255,255,255,0.8);max-height:180px;overflow:auto;"></div>';
+        document.body.appendChild(p);
+      }
+      return p;
+    }
+    function dlog(msg,color){
+      draftPanel();
+      const el=document.getElementById('draftLog');
+      const line=document.createElement('div');
+      if(color)line.style.color=color;
+      line.textContent=msg;
+      el.appendChild(line);
+      el.scrollTop=el.scrollHeight;
+    }
+    
+    async function draftEpisode(idx){
+      const sub=allSubmissions[idx];
+      closePreview();
+      const _mp=document.getElementById('draftMonitor');if(_mp)_mp.remove();
+      dlog('📝 Pitch: "'+(sub.scribeName||'Untitled').slice(0,50)+'"');
+      dlog('🤖 Drafting episode from the pitch...');
+      const from=sub.originalSubmission?.from==='cannon-master'?'Cannon Master (age 8)':'Dragon Scribe (age 11)';
+      const title=(sub.scribeName||'Untitled Episode').replace(/"/g,'');
+      const basePrompt='Write a scene list for an animated episode of "The Adventures of Cranky Chickens".\n\n'+
+        'THE KID\'S PITCH (honor it faithfully — their ideas are canon):\n"'+(sub.description||'')+'"\n\n'+
+        'SERIES VOICE: deadpan cranky humor, formal-grievance jokes, running gags (corn counting, juice boxes, "Do not make it weird, Kevin", El Jaguar\'s cowardice framed as tactics). Scratchy is cranky but principled. Kevin ONLY barks. The NARRATOR takes personal offense.\n\n'+
+        'CAST/BACKGROUNDS/SCHEMA: '+EP_SCHEMA+'\n\n'+
+        'Requirements: 12-16 scenes, total 280-420 seconds, dialogue-driven, 3-5 SHORT lines per scene (under 90 characters each), line times spread through each scene, end with a warm resolution scene (no need to write title or credits — those are automatic). Keep the JSON COMPACT.\n\n'+
+        'Respond with ONLY the JSON array. No markdown, no commentary.';
+      let result=null, attempt=1;
+      try{
+        // Generate act-by-act: 4 small fast calls — fits proxy token cap and Netlify timeout
+        const ACTS=[
+          {label:'Act 1 — setup',brief:'ACT 1 (setup): introduce the situation from the pitch. 3-4 scenes.'},
+          {label:'Act 2 — things happen',brief:'ACT 2: the middle of the story — events from the pitch unfold. 3-4 scenes.'},
+          {label:'Act 3 — the turn',brief:'ACT 3: complication and turn from the pitch. 3-4 scenes.'},
+          {label:'Act 4 — resolution',brief:'ACT 4 (ending): resolve warmly per the pitch. End with the group together (juice boxes are canon). 3-4 scenes.'},
+        ];
+        let allScenes=[], story='';
+        for(let a=0;a<ACTS.length;a++){
+          const act=ACTS[a];
+          let chunkOK=false;
+          for(let tries=1;tries<=3&&!chunkOK;tries++){
+            attempt=tries;
+            dlog('🎬 '+act.label+' — generating'+(tries>1?' (retry '+tries+')':'')+'...');
+            try{
+              const prompt=basePrompt.replace('Requirements: 12-16 scenes, total 280-420 seconds','Requirements: write ONLY '+act.brief+' Each scene 15-28 seconds')+
+                (story?'\nSTORY SO FAR (do not repeat): '+story.slice(-500):'')+
+                '\nRespond with ONLY a JSON array of 3-4 scene objects.';
+              const res=await fetch(PROXY,{method:'POST',headers:{'Content-Type':'application/json'},
+                body:JSON.stringify({action:'claude_complete',max_tokens:1800,messages:[{role:'user',content:prompt}]})});
+              const data=await res.json();
+              if(data.error){ dlog('⚠️ '+String(data.error).slice(0,70),'#fc8'); continue; }
+              const raw=data.content?.find(b=>b.type==='text')?.text||'';
+              const scenes=JSON.parse(raw.replace(/```json|```/g,'').trim());
+              if(!Array.isArray(scenes)||scenes.length<2){ dlog('🔁 '+act.label+': too few scenes — retrying','#fc8'); continue; }
+              allScenes=allScenes.concat(scenes);
+              story+=scenes.map(s=>(s.lines||[]).map(l=>l.text).join(' ')).join(' ').slice(0,400)+' ';
+              dlog('✅ '+act.label+': '+scenes.length+' scenes','#8f8');
+              chunkOK=true;
+            }catch(e){
+              // Network blips, timeouts, bad JSON — all retry instead of killing the run
+              dlog('⚠️ '+act.label+': '+(e.message||'network hiccup').slice(0,50)+' — retrying','#fc8');
+              await new Promise(r=>setTimeout(r,1500));
+            }
+          }
+          if(!chunkOK){
+            if(a===ACTS.length-1){
+              // Never lose a finished story to a missing ending — canned juice-box resolution
+              dlog('🧯 Act 4 unreachable — using the backup ending','#fc8');
+              allScenes.push(
+                {dur:18,bg:'farmDay',music:'heart',cast:[{who:'scratchy',x:180},{who:'pearl',x:260},{who:'kevin',x:330},{who:'barb',x:440,fc:-1}],
+                 lines:[{t:1,who:'NARRATOR',text:'And so, things worked out. Mostly.'},{t:5,who:'AUNT BARB',text:'Juice boxes for everyone!'},{t:9,who:'SCRATCHY',text:'This changes nothing. I am still cranky.'},{t:14,who:'PEARL',text:'We know.'}]},
+                {dur:12,bg:'farmDay',music:'heart',cast:[{who:'scratchy',x:250},{who:'kevin',x:330}],
+                 lines:[{t:1,who:'KEVIN',text:'Bark!',d:2},{t:4,who:'SCRATCHY',text:'Do not make it weird, Kevin.'},{t:8,who:'NARRATOR',text:'Kevin made it weird. The end.'}]}
+              );
+            } else if(allScenes.length>=4){
+              dlog('⏭️ Skipping '+act.label+' — continuing with what we have','#fc8');
+            } else {
+              throw new Error(act.label+' failed 3 times — tap DRAFT IT to retry');
+            }
+          }
+        }
+        // Full validation over the assembled script (the normalizer in the template is the safety net)
+        result=validateEpisodeJSON(JSON.stringify(allScenes));
+        if(!result.ok){
+          dlog('🧹 Assembled script has issues — normalizer will clamp: '+result.error.slice(0,80),'#fc8');
+          result={ok:true,scenes:allScenes,total:allScenes.reduce((t,s)=>t+(s.dur||18),0)};
+        }
+        toast('✅ Script valid');dlog('📊 '+result.scenes.length+' scenes · '+Math.floor(result.total/60)+'m'+(result.total%60)+'s runtime','#8f8');dlog('🏗️ Injecting into episode engine...');
+        // Fetch template (static asset) and inject
+        const tRes=await fetch('/shows/episode-template.html');
+        if(!tRes.ok) throw new Error('Template not deployed yet — wait 1 min for Netlify, then retry');
+        dlog('📄 Template loaded ('+Math.round((await tRes.clone().text()).length/1024)+'KB)');
+        let page=await tRes.text();
+        page=page.split('__EP_TITLE__').join(title).split('__EP_FROM__').join(from);
+        page=page.replace('/*__SCENES__*/[]', JSON.stringify(result.scenes));
+        const path='shows/drafts/draft-'+sub.id+'.html';
+        const sf=await fetch(PROXY,{method:'POST',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({action:'save_file',path,branch:'main',content:page,
+            commitMsg:'🤖 Auto-draft episode: "'+title+'" ('+attempt+' attempt'+(attempt>1?'s':'')+')'})});
+        const sd=await sf.json();
+        if(sd.error) throw new Error(sd.error);
+        dlog('📦 Committed: '+path,'#8f8');dlog('⏳ Netlify deploying... live in ~1 minute','#8cf');
+        // Log it through the normal workflow
+        const log={id:Date.now(),timestamp:new Date().toISOString(),submissionId:sub.id,
+          kidName:sub.originalSubmission?'Cannon Master':'Dragon Scribe',contribType:'episode',
+          asked:sub.description||'',askedName:title,targetGame:'The Adventures of Cranky Chickens',targetZone:null,
+          delivered:'AUTO-DRAFT "'+title+'" built in '+attempt+' attempt'+(attempt>1?'s':'')+' — live at /'+path+' after deploy',
+          deliveryType:'episode_draft',issues:[],commitSha:'draft'};
+        await writeDeliveryLog(log);
+        toast('🤖📺 Draft committed!');
+        dlog('');
+        (function(){const el=document.getElementById('draftLog');const a=document.createElement('a');a.href='/'+path;a.target='_blank';a.textContent='📺 OPEN DRAFT →';a.style.cssText='display:block;color:#ffcc02;font-size:14px;text-decoration:none;padding:8px;border:1px solid rgba(255,204,2,0.4);border-radius:8px;text-align:center;margin-top:4px;';el.appendChild(a);})();
+        setTimeout(()=>{ if(confirm('Draft "'+title+'" committed!\n\nOpen it? (give Netlify ~1 minute)')) window.open('/'+path); },400);
+      }catch(e){
+        toast('❌ Draft failed');dlog('❌ FAILED: '+e.message.slice(0,120),'#f88');dlog('Tap DRAFT IT to retry.','#f88');
+      }
+    }
+    
+    async function convertToEpisode(idx){
+      const sub=allSubmissions[idx];
+      if(!confirm('Convert "'+(sub.scribeName||'this idea')+'" into an episode pitch?\n\nThe original stays in the description — it just retargets to the show.'))return;
+      sub._origContribType=sub.contribType;
+      sub._origTargetGame=sub.targetGame;
+      sub.contribType='episode';
+      sub.targetGame={slug:'show',title:'The Adventures of Cranky Chickens',emoji:'📺'};
+      sub.targetZone=null;
+      if(sub._origContribType&&sub._origContribType!=='episode'&&!(sub.description||'').startsWith('[Converted'))
+        sub.description='[Converted from '+sub._origContribType+' idea] '+(sub.description||sub.summary||'');
+      await saveSubmissions('📺 Converted to episode pitch: '+(sub.scribeName||'idea').slice(0,40));
+      toast('📺 Now an episode pitch — preview it to greenlight or draft!');
+      renderAll();
+    }
+    
+    async function showDrafts(){
+      toast('🤖 Loading drafts...');
+      try{
+        const res=await fetch(PROXY,{method:'POST',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({action:'list_drafts'})});
+        const d=await res.json();
+        if(d.error){toast('❌ '+d.error.slice(0,60));return;}
+        const drafts=d.drafts||[];
+        let el=document.getElementById('draftsModal');
+        if(!el){
+          el=document.createElement('div');el.id='draftsModal';
+          el.style.cssText='position:fixed;inset:0;background:rgba(0,0,10,0.85);z-index:999;display:flex;align-items:center;justify-content:center;padding:20px;';
+          el.onclick=e=>{if(e.target===el)el.remove();};
+          document.body.appendChild(el);
+        }
+        el.innerHTML='<div style="background:#10142a;border:2px solid rgba(140,200,255,0.35);border-radius:14px;padding:20px;max-width:440px;width:100%;max-height:70vh;overflow:auto;font-family:\'Fredoka One\',cursive;">'+
+          '<div style="color:#8cf;font-size:16px;margin-bottom:12px;">🤖 Auto-Draft Episodes</div>'+
+          (drafts.length?drafts.map(dr=>'<a href="'+dr.path+'" target="_blank" style="display:block;color:#ffcc02;text-decoration:none;padding:10px;border:1px solid rgba(255,204,2,0.25);border-radius:9px;margin-bottom:8px;">📺 '+dr.name.replace('draft-','').replace('.html','')+' →</a>').join(''):
+            '<div style="color:rgba(255,255,255,0.5);font-size:13px;">No drafts yet — hit 🤖 DRAFT IT on an episode pitch.</div>')+
+          '<button onclick="document.getElementById(\'draftsModal\').remove()" style="margin-top:8px;width:100%;font-family:inherit;padding:10px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.25);color:#fff;border-radius:9px;cursor:pointer;">Close</button></div>';
+      }catch(e){toast('❌ '+e.message.slice(0,60));}
+    }
+    
+    // ═══ BUILD IT — the full Claude workflow on any game file ═══
+    async function buildIt(idx){
+      const sub=allSubmissions[idx];
+      const slug=sub.targetGame?.slug;
+      const path='games/'+slug+'.html';
+      const _mp=document.getElementById('draftMonitor');if(_mp)_mp.remove();
+      dlog('🔨 BUILD: "'+(sub.scribeName||'idea').slice(0,44)+'" → '+path);
+      try{
+        dlog('📖 Reading '+path+'...');
+        const gf=await fetch(PROXY,{method:'POST',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({action:'get_file',path})});
+        const gd=await gf.json();
+        if(gd.error||!gd.content) throw new Error(gd.error||'file empty');
+        let content=gd.content;
+        dlog('📖 '+Math.round(content.length/1024)+'KB loaded');
+        const kw=["sp:'",'doSpl','special','function draw','const CH','ENEMY','spawn'];
+        let excerpt='';
+        kw.forEach(k=>{let i=content.indexOf(k);if(i>-1)excerpt+=content.slice(Math.max(0,i-200),i+1400)+'\n...\n';});
+        excerpt=excerpt.slice(0,7000)||content.slice(0,7000);
+        let edits=null, lastErr='';
+        for(let attempt=1;attempt<=3;attempt++){
+          dlog('🤖 Attempt '+attempt+': designing patch...');
+          const prompt='A kid submitted this idea for the game "'+sub.targetGame.title+'":\n"'+(sub.description||sub.scribeName)+'"\n\n'+
+            'Here are relevant excerpts of the game file (canvas JS game):\n'+excerpt+'\n\n'+
+            (lastErr?'PREVIOUS ATTEMPT FAILED: '+lastErr+'\n\n':'')+
+            'Implement the idea as SMALL surgical string edits. Each "find" must be an EXACT unique substring copied verbatim from the excerpts (30-200 chars). Keep changes modest and safe.\n'+
+            'Respond ONLY with JSON: {"edits":[{"find":"...","replace":"..."}],"note":"one line"}';
+          const res=await fetch(PROXY,{method:'POST',headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({action:'claude_complete',max_tokens:2500,messages:[{role:'user',content:prompt}]})});
+          let data;try{data=await res.json();}catch(e){lastErr='server hiccup';dlog('⚠️ retry','#fc8');continue;}
+          if(data.error){lastErr=String(data.error);dlog('⚠️ '+lastErr.slice(0,60),'#fc8');continue;}
+          const raw=data.content?.find(b=>b.type==='text')?.text||'';
+          let parsed;
+          try{parsed=JSON.parse(raw.replace(/```json|```/g,'').trim());}
+          catch(e){lastErr='response was not valid JSON';dlog('🔁 bad JSON — retry','#fc8');continue;}
+          if(!parsed.edits||!parsed.edits.length){lastErr='no edits returned';continue;}
+          let trial=content, fail='';
+          const banned=['fetch(','eval(','localStorage','XMLHttpRequest','document.cookie'];
+          for(const ed of parsed.edits){
+            if(!ed.find||trial.indexOf(ed.find)===-1){fail='find-string not present verbatim: "'+String(ed.find).slice(0,60)+'"';break;}
+            if(trial.split(ed.find).length>2){fail='find-string not unique: "'+String(ed.find).slice(0,50)+'"';break;}
+            if(banned.some(b=>(ed.replace||'').includes(b))){fail='forbidden token in replacement';break;}
+            trial=trial.replace(ed.find,ed.replace||'');
+          }
+          if(!fail){
+            const s2=trial.indexOf('<script>')+8, e2=trial.lastIndexOf('<\/script>');
+            try{new Function(trial.slice(s2,e2));}
+            catch(e){fail='resulting JS broken: '+e.message;}
+          }
+          if(fail){lastErr=fail;dlog('🔁 '+fail.slice(0,80),'#fc8');continue;}
+          edits=parsed;content=trial;
+          dlog('✅ '+parsed.edits.length+' edit(s) applied + validated: '+(parsed.note||''),'#8f8');
+          break;
+        }
+        if(!edits) throw new Error('No safe patch after 3 attempts: '+lastErr.slice(0,80));
+        dlog('📦 Committing to '+path+'...');
+        const sf=await fetch(PROXY,{method:'POST',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({action:'save_file',path,branch:'main',content,sha:gd.sha||null,
+            commitMsg:'🔨 Built from kid idea: "'+(sub.scribeName||'idea').slice(0,50)+'" — '+(edits.note||'')})});
+        const sd=await sf.json();
+        if(sd.error) throw new Error(sd.error);
+        const log={id:Date.now(),timestamp:new Date().toISOString(),submissionId:sub.id,
+          kidName:sub.originalSubmission?'Cannon Master':'Dragon Scribe',contribType:sub.contribType||'idea',
+          asked:sub.description||'',askedName:sub.scribeName||'',targetGame:sub.targetGame.title,targetZone:null,
+          delivered:'BUILT into '+path+': '+(edits.note||'change applied'),deliveryType:'built_deployed',issues:[],commitSha:'build'};
+        await writeDeliveryLog(log);
+        allSubmissions[idx].status='deployed';
+        await saveSubmissions('🔨 Built: '+(sub.scribeName||'idea').slice(0,40));
+        dlog('🚀 DEPLOYED — live in ~1 min at /'+path,'#8f8');
+        renderAll();
+      }catch(e){
+        dlog('❌ BUILD FAILED: '+e.message.slice(0,100),'#f88');
+        dlog('It stays queued for a session with Claude.','#f88');
+      }
+    }
+    
+    let allSubmissions=[];
+    let currentSha=null;
+    let currentTab='pending';
+    let mostRecentDeployedId=null;
+    
+    // ── LOAD SUBMISSIONS ──
+    async function loadSubmissions(){
+      try{
+        const res=await fetch(PROXY,{
+          method:'POST',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({action:'get_submissions'})
+        });
+        const data=await res.json();
+        if(data.error){ showEmpty('Could not load submissions: '+data.error); return; }
+        if(!data.submissions||data.submissions.length===0){ showEmpty('No submissions file yet — waiting for the Dragon Scribe to cast her first spell! 🐉'); return; }
+        allSubmissions=data.submissions;
+        currentSha=data.sha||null;
+        renderAll();
+      }catch(e){
+        // Surface the REAL error — status code and body — right on screen
+        let detail=e.message;
+        try{
+          const r2=await fetch(PROXY,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'get_submissions'})});
+          detail='HTTP '+r2.status+' — '+(await r2.text()).slice(0,220);
+        }catch(e2){ detail='network: '+e2.message; }
+        showEmpty('⚠️ PROXY ERROR: '+detail);
+        console.error(e);
+      }
+    }
+    
+    function renderAll(){
+      updateStats();
+      const deployed = allSubmissions.filter(s=>s.status==='deployed'||s.status==='needs_revision');
+      mostRecentDeployedId = deployed.length
+        ? deployed.reduce((a,b)=>(new Date(a.timestamp)>new Date(b.timestamp)?a:b)).id
+        : null;
+      renderTab(currentTab);
+      const approved=allSubmissions.filter(s=>s.status==='approved');
+      const mergePanel=document.getElementById('mergePanel');
+      if(approved.length>0){
+        mergePanel.classList.add('active');
+        document.getElementById('mergeSub').textContent=
+          `${approved.length} approved submission${approved.length>1?'s':''} ready to deploy to crankychickens.com`;
+        // Check branch parity — if identical, ghosts exist, clean them up
+        checkBranchParity();
+      } else {
+        mergePanel.classList.remove('active');
+      }
+    }
+    
+    async function checkBranchParity(){
+      try{
+        const res = await fetch(PROXY,{method:'POST',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({action:'compare_branches'})});
+        const data = await res.json();
+        if(data.identical){
+          // Branches are the same — approved submissions are already live, mark them deployed
+          const ghosts = allSubmissions.filter(s=>s.status==='approved');
+          if(ghosts.length>0){
+            ghosts.forEach(s=>s.status='deployed');
+            await saveSubmissions('Auto-mark deployed: branches are identical');
+            document.getElementById('mergePanel').classList.remove('active');
+            updateStats();
+            renderTab(currentTab);
+            toast('✅ Branches identical — marked '+ghosts.length+' submission'+(ghosts.length>1?'s':'')+' as deployed');
+          } else {
+            // No approvals, just hide the panel
+            document.getElementById('mergePanel').classList.remove('active');
+          }
+        }
+      }catch(e){
+        // Parity check failed silently — don't block the UI
+        console.warn('Branch parity check failed:', e.message);
+      }
+    }
+    
+    function updateStats(){
+      const pending=allSubmissions.filter(s=>s.status==='pending_review').length;
+      const approved=allSubmissions.filter(s=>s.status==='approved').length;
+      const deployed=allSubmissions.filter(s=>s.status==='deployed').length;
+      document.getElementById('statPending').textContent=pending;
+      document.getElementById('statApproved').textContent=approved;
+      document.getElementById('statDeployed').textContent=deployed;
+      document.getElementById('tabPendingCount').textContent=pending;
+    }
+    
+    function switchTab(tab, el){
+      document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+      el.classList.add('active');
+      currentTab=tab;
+      if(tab==='log'){
+        loadDeliveryLog().then(renderDeliveryLog);
+      } else if(tab==='aiops'){
+        loadAiOps().then(renderAiOps);
+      } else {
+        renderTab(tab);
+      }
+    }
+    
+    function renderTab(tab){
+      let items=allSubmissions;
+      if(tab==='pending') items=allSubmissions.filter(s=>s.status==='pending_review');
+      if(tab==='approved') items=allSubmissions.filter(s=>s.status==='approved'||s.status==='deployed');
+    
+      const el=document.getElementById('tabContent');
+      if(items.length===0){
+        el.innerHTML=`
+          <div class="empty">
+            <div class="empty-icon">${tab==='pending'?'📬':'✅'}</div>
+            <div class="empty-text">${tab==='pending'?'Nothing pending!':'Nothing approved yet'}</div>
+            <div class="empty-sub">${tab==='pending'?'All caught up. The kids haven\'t submitted anything new.':'Approve some submissions to see them here.'}</div>
+          </div>`;
+        return;
+      }
+      el.innerHTML=items.map((s,i)=>renderCard(s,i)).join('');
+    }
+    
+    function renderCard(s, i){
+      const globalIdx=allSubmissions.indexOf(s);
+      const isApproved=s.status==='approved'||s.status==='deployed';
+      const isRejected=s.status==='rejected';
+      const priorityBadge=s.spec?.priority?`<span class="badge badge-priority-${s.spec.priority}">${s.spec.priority} priority</span>`:'';
+      const typeIcon=s.contribType==='episode'?'📺':({'mechanic':'⚙️','enemy':'👾','level':'🗺️','visual':'🎨','story':'📖','sound':'🔊','vote':'⚡','rating':'⭐','drawing':'✏️','photo':'📸','text':'💬'}[s.type]||'📜');
+      const source=s.originalSubmission?'<span class="badge badge-cannon">💥 Cannon Master</span>':'<span class="badge badge-scribe">🐉 Dragon Scribe</span>';
+    
+      const gameTag=s.targetGame?`<span class="badge badge-type">${s.targetGame.emoji} ${s.targetGame.title}</span>`:'';
+      const zoneTag=s.targetZone?`<span class="badge badge-type">${s.targetZone.emoji} ${s.targetZone.name}</span>`:'';
+    
+      return `
+      <div class="submission-card ${isApproved?'approved':''} ${isRejected?'rejected':''}" id="card_${globalIdx}">
+        <div class="card-top">
+          <div class="card-type-icon">${typeIcon}</div>
+          <div class="card-header">
+            <div class="card-title">${s.spec?.title||s.scribeName||s.summary||'Untitled'}</div>
+            <div class="card-meta">
+              ${source}
+              ${gameTag}
+              ${zoneTag}
+              <span class="badge badge-type">${s.type||'idea'}</span>
+              ${priorityBadge}
+              <span class="card-time">${formatTime(s.timestamp)}</span>
+            </div>
+          </div>
+        </div>
+    
+        <div class="card-summary">${s.summary||s.description||''}</div>
+    
+        ${s.image?`<img src="${s.image}" style="max-width:100%;max-height:220px;border-radius:10px;margin:8px 0;border:2px solid rgba(255,204,2,0.25);background:#fff;" onclick="window.open(this.src)" alt="kid artwork">`:''}
+    
+        ${s.spec?.devNote?`<div class="card-dev-note">🔧 ${s.spec.devNote}</div>`:''}
+    
+        ${s.description?`
+        <div class="card-lore" onclick="this.classList.toggle('expanded')">
+          <div class="card-lore-label">🐉 Dragon Scribe's Lore</div>
+          ${s.description}
+        </div>`:''}
+    
+        <div class="card-actions">
+          ${isApproved?`
+            <div class="status-approved">✅ ${s.status==='deployed'?'Deployed to production':s.status==='needs_revision'?'⚠️ Needs revision':'Approved — ready to merge'}</div>
+            ${(s.status!=='deployed'&&s.targetGame&&s.targetGame.slug&&s.targetGame.slug!=='in-space'&&s.targetGame.slug!=='show')?`<button class="act-btn" style="border-color:rgba(255,180,80,0.5);color:#fc8" onclick="buildIt(${globalIdx})">🔨 BUILD IT</button>`:''}
+            ${(s.status==='deployed'||s.status==='needs_revision')&&s.id===mostRecentDeployedId?`<button class="act-btn btn-nqr" onclick="openNQR(${globalIdx})">🎯 Not quite right</button>`:''}
+          `:
+            isRejected?`<div class="status-rejected">✕ Rejected</div>`:`
+            <button class="act-btn btn-approve" onclick="openPreview(${globalIdx})">👁️ Preview & Approve</button>
+            ${s.contribType!=='episode'?`<button class="act-btn" style="border-color:rgba(120,200,255,0.5);color:#8cf" onclick="convertToEpisode(${globalIdx})">📺 Make Episode</button>`:''}
+            <button class="act-btn btn-reject" onclick="openPassPicker(${globalIdx})">✕ Pass</button>`}
+          <a href="https://kids-preview--crankychickens.netlify.app" target="_blank" class="act-btn btn-view">🌐 Preview</a>
+        </div>
+      </div>`;
+    }
+    
+    function formatTime(ts){
+      if(!ts)return '';
+      const d=new Date(ts);
+      const diff=Date.now()-d;
+      if(diff<60000) return 'just now';
+      if(diff<3600000) return Math.floor(diff/60000)+'m ago';
+      if(diff<86400000) return Math.floor(diff/3600000)+'h ago';
+      return d.toLocaleDateString('en-US',{month:'short',day:'numeric'});
+    }
+    
+    function showEmpty(msg){
+      document.getElementById('tabContent').innerHTML=`
+        <div class="empty">
+          <div class="empty-icon">🐉</div>
+          <div class="empty-text">Waiting for submissions</div>
+          <div class="empty-sub">${msg}</div>
+        </div>`;
+    }
+    
+    // ── APPROVE — full AI code generation pipeline ──
+    async function approve(idx){
+      const sub = allSubmissions[idx];
+      const card = document.getElementById(`card_${idx}`);
+      if(card){
+        card.style.opacity='0.6';
+        card.innerHTML += `<div style="font-family:'Fredoka One',cursive;color:#ffcc02;padding:12px;font-size:14px">⚙️ Generating game code...</div>`;
+      }
+    
+      const log = {
+        id: Date.now(),
+        timestamp: new Date().toISOString(),
+        submissionId: sub.id,
+        kidName: sub.originalSubmission ? 'Cannon Master' : 'Dragon Scribe',
+        contribType: sub.contribType||'enemy',
+        asked: sub.description||sub.summary||sub.scribeName||'',
+        askedName: sub.scribeName||sub.spec?.title||'',
+        targetGame: sub.targetGame?.title||'In Space',
+        targetZone: sub.targetZone?.name||null,
+        delivered: null,
+        deliveryType: null,
+        issues: [],
+        commitSha: null,
+      };
+    
+      // ── KID ARTWORK — save to gallery ──
+      if(sub.contribType==='drawing'||sub.contribType==='photo'){
+        toast('🖼️ Saving artwork to gallery...');
+        try{
+          const gf=await fetch(PROXY,{method:'POST',headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({action:'get_file',path:'shows/art-gallery.json'})});
+          const gd=await gf.json();
+          let gallery=[];
+          try{ if(gd.content) gallery=JSON.parse(gd.content); }catch(e){}
+          gallery.unshift({
+            id: sub.id,
+            caption: sub.scribeName||sub.description||'Untitled masterpiece',
+            image: sub.image||null,
+            from: sub.originalSubmission?.from==='cannon-master'?'Cannon Master':'Dragon Scribe',
+            savedAt: new Date().toISOString()
+          });
+          gallery=gallery.slice(0,30);
+          await fetch(PROXY,{method:'POST',headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({action:'save_file',path:'shows/art-gallery.json',
+              content:JSON.stringify(gallery,null,2),sha:gd.sha||null,
+              commitMsg:'🖼️ Gallery: "'+(sub.scribeName||'artwork').slice(0,50)+'"'})});
+          log.commitSha='art-gallery';
+        }catch(e){ log.issues.push('gallery commit failed: '+e.message); }
+        log.delivered='Artwork "'+(sub.scribeName||'untitled')+'" saved to shows/art-gallery.json';
+        log.deliveryType='artwork_saved';
+        await writeDeliveryLog(log);
+        allSubmissions[idx].status='approved';
+        await saveSubmissions('🖼️ Artwork saved: '+(sub.scribeName||'untitled').slice(0,40));
+        toast('🖼️ Saved to the gallery!');
+        renderAll();
+        return;
+      }
+    
+      // ── EPISODE PITCH — same pipeline as games: log + committed artifact + status ──
+      if(sub.contribType==='episode'){
+        toast('📺 Greenlighting episode pitch...');
+        // Commit to the production backlog — the episode equivalent of committing game code
+        try{
+          const gf=await fetch(PROXY,{method:'POST',headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({action:'get_file',path:'shows/episode-backlog.json'})});
+          const gd=await gf.json();
+          let backlog=[];
+          try{ if(gd.content) backlog=JSON.parse(gd.content); }catch(e){}
+          backlog.unshift({
+            id: sub.id,
+            title: sub.scribeName||'Untitled Episode',
+            description: sub.description||'',
+            image: sub.image||null,
+            from: sub.originalSubmission?.from==='cannon-master'?'Cannon Master':'Dragon Scribe',
+            greenlitAt: new Date().toISOString(),
+            status: 'greenlit'
+          });
+          backlog=backlog.slice(0,15);
+          await fetch(PROXY,{method:'POST',headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({action:'save_file',path:'shows/episode-backlog.json',
+              content:JSON.stringify(backlog,null,2),sha:gd.sha||null,
+              commitMsg:'📺 Greenlit episode: "'+(sub.scribeName||'Untitled')+'"'})});
+          log.commitSha='episode-backlog';
+        }catch(e){
+          log.issues.push('backlog commit failed: '+e.message);
+        }
+        log.delivered = 'Episode pitch "'+(sub.scribeName||sub.spec?.title||'Untitled')+'" GREENLIT — committed to shows/episode-backlog.json, queued for production';
+        log.deliveryType = 'episode_greenlight';
+        await writeDeliveryLog(log);
+        allSubmissions[idx].status='approved';
+        await saveSubmissions('📺 Episode greenlit: '+(sub.scribeName||'Untitled'));
+        toast('📺 Episode GREENLIT! Committed to production backlog.');
+        renderAll();
+        return;
+      }
+    
+      // ── OTHER GAMES — commit to build queue (config pipeline is In-Space only) ──
+      if(sub.targetGame && sub.targetGame.slug && sub.targetGame.slug!=='in-space' && sub.targetGame.slug!=='show'){
+        toast('🧰 Queuing for '+sub.targetGame.title+' build...');
+        try{
+          const gf=await fetch(PROXY,{method:'POST',headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({action:'get_file',path:'configs/build-backlog.json'})});
+          const gd=await gf.json();
+          let queue=[];
+          try{ if(gd.content) queue=JSON.parse(gd.content); }catch(e){}
+          queue.unshift({
+            id:sub.id, game:sub.targetGame.title, gameSlug:sub.targetGame.slug,
+            zone:sub.targetZone?.name||null, contribType:sub.contribType||sub.type||'idea',
+            title:sub.scribeName||sub.spec?.title||'Untitled',
+            description:sub.description||sub.summary||'', image:sub.image||null,
+            from:sub.originalSubmission?.from==='cannon-master'?'Cannon Master':'Dragon Scribe',
+            approvedAt:new Date().toISOString()
+          });
+          queue=queue.slice(0,25);
+          await fetch(PROXY,{method:'POST',headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({action:'save_file',path:'configs/build-backlog.json',
+              content:JSON.stringify(queue,null,2),sha:gd.sha||null,
+              commitMsg:'🧰 Build queue: "'+(sub.scribeName||'idea').slice(0,40)+'" for '+sub.targetGame.title})});
+          log.commitSha='build-backlog';
+        }catch(e){ log.issues.push('build queue commit failed: '+e.message); }
+        log.delivered='"'+(sub.scribeName||'idea')+'" approved for '+sub.targetGame.title+' — committed to configs/build-backlog.json for the next build session';
+        log.deliveryType='queued_for_build';
+        await writeDeliveryLog(log);
+        allSubmissions[idx].status='approved';
+        await saveSubmissions('🧰 Queued for '+sub.targetGame.title+': '+(sub.scribeName||'idea').slice(0,35));
+        toast('🧰 Approved and queued for the next '+sub.targetGame.title+' session!');
+        renderAll();
+        return;
+      }
+    
+      // ── NEW AREA ──
+      if(sub.contribType==='area'){
+        toast('🗺️ Generating new level...');
+        const configEntry = await generateNewScreen(sub);
+        if(configEntry){
+          await applyToGameConfig(configEntry, sub);
+          log.delivered = `New screen "${configEntry.name}" added to world`;
+          log.deliveryType = 'new_screen';
+        } else {
+          log.delivered = 'Failed to generate new screen';
+          log.deliveryType = 'failed';
+          log.issues.push('generateNewScreen returned null');
+        }
+        await writeDeliveryLog(log);
+        allSubmissions[idx].status='approved';
+        await saveSubmissions('✅ Approved: '+(sub.spec?.title||sub.scribeName));
+        toast('🗺️ New area added to kids-preview!');
+        renderAll();
+        return;
+      }
+    
+      // ── SECRET ──
+      if(sub.contribType==='secret'){
+        toast('🔐 Generating secret...');
+        const configEntry = await generateConfigEntry(sub);
+        if(configEntry){
+          await applyToGameConfig(configEntry, sub);
+          log.delivered = `Secret ${configEntry.type} placed at (${configEntry.tx},${configEntry.ty}) on screen ${configEntry.screenIndex}`;
+          log.deliveryType = 'secret';
+        } else {
+          log.delivered = 'Failed to generate secret';
+          log.deliveryType = 'failed';
+          log.issues.push('generateConfigEntry returned null');
+        }
+        await writeDeliveryLog(log);
+        allSubmissions[idx].status='approved';
+        await saveSubmissions('✅ Approved: '+(sub.spec?.title||sub.scribeName));
+        toast('🔐 Secret placed!');
+        renderAll();
+        return;
+      }
+    
+      // ── ENEMY / FULL CODE — decomposed pipeline ──
+      toast('🤖 Starting 4-step pipeline...');
+      const result = await generateFullContribution(sub);
+    
+      // Handle hard failure (write-spec or feature-build failed)
+      if(result._failed){
+        log.issues.push('Pipeline failed at step with dings: '+(result._dingedSkills||[]).join(', '));
+        log.stepResults = result._stepResults;
+        log.dingedSkills = result._dingedSkills||[];
+        log.delivered = 'Pipeline failed — '+Object.entries(result._stepResults||{}).map(([k,v])=>k+': '+v).join(' | ');
+        log.deliveryType = 'failed';
+        await writeDeliveryLog(log);
+        allSubmissions[idx].status='approved';
+        await saveSubmissions('⚠️ Pipeline failed: '+(sub.spec?.title||sub.scribeName));
+        toast('❌ Pipeline failed — see delivery log for which step');
+        renderAll();
+        return;
+      }
+    
+      // Sprite failed — go orbital but config is fine
+      if(!result._spriteOk){
+        log.issues.push('sprite-gen failed: '+(result._stepResults?.['sprite-gen']||''));
+        log.dingedSkills = ['sprite-gen'];
+        toast('🌌 Sprite failed — placing as orbital...');
+        const orbitalEntry = await generateOrbitalEntry(sub);
+        if(orbitalEntry){
+          await applyToGameConfig(orbitalEntry, sub);
+          log.delivered = '"'+( sub.scribeName||sub.spec?.title)+'" placed as orbital — sprite-gen failed, config ok';
+          log.deliveryType = 'orbital';
+          toast('🌌 Placed as orbital entity!');
+        } else {
+          await applyToGameConfig(result.configEntry, sub);
+          log.delivered = '"'+(sub.scribeName||sub.spec?.title)+'" placed as iguana fallback — sprite-gen and orbital both failed';
+          log.deliveryType = 'config_only';
+          log.issues.push('orbital fallback also failed');
+        }
+        log.stepResults = result._stepResults;
+        await writeDeliveryLog(log);
+        allSubmissions[idx].status='approved';
+        allSubmissions[idx].aiResult=result;
+        await saveSubmissions('✅ Approved (orbital): '+(sub.spec?.title||sub.scribeName));
+        renderAll();
+        return;
+      }
+    
+      // All steps succeeded — inject sprite + config
+      const success = await applyFullContribution(result, sub, result._preloadedGameData||preloadedGameData);
+      if(success){
+        log.delivered = 'New '+result.characterType+' "'+result.configEntry?.name+'" — sprite injected, config placed. '+result.plainEnglish;
+        log.deliveryType = 'full_code';
+      } else {
+        log.delivered = '"'+result.configEntry?.name+'" placed but sprite injection failed — config only';
+        log.deliveryType = 'config_only';
+        log.issues.push('applyFullContribution injection step failed');
+        log.dingedSkills = (log.dingedSkills||[]).concat(['sprite-gen']);
+      }
+      log.stepResults = result._stepResults;
+      log.dingedSkills = result._dingedSkills||[];
+      log.isNewType = result.isNewType||false;
+      if(result.mappedFrom) log.mappedFrom = result.mappedFrom;
+    
+      await writeDeliveryLog(log);
+      allSubmissions[idx].status='approved';
+      allSubmissions[idx].aiResult=result;
+      await saveSubmissions('✅ Approved: '+(sub.spec?.title||sub.scribeName));
+      renderAll();
+    }
+    
+    // ── GENERATE ORBITAL ENTRY ──
+    async function generateOrbitalEntry(sub){
+      const prompt=`Generate an orbital background entity config for "Cranky Chickens: In Space" based on this idea:
+    Name: "${sub.scribeName||sub.spec?.title||'Mystery Entity'}"
+    Description: "${sub.description||sub.summary||''}"
+    
+    This entity is too complex to be a floor enemy — it will drift slowly in the sky background.
+    Respond with ONLY this JSON:
+    {"configType":"orbital","name":"Entity Name","screenIndex":-1,"color":"#hexcolor","eyeColor":"#hexcolor","size":2.5,"period":16000,"offset":${Math.floor(Math.random()*10000)},"debris":true,"lore":"One atmospheric sentence about this entity (max 80 chars)"}
+    
+    screenIndex -1 means it appears on all screens. Choose vivid colors matching the description.`;
+      try{
+        const res=await fetch(PROXY,{method:'POST',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({action:'claude_complete',max_tokens:200,messages:[{role:'user',content:prompt}]})});
+        const data=await res.json();
+        if(data.error) throw new Error(data.error);
+        const text=data.content?.find(b=>b.type==='text')?.text||'{}';
+        return JSON.parse(text.replace(/```json|```/g,'').trim());
+      }catch(e){ console.error('generateOrbitalEntry failed:',e); return null; }
+    }
+    
+    // ── DELIVERY LOG ──
+    // Alias for NQR/AI pass — appends a single entry to the log
+    async function appendToDeliveryLog(entry, commitMsg){
+      await writeDeliveryLog({...entry, _commitMsg: commitMsg});
+    }
+    
+    async function writeDeliveryLog(entry){  try{
+        // Get current file + sha
+        const getRes=await fetch(PROXY,{method:'POST',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({action:'get_file',path:'lore/delivery-log.json',branch:'kids-preview'})});
+        const getData=await getRes.json();
+        const log=getData.content?JSON.parse(getData.content):[];
+        log.unshift(entry);
+        // Save — pass sha only if we got one (new file = no sha needed)
+        const saveBody={
+          action:'save_file', path:'lore/delivery-log.json', branch:'kids-preview',
+          content:JSON.stringify(log.slice(0,200),null,2),
+          commitMsg:'📋 Delivery: '+entry.deliveryType+' — '+(entry.askedName||'unknown'),
+        };
+        if(getData.sha) saveBody.sha=getData.sha;
+        const saveRes=await fetch(PROXY,{method:'POST',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify(saveBody)});
+        const saveData=await saveRes.json();
+        if(saveData.error){
+          // SHA conflict — retry once without sha (force overwrite)
+          console.warn('Delivery log sha conflict, retrying without sha...');
+          const retryBody={...saveBody}; delete retryBody.sha;
+          const retryRes=await fetch(PROXY,{method:'POST',headers:{'Content-Type':'application/json'},
+            body:JSON.stringify(retryBody)});
+          const retryData=await retryRes.json();
+          if(retryData.error) throw new Error('Save failed: '+retryData.error);
+        }
+      }catch(e){
+        console.error('writeDeliveryLog failed:',e);
+        toast('⚠️ Delivery log write failed: '+e.message);
+      }
+    }
+    
+    async function loadDeliveryLog(){
+      try{
+        const res=await fetch(PROXY,{method:'POST',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({action:'get_file',path:'lore/delivery-log.json',branch:'kids-preview'})});
+        const data=await res.json();
+        return data.content?JSON.parse(data.content):[];
+      }catch(e){ return []; }
+    }
+    
+    function renderDeliveryLog(log){
+      const el=document.getElementById('tabContent');
+      if(!log.length){
+        el.innerHTML=`<div class="empty"><div class="empty-icon">📋</div><div class="empty-text">No deliveries yet</div><div class="empty-sub">Approve a submission to see the log.</div></div>`;
+        return;
+      }
+      const typeIcon={full_code:'✅',config_only:'🔧',orbital:'🌌',new_screen:'🗺️',secret:'🔐',failed:'❌',intervention:'🎯',ai_pass:'🤖',episode_greenlight:'📺',artwork_saved:'🖼️',queued_for_build:'🧰',episode_draft:'🤖',built_deployed:'🔨'};
+      const typeLabel={full_code:'Full code',config_only:'Config only',orbital:'Orbital entity',new_screen:'New screen',secret:'Secret placed',failed:'Failed',intervention:'Intervention',ai_pass:'AI Pass'};
+      el.innerHTML=log.map(e=>`
+        <div class="submission-card" style="border-color:${e.deliveryType==='full_code'?'rgba(0,204,102,0.4)':e.deliveryType==='orbital'?'rgba(123,47,255,0.4)':e.deliveryType==='failed'?'rgba(230,57,70,0.3)':'rgba(100,150,255,0.2)'}">
+          <div class="card-top">
+            <div class="card-type-icon" style="font-size:24px">${typeIcon[e.deliveryType]||'📋'}</div>
+            <div class="card-header">
+              <div class="card-title">${e.askedName||'Unnamed'}</div>
+              <div class="card-meta">
+                <span class="badge badge-${e.kidName==='Dragon Scribe'?'scribe':'cannon'}">${e.kidName==='Dragon Scribe'?'🐉':'💥'} ${e.kidName}</span>
+                <span class="badge badge-type">${typeLabel[e.deliveryType]||e.deliveryType}</span>
+                <span class="card-time">${formatTime(e.timestamp)}</span>
+              </div>
+            </div>
+          </div>
+          <div style="margin:8px 0">
+            <div style="font-size:11px;color:rgba(150,170,200,0.6);margin-bottom:4px;font-family:'Fredoka One',cursive;letter-spacing:1px">ASKED FOR</div>
+            <div style="font-size:13px;color:rgba(200,220,255,0.8);line-height:1.5">${(e.asked||'').slice(0,200)}${e.asked?.length>200?'...':''}</div>
+          </div>
+          <div class="card-dev-note">🚀 ${e.delivered||'No delivery info'}</div>
+          ${e.stepResults?`<div style="display:flex;flex-direction:column;gap:3px;margin:6px 0 8px">
+            ${Object.entries(e.stepResults).map(([skill,result])=>`<div style="font-size:11px;font-family:'JetBrains Mono',monospace;display:flex;gap:8px">
+              <span style="opacity:0.4;flex-shrink:0;width:88px">${skill}</span>
+              <span style="color:${result.startsWith('✅')?'rgba(0,200,100,0.8)':'rgba(255,100,100,0.8)'}">${result}</span>
+            </div>`).join('')}
+          </div>`:''}
+          ${e.dingedSkills?.length?`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px">${e.dingedSkills.map(s=>`<span style="font-family:'JetBrains Mono',monospace;font-size:9px;font-weight:700;padding:2px 7px;border-radius:99px;background:rgba(255,100,100,0.1);border:1px solid rgba(255,100,100,0.3);color:rgba(255,120,120,0.9)">ding: ${s}</span>`).join('')}</div>`:''}
+          ${e.issues?.length?`<div style="background:rgba(230,57,70,0.08);border-left:3px solid rgba(230,57,70,0.4);border-radius:0 8px 8px 0;padding:8px 12px;font-size:12px;color:rgba(255,100,100,0.8);margin-bottom:8px">⚠️ ${e.issues.join(' · ')}</div>`:''}
+          ${e.intervention?`<div style="background:rgba(255,107,0,0.08);border-left:3px solid rgba(255,107,0,0.5);border-radius:0 8px 8px 0;padding:8px 12px;font-size:12px;color:rgba(255,150,80,0.9);margin-bottom:8px">
+            🎯 <strong>Intervention:</strong> ${e.intervention.reasons.join(', ')} → ding to: <strong>${e.intervention.dingedSkills?.join(', ')||'unknown'}</strong>
+            ${e.intervention.note?`<br><span style="opacity:0.7">"${e.intervention.note}"</span>`:''}
+          </div>`:''}
+          ${e.type==='intervention'||e.type==='ai_pass'?`<div style="background:rgba(255,107,0,0.08);border-left:3px solid rgba(255,107,0,0.5);border-radius:0 8px 8px 0;padding:8px 12px;font-size:12px;color:rgba(255,150,80,0.9);margin-bottom:8px">
+            ${e.type==='ai_pass'?'🤖':'🎯'} <strong>${e.type==='ai_pass'?'AI Pass':'Intervention'}:</strong> ${e.reasons?.join(', ')} → ding to: <strong>${e.dingedSkills?.join(', ')||'unknown'}</strong>
+            ${e.note?`<br><span style="opacity:0.7">"${e.note}"</span>`:''}
+          </div>`:''}
+        </div>`).join('');
+    }
+    
+    async function generateNewScreen(sub){
+      const prompt=`You are generating a new game level for "Cranky Chickens: In Space" based on a kid's description.
+    
+    Kid's description: "${sub.description||sub.summary||''}"
+    Level name: "${sub.scribeName||'New Area'}"
+    Connected to zone: "${sub.targetZone?.name||'existing world'}"
+    
+    Generate a newScreen config entry as JSON:
+    {
+      "configType": "newScreen",
+      "name": "Level Name",
+      "gravity": true or false (false = zero-G space, true = has ground),
+      "loreText": "Short atmospheric text shown on entry (max 55 chars)",
+      "enemies": [
+        {"tx": 9, "ty": 9, "spd": 0.5, "pat": "h", "name": "Enemy Name", "characterType": "iguana", "color": "#hexcolor", "eyeColor": "#hexcolor"}
+      ],
+      "corn": [{"x": 5, "y": 8}, {"x": 14, "y": 8}]
+    }
+    
+    Rules:
+    - gravity false = space station or floating area (station style)
+    - gravity true = planet surface (moon style)
+    - Add 2-4 enemies that fit the theme
+    - Add 2-4 corn locations (tx/ty between 3-17)
+    - Pick colors that match the theme
+    - loreText max 55 chars
+    - characterType must be one of: iguana, feline, robot, spirit, bull
+    
+    Respond with ONLY the JSON object. No markdown.`;
+    
+      try{
+        const res=await fetch(PROXY,{method:'POST',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({action:'claude_complete',max_tokens:600,messages:[{role:'user',content:prompt}]})});
+        const data=await res.json();
+        if(data.error) throw new Error(data.error);
+        const text=data.content?.find(b=>b.type==='text')?.text||'{}';
+        const result=JSON.parse(text.replace(/```json|```/g,'').trim());
+        if(!result.configType) result.configType='newScreen';
+        return result;
+      }catch(e){
+        console.error('generateNewScreen failed:',e);
+        toast('⚠️ Level gen failed: '+e.message.slice(0,60));
+        return null;
+      }
+    }
+    
+    // ══════════════════════════════════════════════════════
+    //  DECOMPOSED PIPELINE — 4 observable steps
+    //  Each step: own Claude call, own skill signal, own log
+    // ══════════════════════════════════════════════════════
+    
+    const STYLE_REF = 'function drawCharacter_feline(x,y,hp,fr,cfg,isZeroG){\n' +
+      '  var bodyCol=cfg.color||"#FF8C00";\n' +
+      '  var eyeCol=cfg.eyeColor||"#FFD700";\n' +
+      '  ctx.save();\n' +
+      '  if(!isZeroG){ctx.fillStyle="rgba(0,0,0,0.15)";ctx.beginPath();ctx.ellipse(x+16,y+30,11,3.5,0,0,Math.PI*2);ctx.fill();}\n' +
+      '  ctx.fillStyle=bodyCol;ctx.beginPath();ctx.ellipse(x+17,y+20,11,10,0,0,Math.PI*2);ctx.fill();\n' +
+      '  ctx.fillStyle=bodyCol;ctx.beginPath();ctx.arc(x+17,y+10,9,0,Math.PI*2);ctx.fill();\n' +
+      '  ctx.fillStyle=bodyCol;\n' +
+      '  ctx.beginPath();ctx.moveTo(x+10,y+5);ctx.lineTo(x+7,y-4);ctx.lineTo(x+15,y+3);ctx.closePath();ctx.fill();\n' +
+      '  ctx.beginPath();ctx.moveTo(x+22,y+4);ctx.lineTo(x+26,y-4);ctx.lineTo(x+28,y+4);ctx.closePath();ctx.fill();\n' +
+      '  ctx.fillStyle=eyeCol;ctx.beginPath();ctx.ellipse(x+13,y+10,3,3,0,0,Math.PI*2);ctx.fill();\n' +
+      '  ctx.fillStyle=eyeCol;ctx.beginPath();ctx.ellipse(x+21,y+10,3,3,0,0,Math.PI*2);ctx.fill();\n' +
+      '  if(cfg.name){ctx.fillStyle="rgba(0,0,0,0.75)";var tw=ctx.measureText(cfg.name).width+10;ctx.fillRect(x+16-tw/2,y-20,tw,14);ctx.fillStyle=eyeCol;ctx.font="bold 9px Fredoka One";ctx.textAlign="center";ctx.fillText(cfg.name,x+16,y-9);ctx.textAlign="left";}\n' +
+      '  ctx.fillStyle="#111";ctx.fillRect(x,y-8,30,5);ctx.fillStyle=bodyCol;ctx.fillRect(x,y-8,30*hp,5);\n' +
+      '  ctx.restore();\n' +
+      '}';
+    
+    // ── STEP 1: interpretIntent → /write-spec ──
+    async function interpretIntent(sub){
+      toast('📝 Step 1: Reading the idea...');
+      const prompt = `You are interpreting a kid's game idea for "Cranky Chickens: In Space".
+    Read their description and return a structured spec.
+    
+    Kid's name: "${sub.scribeName||sub.spec?.title||'New Enemy'}"
+    Description: "${sub.description||sub.originalSubmission?.content||sub.summary||''}"
+    Target zone: "${sub.targetZone?.name||'Landing Zone'}" (screenIndex ${sub.targetZone?.index??0})
+    Style choice: "${sub._previewChoice?.label||'Classic Iguana'}"
+    
+    Return ONLY this JSON:
+    {
+      "name": "display name for the character",
+      "characterType": "one lowercase word (fish, snake, jellyfish, crab, mech, plant, etc)",
+      "color": "#hexcolor — main body color matching the vibe",
+      "eyeColor": "#hexcolor — eye/accent color",
+      "size": 1.0,
+      "spd": 0.4,
+      "pat": "h",
+      "screenIndex": ${sub.targetZone?.index??0},
+      "tx": 9,
+      "ty": 9,
+      "behaviorNotes": "1-2 sentences describing how it should look and move",
+      "plainEnglish": "One sentence confirming what will be built, written for a kid to read"
+    }`;
+    
+      try{
+        const res = await fetch(PROXY,{method:'POST',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({action:'claude_complete',max_tokens:400,messages:[{role:'user',content:prompt}]})});
+        const data = await res.json();
+        if(data.error) throw new Error(data.error);
+        const text = data.content?.find(b=>b.type==='text')?.text||'';
+        const spec = JSON.parse(text.replace(/```json|```/g,'').trim());
+        if(!spec.characterType||!spec.color) throw new Error('Missing required spec fields');
+        toast('✅ Step 1: "'+spec.plainEnglish+'"');
+        return {ok:true, spec};
+      }catch(e){
+        toast('❌ Step 1 failed: '+e.message.slice(0,60));
+        return {ok:false, error:e.message, dingedSkill:'write-spec'};
+      }
+    }
+    
+    // ── STEP 2: resolveType → /type-resolution ──
+    const KNOWN_TYPES = ['iguana','feline','robot','spirit','bull','amoeba','jellyfish'];
+    
+    async function resolveType(spec, gameFileContent){
+      toast('🔍 Step 2: Checking character type...');
+    
+      // Check if type already has a draw function in the game file
+      const fnName = 'function drawCharacter_'+spec.characterType;
+      if(gameFileContent && gameFileContent.includes(fnName)){
+        toast('✅ Step 2: Type "'+spec.characterType+'" already exists — skipping sprite gen');
+        return {ok:true, isNewType:false, isExisting:true, resolvedType:spec.characterType, dingedSkill:null};
+      }
+    
+      // Always generate a new sprite — LLM mapping step was wrong (everything became iguana).
+      // Kids describe new creatures and should always get new sprites.
+      const safeTypeName = (spec.characterType||'creature')
+        .toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'') || 'creature';
+      toast('✨ Step 2: Inventing new creature "'+safeTypeName+'" — generating fresh sprite!');
+      return {ok:true, isNewType:true, isExisting:false, resolvedType:safeTypeName, reason:'Always new', dingedSkill:null};
+    }
+    
+    // ── STEP 3: generateSprite → /sprite-gen ──
+    // Two modes: existing type (reference examples) or new creature (blank slate)
+    // ═══ THE CLAUDE LOOP — generate, validate, repair-with-error, review, ship ═══
+    function validateSpriteCode(fn, typeName){
+      // mini-critic, in-browser
+      if(!fn||fn.length<80) return {ok:false,error:'Code too short or empty'};
+      if(fn.length>12000) return {ok:false,error:'Code suspiciously long'};
+      if(!fn.includes('function drawCharacter_'+typeName)) return {ok:false,error:'Missing function drawCharacter_'+typeName};
+      const banned=['fetch(','eval(','document.','window.','localStorage','XMLHttpRequest','import ','require('];
+      for(const b of banned){ if(fn.includes(b)) return {ok:false,error:'Forbidden token: '+b}; }
+      const opens=(fn.match(/{/g)||[]).length, closes=(fn.match(/}/g)||[]).length;
+      if(opens!==closes) return {ok:false,error:'Brace imbalance: '+opens+' open vs '+closes+' close'};
+      const saves=(fn.match(/ctx\.save\(/g)||[]).length, restores=(fn.match(/ctx\.restore\(/g)||[]).length;
+      if(saves!==restores) return {ok:false,error:'ctx.save/restore mismatch: '+saves+' vs '+restores};
+      // real syntax check — same as running node -e
+      try{ new Function('ctx','cfg','x','y','hp','fr','isZeroG', fn+'\n;return typeof drawCharacter_'+typeName+'==="function";'); }
+      catch(e){ return {ok:false,error:'Syntax: '+e.message}; }
+      return {ok:true};
+    }
+    async function repairSpriteCode(fn, errMsg, typeName, spec){
+      const prompt='This JavaScript canvas function is broken. Fix it.\n\n'+
+        'EXACT ERROR: '+errMsg+'\n\n'+
+        'BROKEN CODE:\n'+fn+'\n\n'+
+        'Rules: function must be named drawCharacter_'+typeName+', signature (x,y,hp,fr,cfg,isZeroG), '+
+        'start ctx.save() end ctx.restore(), double-quoted strings only, no comments, canvas2D only, no fetch/eval/document/window.\n'+
+        'Respond with ONLY the corrected JavaScript function. No markdown, no explanation.';
+      const res=await fetch(PROXY,{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({action:'claude_complete',max_tokens:2200,messages:[{role:'user',content:prompt}]})});
+      const data=await res.json();
+      if(data.error) throw new Error(data.error);
+      let fixed=data.content?.find(b=>b.type==='text')?.text||'';
+      return fixed.replace(/^```(javascript|js)?\s*/,'').replace(/\s*```$/,'').trim();
+    }
+    async function reviewSprite(fn, spec, typeName){
+      const prompt='A kid asked for this game character:\n'+
+        'Name: "'+spec.name+'" — described as: "'+(spec.behaviorNotes||'')+'" — color '+spec.color+'.\n\n'+
+        'Here is the generated canvas draw code:\n'+fn+'\n\n'+
+        'Does the drawing plausibly match what the kid asked for? Judge shapes, colors, features actually drawn.\n'+
+        'Respond ONLY with JSON: {"verdict":"SHIP"|"FIX","issues":"one short sentence, empty if SHIP"}';
+      try{
+        const res=await fetch(PROXY,{method:'POST',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({action:'claude_complete',max_tokens:150,messages:[{role:'user',content:prompt}]})});
+        const data=await res.json();
+        const txt=data.content?.find(b=>b.type==='text')?.text||'';
+        return JSON.parse(txt.replace(/```json|```/g,'').trim());
+      }catch(e){ return {verdict:'SHIP',issues:''}; } // review is best-effort, never blocks
+    }
+    async function generateSprite(spec, sub, isNewType){
+      const typeName=(spec.characterType||'chicken').toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'')||'chicken';
+      let result=await generateSpriteOnce(spec, sub, isNewType);
+      if(!result.ok) return result;
+      let fn=result.drawFn, attempts=1;
+      // Loop 1: syntax + safety, with error-feedback repair (how Claude actually works)
+      for(let i=0;i<3;i++){
+        const v=validateSpriteCode(fn, typeName);
+        if(v.ok) break;
+        if(i===2) return {ok:false,error:'Unfixable after 3 attempts: '+v.error,dingedSkill:'sprite-gen'};
+        attempts++;
+        toast('🔁 Attempt '+attempts+': fixing — '+v.error.slice(0,44));
+        try{ fn=await repairSpriteCode(fn, v.error, typeName, spec); }
+        catch(e){ return {ok:false,error:'Repair call failed: '+e.message,dingedSkill:'sprite-gen'}; }
+      }
+      // Loop 2: semantic self-review against the kid's ask
+      toast('🧐 Reviewing against the kid\u2019s description...');
+      const rev=await reviewSprite(fn, spec, typeName);
+      if(rev.verdict==='FIX'&&rev.issues){
+        attempts++;
+        toast('🔁 Review says: '+rev.issues.slice(0,50));
+        try{
+          const fixed=await repairSpriteCode(fn,'Reviewer feedback (make the drawing match): '+rev.issues,typeName,spec);
+          if(validateSpriteCode(fixed,typeName).ok) fn=fixed;
+        }catch(e){ /* keep validated version */ }
+      }
+      toast('✅ Sprite shipped after '+attempts+' attempt'+(attempts>1?'s':'')+' ✓ validated ✓ reviewed');
+      return {...result, drawFn:fn, attempts, reviewNotes:rev.issues||''};
+    }
+    async function generateSpriteOnce(spec, sub, isNewType){
+      // Sanitize: typeName must be a valid JS identifier
+      const typeName = (spec.characterType||'chicken')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g,'_')
+        .replace(/^_|_$/g,'')
+        || 'chicken';
+    
+      if(isNewType){
+        toast('✨ Step 3: Inventing new creature "'+typeName+'"...');
+        // New creature prompt — blank slate, kid's raw description, no reference examples
+        const rawDesc = sub.originalSubmission?.raw?.caption||sub.originalSubmission?.feature||sub.description||'';
+        const prompt = 'You are inventing a brand new game creature for "Cranky Chickens: In Space".\n'+
+          'This creature has never existed in the game before. Use your imagination.\n\n'+
+          'Creature name: "'+spec.name+'"\n'+
+          'Type word: "'+typeName+'"\n'+
+          'Kid described it as: "'+rawDesc+'"\n'+
+          'Behavior notes: "'+spec.behaviorNotes+'"\n'+
+          'Main color: '+spec.color+'\n'+
+          'Eye color: '+spec.eyeColor+'\n\n'+
+          'Write a complete JavaScript canvas draw function named exactly: drawCharacter_'+typeName+'\n\n'+
+          'Rules:\n'+
+          '- Signature: function drawCharacter_'+typeName+'(x,y,hp,fr,cfg,isZeroG)\n'+
+          '- Use ctx (global canvas 2D context)\n'+
+          '- Must start with ctx.save() and end with ctx.restore()\n'+
+          '- Draw a creative creature that matches the description — invent new shapes, animations, features\n'+
+          '- Include: body, eyes, HP bar, name tag if cfg.name exists\n'+
+          '- HP bar: ctx.fillStyle="#111";ctx.fillRect(x,y-8,30,5);ctx.fillStyle=cfg.color||"'+spec.color+'";ctx.fillRect(x,y-8,30*hp,5);\n'+
+          '- Stay within 32x32 bounding box at position (x,y)\n'+
+          '- canvas2D only — no external libraries\n'+
+          '- IMPORTANT: Use double-quoted strings or template literals only. Never single-quoted strings (they break with apostrophes).\n'+
+          '- IMPORTANT: No comments in the output. Code only.\n'+
+          '- Be creative! This is a new species.\n\n'+
+          'Respond with ONLY the JavaScript function. No markdown, no comments, no explanation.';
+    
+        try{
+          const res = await fetch(PROXY,{method:'POST',headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({action:'claude_complete',max_tokens:2000,messages:[{role:'user',content:prompt}]})});
+          const data = await res.json();
+          if(data.error) throw new Error(data.error);
+          let fn = data.content?.find(b=>b.type==='text')?.text||'';
+          fn = fn.replace(/^```javascript\s*/,'').replace(/^```js\s*/,'').replace(/^```\s*/,'').replace(/\s*```$/,'').trim();
+          if(!fn.includes('function drawCharacter_')) throw new Error('Missing function declaration');
+          // Auto-patch missing save/restore — don't reject over it
+          if(!fn.includes('ctx.save')) fn = fn.replace(/function drawCharacter_[^{]+{/, '$&\n  ctx.save();');
+          if(!fn.includes('ctx.restore')) fn = fn.replace(/}\s*$/, '  ctx.restore();\n}');
+          const opens=(fn.match(/{/g)||[]).length, closes=(fn.match(/}/g)||[]).length;
+          if(Math.abs(opens-closes)>4) throw new Error('Brace imbalance: '+opens+' vs '+closes);
+          toast('✅ Step 3: New creature "'+typeName+'" drawn!');
+          return {ok:true, drawFn:fn, isNewType:true, resolvedTypeName:typeName};
+        }catch(e){
+          toast('⚠️ Step 3 new creature failed: '+e.message.slice(0,50));
+          return {ok:false, error:e.message, dingedSkill:'sprite-gen'};
+        }
+    
+      } else {
+        toast('🎨 Step 3: Drawing the character...');
+        // Existing type — use reference examples
+        const prompt = 'You are a game artist. Write a JavaScript canvas draw function for this character.\n\n'+
+          'Character spec:\n'+
+          '- Name: "'+spec.name+'"\n'+
+          '- Type: "'+typeName+'"\n'+
+          '- Color: "'+spec.color+'"\n'+
+          '- Eye color: "'+spec.eyeColor+'"\n'+
+          '- Behavior notes: "'+(spec.behaviorNotes||'')+'"\n\n'+
+          'Write a complete function named exactly: drawCharacter_'+typeName+'\n\n'+
+          'Rules:\n'+
+          '- Signature: function drawCharacter_'+typeName+'(x,y,hp,fr,cfg,isZeroG)\n'+
+          '- Use ctx (global canvas context), x/y for position, hp (0-1), fr (frame counter)\n'+
+          '- Must start with ctx.save() and end with ctx.restore()\n'+
+          '- Draw body, eyes, HP bar, name tag (if cfg.name exists)\n'+
+          '- HP bar: ctx.fillStyle="#111";ctx.fillRect(x,y-8,30,5);ctx.fillStyle=cfg.color||"'+spec.color+'";ctx.fillRect(x,y-8,30*hp,5);\n'+
+          '- Stay within 32x32 bounding box at (x,y)\n'+
+          '- canvas2D only\n\n'+
+          'Reference example:\n'+STYLE_REF+'\n\n'+
+          'Respond with ONLY the JavaScript function.';
+    
+        try{
+          const res = await fetch(PROXY,{method:'POST',headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({action:'claude_complete',max_tokens:1200,messages:[{role:'user',content:prompt}]})});
+          const data = await res.json();
+          if(data.error) throw new Error(data.error);
+          let fn = data.content?.find(b=>b.type==='text')?.text||'';
+          fn = fn.replace(/^```javascript\s*/,'').replace(/^```js\s*/,'').replace(/^```\s*/,'').replace(/\s*```$/,'').trim();
+          if(!fn.includes('function drawCharacter_')) throw new Error('Missing function declaration');
+          if(!fn.includes('ctx.save')) fn = fn.replace(/function drawCharacter_[^{]+{/, '$&\n  ctx.save();');
+          if(!fn.includes('ctx.restore')) fn = fn.replace(/}\s*$/, '  ctx.restore();\n}');
+          const opens=(fn.match(/{/g)||[]).length, closes=(fn.match(/}/g)||[]).length;
+          if(Math.abs(opens-closes)>4) throw new Error('Brace imbalance: '+opens+' vs '+closes);
+          toast('✅ Step 3: Sprite generated for '+typeName);
+          return {ok:true, drawFn:fn, isNewType:false};
+        }catch(e){
+          toast('⚠️ Step 3 failed: '+e.message.slice(0,60)+' — will use orbital');
+          return {ok:false, error:e.message, dingedSkill:'sprite-gen'};
+        }
+      }
+    }
+    
+    // ── STEP 4: generateConfig → /feature-build ──
+    async function generateConfig(spec){
+      toast('⚙️ Step 4: Placing in the world...');
+      try{
+        const zones=['Landing Zone','Quantum Cat Colony','Moon Base','Harvester Core'];
+        const configEntry = {
+          configType: 'enemyVariant',
+          screenIndex: spec.screenIndex??0,
+          name: spec.name,
+          characterType: spec.characterType,
+          color: spec.color,
+          eyeColor: spec.eyeColor,
+          spd: spec.spd||0.4,
+          pat: spec.pat||'h',
+          size: spec.size||1.0,
+          tx: spec.tx||9,
+          ty: spec.ty||9,
+        };
+        toast('✅ Step 4: Placed in '+(zones[configEntry.screenIndex]||'zone '+configEntry.screenIndex));
+        return {ok:true, configEntry};
+      }catch(e){
+        toast('❌ Step 4 failed: '+e.message.slice(0,60));
+        return {ok:false, error:e.message, dingedSkill:'feature-build'};
+      }
+    }
+    
+    // ── STEP 5: validate + inject → /release-check ──
+    // (handled by existing applyFullContribution — logs sha)
+    
+    // ── ORCHESTRATOR v2 — 5 observable steps ──
+    async function generateFullContribution(sub){
+      const stepResults = {};
+    
+      // If preview already ran steps 1-3, skip them and use cached result
+      if(sub._previewResult){
+        const pr = sub._previewResult;
+        const spec = pr.spec;
+        Object.assign(stepResults, pr._stepResults||{});
+        toast('⚡ Using preview result — skipping to config + inject...');
+    
+        const s4 = await generateConfig(spec);
+        stepResults['feature-build'] = s4.ok ? '✅ placed at screen '+spec.screenIndex : '❌ '+s4.error;
+        if(!s4.ok) return {_failed:true, _dingedSkills:['feature-build'], _stepResults:stepResults};
+    
+        const dingedSkills = [];
+        if(!pr.drawFn && !pr.s2?.isExisting) dingedSkills.push('sprite-gen');
+    
+        return {
+          characterType: spec.characterType,
+          drawFn: pr.drawFn||null,
+          configEntry: s4.configEntry,
+          commitMessage: spec.name+' — '+spec.characterType+(pr.s2?.isNewType?' (new type)':''),
+          plainEnglish: spec.plainEnglish||spec.name,
+          isNewType: pr.s2?.isNewType||false,
+          mappedFrom: pr.s2?.mappedFrom||null,
+          _stepResults: stepResults,
+          _dingedSkills: dingedSkills,
+          _spriteOk: !!pr.drawFn||!!pr.s2?.isExisting,
+          _typeExisted: pr.s2?.isExisting||false,
+          _preloadedGameData: pr._preloadedGameData||null,
+        };
+      }
+    
+      // Step 1 — interpret intent
+      const s1 = await interpretIntent(sub);
+      stepResults['write-spec'] = s1.ok ? '✅ '+s1.spec?.plainEnglish : '❌ '+s1.error;
+      if(!s1.ok) return {_failed:true, _dingedSkills:[s1.dingedSkill], _stepResults:stepResults};
+      const spec = s1.spec;
+    
+      // Read game file once — used for both type resolution AND injection
+      let gameFileContent = '';
+      let preloadedGameData = null;
+      try{
+        const gfRes = await fetch(PROXY,{method:'POST',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({action:'get_file',path:'games/'+(sub.targetGame?.slug||'in-space')+'.html',branch:'kids-preview'})});
+        preloadedGameData = await gfRes.json();
+        gameFileContent = preloadedGameData.content||'';
+      }catch(e){ console.warn('Could not pre-read game file for type check'); }
+    
+      // Step 2 — resolve type
+      const s2 = await resolveType(spec, gameFileContent);
+      if(!s2.ok){
+        stepResults['type-resolution'] = '⚠️ Failed — defaulted to iguana: '+(s2.error||'');
+      } else if(s2.isExisting){
+        stepResults['type-resolution'] = '⏭ Type "'+s2.resolvedType+'" already exists — skipped sprite gen';
+      } else if(s2.isNewType){
+        stepResults['type-resolution'] = '✨ New type "'+s2.resolvedType+'" — generating sprite';
+      } else {
+        stepResults['type-resolution'] = '✅ "'+s2.mappedFrom+'" → mapped to "'+s2.resolvedType+'"'+(s2.reason?' ('+s2.reason+')':'');
+      }
+    
+      // Update spec with resolved type
+      const resolvedSpec = {...spec, characterType: s2.resolvedType||spec.characterType};
+    
+      // Step 3 — generate sprite (skip if existing type)
+      let s3 = {ok:true, drawFn:null, isNewType:false};
+      if(s2.isExisting){
+        stepResults['sprite-gen'] = '⏭ Skipped — type already has draw function';
+      } else {
+        s3 = await generateSprite(resolvedSpec, sub, s2.isNewType);
+        stepResults['sprite-gen'] = s3.ok
+          ? (s2.isNewType ? '✨ New drawCharacter_'+resolvedSpec.characterType+' created' : '✅ drawCharacter_'+resolvedSpec.characterType+' generated')
+          : '❌ '+s3.error;
+      }
+    
+      // Step 4 — generate config (always runs)
+      const s4 = await generateConfig(resolvedSpec);
+      stepResults['feature-build'] = s4.ok ? '✅ placed at screen '+resolvedSpec.screenIndex : '❌ '+s4.error;
+      if(!s4.ok) return {_failed:true, _dingedSkills:[s4.dingedSkill], _stepResults:stepResults};
+    
+      // Collect dings
+      const dingedSkills = [];
+      if(!s2.ok) dingedSkills.push('type-resolution');
+      if(!s3.ok) dingedSkills.push('sprite-gen');
+    
+      return {
+        characterType: resolvedSpec.characterType,
+        drawFn: s3.drawFn||null,
+        configEntry: s4.configEntry,
+        commitMessage: resolvedSpec.name+' — '+resolvedSpec.characterType+' character'+(s2.isNewType?' (new type)':''),
+        plainEnglish: spec.plainEnglish,
+        isNewType: s2.isNewType||false,
+        mappedFrom: s2.mappedFrom||null,
+        _stepResults: stepResults,
+        _dingedSkills: dingedSkills,
+        _spriteOk: s3.ok,
+        _typeExisted: s2.isExisting,
+      };
+    }
+    
+    // ── APPLY FULL CONTRIBUTION TO KIDS-PREVIEW ──
+    async function applyFullContribution(result, sub, preloadedGameData){
+      const gameSlug = sub.targetGame?.slug||'in-space';
+      const gameFile = `games/${gameSlug}.html`;
+      const configPath = `configs/${gameSlug}.json`;
+      const steps = [];
+    
+      function step(msg){ steps.push(msg); toast('⚙️ '+msg); console.log(msg); }
+      function fail(msg){ steps.push('❌ '+msg); toast('❌ '+msg); throw new Error(msg); }
+    
+      try{
+        // 1. Use preloaded game file if available, otherwise fetch fresh
+        step('Reading game file...');
+        let gameData = preloadedGameData;
+        if(!gameData||!gameData.content){
+          const gameRes = await fetch(PROXY,{method:'POST',headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({action:'get_file',path:gameFile,branch:'kids-preview'})});
+          gameData = await gameRes.json();
+        }
+        if(!gameData.content) fail('Could not read game file from kids-preview');
+    
+        // 2. Check injection marker exists
+        const INJECTION_MARKER = '// ── Router — picks character type from cfg ──';
+        if(!gameData.content.includes(INJECTION_MARKER)) fail('Injection marker not found in game file');
+    
+        // 3. Check router doesn't already have this type
+        const alreadyExists = gameData.content.includes(`case '${result.characterType}'`);
+    
+        // 4. Inject draw function
+        step(`Injecting drawCharacter_${result.characterType}...`);
+        let newGameContent = gameData.content;
+        if(!alreadyExists){
+          newGameContent = gameData.content.replace(
+            INJECTION_MARKER,
+            `${result.drawFn}\n\n${INJECTION_MARKER}`
+          );
+          // Also add router case
+          const ROUTER_DEFAULT = `default:        drawCharacter_iguana(x,y,hp,fr,cfg,isZG); break;`;
+          if(newGameContent.includes(ROUTER_DEFAULT)){
+            newGameContent = newGameContent.replace(
+              ROUTER_DEFAULT,
+              `case '${result.characterType}': drawCharacter_${result.characterType}(x,y,hp,fr,cfg,isZG); break;\n    ${ROUTER_DEFAULT}`
+            );
+          }
+        }
+    
+        // 5. Save game file
+        step('Saving game file to kids-preview...');
+        const saveGameRes = await fetch(PROXY,{method:'POST',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({
+            action:'save_file', path:gameFile, branch:'kids-preview',
+            content:newGameContent, sha:gameData.sha,
+            commitMsg:`🎨 Add drawCharacter_${result.characterType}: ${result.commitMessage||sub.scribeName}`
+          })
+        });
+        const saveGameData = await saveGameRes.json();
+        if(saveGameData.error) fail('Game file save failed: '+saveGameData.error);
+    
+        // 6. Read config
+        step('Reading config...');
+        const cfgRes = await fetch(PROXY,{method:'POST',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({action:'get_file',path:configPath,branch:'kids-preview'})});
+        const cfgData = await cfgRes.json();
+        let cfg = cfgData.content ? JSON.parse(cfgData.content) : {zones:[],enemyVariants:[],cornPatches:[],loreEntries:[]};
+        cfg.enemyVariants = cfg.enemyVariants||[];
+    
+        // Avoid duplicates
+        if(!cfg.enemyVariants.find(e=>e.name===result.configEntry.name)){
+          cfg.enemyVariants.push(result.configEntry);
+        }
+        cfg._version = (cfg._version||0)+1;
+        cfg._updated = new Date().toISOString();
+    
+        // 7. Save config
+        step('Saving config...');
+        const saveCfgRes = await fetch(PROXY,{method:'POST',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({
+            action:'save_file', path:configPath, branch:'kids-preview',
+            content:JSON.stringify(cfg,null,2), sha:cfgData.sha,
+            commitMsg:`🎮 Add ${result.configEntry.name} to ${sub.targetZone?.name||'game'}`
+          })
+        });
+        const saveCfgData = await saveCfgRes.json();
+        if(saveCfgData.error) fail('Config save failed: '+saveCfgData.error);
+    
+        step('✅ All done! '+steps.length+' steps completed.');
+        return true;
+    
+      }catch(e){
+        console.error('applyFullContribution failed at step:', steps[steps.length-1], e);
+        toast('⚠️ Fell back to config-only: '+e.message);
+        // Fallback
+        try{ await applyToGameConfig(result.configEntry, sub); }catch(e2){}
+        return false;
+      }
+    }
+    
+    async function generateConfigEntry(sub){
+      const prompt=`You are converting a game lore submission into a structured game config entry for "Cranky Chickens: In Space."
+    Submission: Name: "${sub.scribeName||'Unnamed'}" Description: "${sub.description||sub.summary||''}"
+    Contrib type: "${sub.contribType||'enemy'}"
+    Screens 0-3: Landing Zone, Quantum Cat Colony, Moon Base, Harvester Core. Screens 1&3 are zero-G.
+    Target zone: screenIndex ${sub.targetZone?.index??0}
+    
+    Based on contrib type, generate ONE of:
+    
+    enemyVariant: {"configType":"enemyVariant","screenIndex":0,"name":"Name","characterType":"iguana","color":"#hex","eyeColor":"#hex","spd":0.5,"pat":"h","size":1.0,"tx":9,"ty":9}
+    
+    zoneRename: {"configType":"zoneRename","screenIndex":0,"name":"New Name","loreText":"Short text max 55 chars"}
+    
+    newScreen: {"configType":"newScreen","name":"Zone Name","gravity":true,"loreText":"Short text","enemies":[],"corn":[]}
+    
+    secret (fake_wall): {"configType":"secret","type":"fake_wall","screenIndex":0,"tx":5,"ty":8,"reveal":[{"tx":6,"ty":8},{"tx":7,"ty":8}],"hint":"What the player notices"}
+    
+    secret (depth_trap): {"configType":"secret","type":"depth_trap","screenIndex":0,"tx":10,"ty":10,"destRow":1,"destCol":0,"hint":"What the player notices"}
+    
+    secret (wobble_corn): {"configType":"secret","type":"wobble_corn","screenIndex":0,"tx":5,"ty":8,"doorTiles":[{"tx":15,"ty":8},{"tx":15,"ty":9}],"hint":"What the player notices"}
+    
+    Respond ONLY with the JSON object.`;
+      try{
+        const res=await fetch(PROXY,{method:'POST',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({action:'claude_complete',max_tokens:400,messages:[{role:'user',content:prompt}]})});
+        const data=await res.json();
+        if(data.error) throw new Error(data.error);
+        const text=data.content?.find(b=>b.type==='text')?.text||'{}';
+        return JSON.parse(text.replace(/```json|```/g,'').trim());
+      }catch(e){ console.error('Config generation failed',e); return null; }
+    }
+    
+    async function applyToGameConfig(entry, sub){
+      const gameSlug = sub.targetGame?.slug || 'in-space';
+      const configPath = `configs/${gameSlug}.json`;
+      try{
+        const getRes=await fetch(PROXY,{method:'POST',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({action:'get_file',path:configPath,branch:'kids-preview'})});
+        const getData=await getRes.json();
+        let cfg={zones:[],enemyVariants:[],cornPatches:[],loreEntries:[]};
+        let sha=null;
+        if(getData.content){
+          cfg=JSON.parse(getData.content);
+          sha=getData.sha;
+        }
+    
+        // Hint zone from kid's selection if Claude didn't specify
+        if(sub.targetZone?.index !== undefined && entry.screenIndex === undefined){
+          entry.screenIndex = sub.targetZone.index;
+        }
+    
+        if(entry.configType==='enemyVariant'){
+          cfg.enemyVariants=cfg.enemyVariants||[];
+          cfg.enemyVariants.push(entry);
+        } else if(entry.configType==='zoneRename'){
+          const z=cfg.zones.find(z=>z.screenIndex===entry.screenIndex);
+          if(z){z.name=entry.name;z.loreText=entry.loreText||z.loreText;}
+          else cfg.zones.push({screenIndex:entry.screenIndex,name:entry.name,loreText:entry.loreText||''});
+        } else if(entry.configType==='cornPatch'){
+          cfg.cornPatches=cfg.cornPatches||[];
+          cfg.cornPatches.push(entry);
+        } else if(entry.configType==='loreText'){
+          const z=cfg.zones.find(z=>z.screenIndex===entry.screenIndex);
+          if(z) z.loreText=entry.loreText;
+          else cfg.zones.push({screenIndex:entry.screenIndex,loreText:entry.loreText});
+        } else if(entry.configType==='newScreen'){
+          cfg.newScreens=cfg.newScreens||[];
+          if(!cfg.newScreens.find(s=>s.name===entry.name)){
+            cfg.newScreens.push(entry);
+          }
+        } else if(entry.configType==='orbital'){
+          cfg.orbitals=cfg.orbitals||[];
+          if(!cfg.orbitals.find(o=>o.name===entry.name)){
+            cfg.orbitals.push(entry);
+          }
+        } else if(entry.configType==='secret'){
+          cfg.secrets=cfg.secrets||[];
+          if(!cfg.secrets.find(s=>s.type===entry.type&&s.tx===entry.tx&&s.ty===entry.ty&&s.screenIndex===entry.screenIndex)){
+            cfg.secrets.push(entry);
+          }
+        }
+    
+        cfg._updated=new Date().toISOString();
+        cfg._version=(cfg._version||0)+1;
+    
+        await fetch(PROXY,{method:'POST',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({
+            action:'save_file',
+            path:configPath,
+            branch:'kids-preview',
+            content:JSON.stringify(cfg,null,2),
+            sha,
+            commitMsg:`🎮 Config update: ${sub.scribeName||'lore'} → ${gameSlug}`
+          })
+        });
+    
+        // Show what was added in the card
+        return entry;
+      }catch(e){ console.error('Config apply failed',e); return null; }
+    }
+    
+    // ── PASS PICKER ──
+    let passIdx = null;
+    
+    function openPassPicker(idx){
+      passIdx = idx;
+      const sub = allSubmissions[idx];
+      document.getElementById('passSubmissionName').textContent = sub.scribeName||sub.spec?.title||'Submission';
+      document.getElementById('passModal').style.display='flex';
+    }
+    
+    function openAiPassPicker(){
+      document.getElementById('passModal').style.display='none';
+      document.getElementById('aiPassNote').value='';
+      document.querySelectorAll('#aiPassReasons input').forEach(cb=>cb.checked=false);
+      document.getElementById('aiPassModal').style.display='flex';
+    }
+    
+    function closePassModal(){
+      document.getElementById('passModal').style.display='none';
+      document.getElementById('aiPassModal').style.display='none';
+      passIdx=null;
+    }
+    
+    async function submitPass(type){
+      if(passIdx===null) return;
+      const sub = allSubmissions[passIdx];
+    
+      if(type==='kid'){
+        // Simple pass — idea not ready, no skill ding
+        allSubmissions[passIdx].status='rejected';
+        allSubmissions[passIdx].passType='kid';
+        await saveSubmissions('🐣 Kid pass: '+(sub.scribeName||'submission'));
+        closePassModal();
+        toast('🐣 Passed — idea goes back to the kid. No skill ding.');
+        renderAll();
+        return;
+      }
+    
+      // AI pass — ding the relevant skills
+      const reasons=[...document.querySelectorAll('#aiPassReasons input:checked')].map(cb=>cb.value);
+      const note=document.getElementById('aiPassNote').value.trim();
+      if(!reasons.length){ toast('Pick what the AI got wrong'); return; }
+    
+      const REASON_TO_SKILL={
+        'wrong_behavior':'feature-build','wrong_look':'sprite-gen',
+        'fell_back':'sprite-gen','missed_intent':'write-spec',
+      };
+      const dingedSkills=[...new Set(reasons.map(r=>REASON_TO_SKILL[r]).filter(Boolean))];
+    
+      // Write to delivery log as a pre-deploy intervention
+      const entry={
+        id:Date.now(), timestamp:new Date().toISOString(),
+        type:'ai_pass',
+        submissionId:sub.id,
+        submissionName:sub.scribeName||sub.spec?.title||'Unknown',
+        kidName:sub.originalSubmission?'Cannon Master':'Dragon Scribe',
+        reasons, dingedSkills, note:note||null,
+        delivered:'Passed before deployment — AI execution rejected',
+        deliveryType:'ai_pass',
+        asked:sub.description||sub.summary||'',
+        askedName:sub.scribeName||'',
+      };
+      try{
+        await appendToDeliveryLog(entry, '🤖 AI pass: '+entry.submissionName+' — '+reasons.join(', '));
+      }catch(e){ console.error('AI pass log failed:',e); }
+    
+      allSubmissions[passIdx].status='rejected';
+      allSubmissions[passIdx].passType='ai';
+      allSubmissions[passIdx].dingedSkills=dingedSkills;
+      await saveSubmissions('🤖 AI pass: '+(sub.scribeName||'submission'));
+      closePassModal();
+      toast('🤖 AI pass logged — ding to: '+dingedSkills.join(', '));
+      renderAll();
+    }
+    
+    async function reject(idx){
+      // Legacy — now routes through pass picker
+      openPassPicker(idx);
+    }
+    
+    async function saveSubmissions(commitMsg){
+      try{
+        const res=await fetch(PROXY,{
+          method:'POST',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({
+            action:'save_submissions',
+            submissions:allSubmissions,
+            sha:currentSha,
+            commitMsg
+          })
+        });
+        const data=await res.json();
+        if(data.sha) currentSha=data.sha;
+      }catch(e){ console.error('Save failed',e); }
+    }
+    
+    // ── MERGE TO MAIN ──
+    async function mergeToMain(){
+      if(!confirm('Merge kids-preview → main? This deploys to crankychickens.com!'))return;
+      try{
+        const res=await fetch(PROXY,{
+          method:'POST',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({action:'merge_to_main'})
+        });
+        const data=await res.json();
+        if(data.merged){
+          allSubmissions.filter(s=>s.status==='approved').forEach(s=>s.status='deployed');
+          await saveSubmissions('Post-merge: mark submissions as deployed');
+          toast('🚀 Merged to main! Netlify is deploying now...');
+          renderAll();
+        } else {
+          toast('Merge failed — open GitHub to do it manually.');
+        }
+      }catch(e){ toast('Merge error — check GitHub.'); console.error(e); }
+    }
+    
+    // ── TOAST ──
+    function toast(msg){
+      const t=document.getElementById('toast');
+      t.textContent=msg;t.classList.add('show');
+      setTimeout(()=>t.classList.remove('show'),3000);
+    }
+    
+    // ── INIT ──
+    // ── PREVIEW MODAL ──
+    const PREVIEW_VARIANTS = {
+      enemy: [
+        {label:'🌀 Coiled Dragon', color:'#aa66ff', eyeColor:'#ffcc02', desc:'Circular coil, majestic — drifts as orbital if code gen fails'},
+        {label:'🟣 Classic Iguana', color:'#8855cc', eyeColor:'#00ff88', desc:'Default iguana sprite with custom colors'},
+        {label:'🔴 Bull Type', color:'#8B0000', eyeColor:'#FF4400', desc:'Stocky, horned, angry — good for aggressive enemies'},
+        {label:'🟠 Feline Type', color:'#FF8C00', eyeColor:'#FFD700', desc:'Cat ears, slit pupils, whiskers — for agile enemies'},
+        {label:'👻 Spirit Type', color:'#aaccff', eyeColor:'#ffffff', desc:'Wispy ghost — floats, good for ethereal beings'},
+        {label:'🤖 Robot Type', color:'#334455', eyeColor:'#ff4444', desc:'IECC drone style — scanning eye, mechanical'},
+      ],
+      area: [
+        {label:'🌑 Moon Surface', gravity:true, desc:'Brown tiled floor, craters, gravity — outdoor moon zone'},
+        {label:'🌌 Zero-G Space', gravity:false, desc:'Dark station interior, grid, no gravity — floating zone'},
+      ],
+      orbital: [
+        {label:'🐉 Coiled Dragon', color:'#aa66ff', eyeColor:'#ffcc02', desc:'Circular coil orbiting the sky — default for failed code gen'},
+        {label:'💜 Purple Wyrm', color:'#7733cc', eyeColor:'#ff88ff', desc:'Darker, more ominous presence'},
+        {label:'🔵 Ice Serpent', color:'#4488ff', eyeColor:'#aaddff', desc:'Cool blue cosmic entity'},
+        {label:'🔴 Fire Drake', color:'#ff4400', eyeColor:'#ffcc00', desc:'Warm dangerous presence'},
+      ],
+      secret: [
+        {label:'🧱 Fake Wall', desc:'Crumbles after 3 pecks — reveals hidden passage'},
+        {label:'⬛ Depth Trap', desc:'Stand still 2 seconds — falls through to secret area'},
+        {label:'🌽 Wobble Corn', desc:'Peck triggers a hidden door elsewhere on screen'},
+      ],
+      default: [
+        {label:'🎮 Default', desc:'AI picks the best approach based on the description'},
+      ]
+    };
+    
+    // ── PREVIEW STATE ──
+    let previewIdx = null;
+    let previewFrame = 0;
+    let previewRAF = null;
+    let previewVariant = 0;
+    let previewResult = null; // stores steps 1-3 result for approve to use
+    
+    function openPreview(idx){
+      previewIdx = idx;
+      previewResult = null;
+      const sub = allSubmissions[idx];
+      const type = sub.contribType||'enemy';
+    
+      document.getElementById('previewTitle').textContent = sub.scribeName||sub.spec?.title||'Preview';
+      document.getElementById('previewModal').classList.add('open');
+      document.getElementById('previewVariants').innerHTML = '';
+      document.getElementById('previewSteps').innerHTML = '';
+      document.getElementById('previewDesc').textContent = '';
+      document.getElementById('previewActions').innerHTML =
+        '<button class="preview-cancel" onclick="closePreview()">✕ Cancel</button>';
+    
+      if(type === 'drawing' || type === 'photo'){
+        document.getElementById('previewSub').textContent = type==='drawing'?'✏️ KID ARTWORK — REVIEW':'📸 KID PHOTO — REVIEW';
+        const cnv=document.getElementById('previewCanvas');
+        const pctx=cnv.getContext('2d');
+        pctx.fillStyle='#000008';pctx.fillRect(0,0,cnv.width,cnv.height);
+        if(sub.image){
+          const im=new Image();
+          im.onload=()=>{
+            const sc2=Math.min((cnv.width-16)/im.width,(cnv.height-16)/im.height);
+            const iw=im.width*sc2,ih=im.height*sc2;
+            pctx.fillStyle='#fff';pctx.fillRect((cnv.width-iw)/2-4,(cnv.height-ih)/2-4,iw+8,ih+8);
+            pctx.drawImage(im,(cnv.width-iw)/2,(cnv.height-ih)/2,iw,ih);
+          };
+          im.src=sub.image;
+        }else{
+          pctx.fillStyle='rgba(255,255,255,0.5)';pctx.font='13px Fredoka One';pctx.textAlign='center';
+          pctx.fillText('No image attached',cnv.width/2,cnv.height/2);pctx.textAlign='left';
+        }
+        document.getElementById('previewDesc').textContent=(sub.description||sub.summary||'')+' — from '+(sub.originalSubmission?.from==='cannon-master'?'Cannon Master':'the kids');
+        document.getElementById('previewActions').innerHTML =
+          '<button class="preview-cancel" onclick="closePreview()">✕ Cancel</button>' +
+          '<button class="preview-confirm" onclick="confirmPreviewDirect()">🖼️ SAVE TO GALLERY</button>';
+      } else if(type === 'episode'){
+        // Episode pitch — no sprite, show the pitch for greenlight
+        document.getElementById('previewSub').textContent = '📺 EPISODE PITCH — READ & GREENLIGHT';
+        const cnv=document.getElementById('previewCanvas');
+        const pctx=cnv.getContext('2d');
+        pctx.fillStyle='#000008';pctx.fillRect(0,0,cnv.width,cnv.height);
+        if(sub.image){
+          const im=new Image();
+          im.onload=()=>{
+            const sc2=Math.min((cnv.width-20)/im.width,(cnv.height-58)/im.height);
+            const iw=im.width*sc2,ih=im.height*sc2;
+            pctx.drawImage(im,(cnv.width-iw)/2,44,iw,ih);
+            pctx.fillStyle='#ffcc02';pctx.font='bold 15px Fredoka One';pctx.textAlign='center';
+            pctx.fillText('📺 '+(sub.scribeName||'Untitled Episode'),cnv.width/2,26);
+            pctx.textAlign='left';
+          };
+          im.src=sub.image;
+          pctx.fillStyle='#ffcc02';pctx.font='bold 15px Fredoka One';pctx.textAlign='center';
+          pctx.fillText('📺 loading art...',cnv.width/2,26);pctx.textAlign='left';
+          document.getElementById('previewDesc').textContent=(sub.description||'')+' — The Adventures of Cranky Chickens';
+          document.getElementById('previewActions').innerHTML =
+            '<button class="preview-cancel" onclick="closePreview()">✕ Cancel</button>' +
+            '<button class="preview-confirm" onclick="confirmPreviewDirect()">📺 GREENLIGHT IT</button>';
+          return;
+        }
+        pctx.fillStyle='#ffcc02';pctx.font='bold 18px Fredoka One';pctx.textAlign='center';
+        pctx.fillText('📺 '+(sub.scribeName||'Untitled Episode'),cnv.width/2,50);
+        pctx.fillStyle='rgba(255,255,255,0.8)';pctx.font='12px Fredoka One';
+        const words=(sub.description||'No description').split(' ');
+        let line='',ly=85;
+        words.forEach(w=>{
+          if((line+' '+w).length>52){pctx.fillText(line.trim(),cnv.width/2,ly);ly+=18;line=w;}
+          else line+=' '+w;
+        });
+        if(line.trim())pctx.fillText(line.trim(),cnv.width/2,ly);
+        pctx.fillStyle='rgba(170,255,170,0.7)';pctx.font='11px Fredoka One';
+        pctx.fillText('Approving queues this for production',cnv.width/2,cnv.height-16);
+        pctx.textAlign='left';
+        document.getElementById('previewDesc').textContent='The Adventures of Cranky Chickens — pitched by the writers room.';
+        document.getElementById('previewActions').innerHTML =
+          '<button class="preview-cancel" onclick="closePreview()">✕ Cancel</button>' +
+          '<button class="preview-cancel" style="border-color:rgba(120,200,255,0.5);color:#8cf" onclick="draftEpisode('+idx+')">🤖 DRAFT IT</button>' +
+          '<button class="preview-confirm" onclick="confirmPreviewDirect()">📺 GREENLIGHT IT</button>';
+      } else if(type === 'enemy'){
+        // Auto-run live sprite generation
+        document.getElementById('previewSub').textContent = 'GENERATING LIVE SPRITE — PLEASE WAIT';
+        runPreviewPipeline(idx);
+      } else {
+        // Non-enemy: fall back to static style picker
+        document.getElementById('previewSub').textContent = 'CHOOSE A STYLE — THEN CONFIRM';
+        const variants = PREVIEW_VARIANTS[type]||PREVIEW_VARIANTS.default;
+        const vEl = document.getElementById('previewVariants');
+        vEl.innerHTML = variants.map((v,i)=>
+          `<div class="variant-chip${i===0?' active':''}" onclick="pickVariant(${i},this)">${v.label}</div>`
+        ).join('');
+        document.getElementById('previewDesc').textContent = variants[0]?.desc||'';
+        document.getElementById('previewActions').innerHTML =
+          '<button class="preview-cancel" onclick="closePreview()">✕ Cancel</button>' +
+          '<button class="preview-confirm" onclick="confirmPreview()">✅ Approve This</button>';
+        startPreviewCanvas(sub, type, variants);
+      }
+    }
+    
+    async function runPreviewPipeline(idx){
+      const sub = allSubmissions[idx];
+      const stepsEl = document.getElementById('previewSteps');
+      const actionsEl = document.getElementById('previewActions');
+    
+      function logStep(text, color){
+        const div = document.createElement('div');
+        div.style.cssText = 'color:'+color+';padding:2px 0;';
+        div.textContent = text;
+        stepsEl.appendChild(div);
+      }
+    
+      // Show loading animation on canvas
+      const cnv = document.getElementById('previewCanvas');
+      const pctx = cnv.getContext('2d');
+      if(previewRAF) cancelAnimationFrame(previewRAF);
+      let loadFrame = 0;
+      function loadLoop(){
+        loadFrame++;
+        pctx.fillStyle='#000008'; pctx.fillRect(0,0,cnv.width,cnv.height);
+        // Pulsing dots
+        pctx.fillStyle='rgba(100,150,255,0.6)';
+        pctx.font='bold 14px Fredoka One'; pctx.textAlign='center';
+        pctx.fillText('Generating sprite' + '.'.repeat((Math.floor(loadFrame/20)%3)+1), cnv.width/2, cnv.height/2);
+        pctx.textAlign='left';
+        previewRAF = requestAnimationFrame(loadLoop);
+      }
+      loadLoop();
+    
+      // Step 1
+      logStep('📝 Reading the idea...', 'rgba(150,180,255,0.7)');
+      const s1 = await interpretIntent(sub);
+      if(!s1.ok){
+        logStep('❌ Failed to read idea: '+s1.error, 'rgba(255,100,100,0.8)');
+        cancelAnimationFrame(previewRAF);
+        showPreviewError('Could not interpret submission. Try approving directly.');
+        return;
+      }
+      logStep('✅ '+s1.spec.plainEnglish, 'rgba(100,220,100,0.8)');
+      const spec = s1.spec;
+    
+      // Step 2 — type resolution (read game file)
+      logStep('🔍 Checking character type...', 'rgba(150,180,255,0.7)');
+      let gameFileContent = '';
+      try{
+        const gfRes = await fetch(PROXY,{method:'POST',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({action:'get_file',path:'games/'+(sub.targetGame?.slug||'in-space')+'.html',branch:'kids-preview'})});
+        const gfData = await gfRes.json();
+        gameFileContent = gfData.content||'';
+        previewResult = previewResult||{};
+        previewResult._preloadedGameData = gfData; // save for approve step
+      }catch(e){}
+    
+      const s2 = await resolveType(spec, gameFileContent);
+      const resolvedSpec = {...spec, characterType: s2.resolvedType||spec.characterType};
+      if(s2.isExisting){
+        logStep('⏭ Type "'+resolvedSpec.characterType+'" exists', 'rgba(255,200,80,0.8)');
+      } else if(s2.isNewType){
+        logStep('✨ New type! Inventing "'+resolvedSpec.characterType+'"', 'rgba(200,100,255,0.9)');
+      } else {
+        logStep('✅ Mapped to "'+resolvedSpec.characterType+'"'+(s2.reason?' — '+s2.reason:''), 'rgba(100,220,100,0.8)');
+      }
+    
+      // Step 3 — generate sprite (skip if existing)
+      let drawFn = null;
+      if(s2.isExisting){
+        logStep('⏭ Using existing draw function', 'rgba(255,200,80,0.8)');
+      } else {
+        logStep((s2.isNewType?'✨':'🎨')+' Generating sprite...', 'rgba(150,180,255,0.7)');
+        const s3 = await generateSprite(resolvedSpec, sub, s2.isNewType);
+        if(s3.ok){
+          drawFn = s3.drawFn;
+          logStep('✅ Sprite ready!', 'rgba(100,220,100,0.8)');
+        } else {
+          logStep('⚠️ Sprite failed: '+(s3.error||'unknown error').slice(0,80), 'rgba(255,180,80,0.8)');
+        }
+      }
+    
+      // Store result for approve to use (skip steps 1-3, go straight to 4-5)
+      previewResult = {
+        spec: resolvedSpec,
+        drawFn,
+        s2,
+        _preloadedGameData: previewResult?._preloadedGameData||null,
+        _stepResults: {
+          'write-spec': s1.ok ? '✅ '+s1.spec.plainEnglish : '❌ '+s1.error,
+          'type-resolution': s2.isExisting ? '⏭ exists' : s2.isNewType ? '✨ new type' : '✅ mapped to '+resolvedSpec.characterType,
+          'sprite-gen': drawFn ? '✅ generated in preview' : s2.isExisting ? '⏭ skipped' : '⚠️ failed',
+        },
+      };
+    
+      // Render the actual sprite on canvas
+      cancelAnimationFrame(previewRAF);
+      if(drawFn){
+        renderLiveSprite(drawFn, resolvedSpec, cnv, pctx);
+        document.getElementById('previewSub').textContent = 'LIVE SPRITE PREVIEW';
+      const _cd=document.getElementById('previewCodeDump');if(_cd)_cd.style.display='none';
+        document.getElementById('previewDesc').textContent =
+          resolvedSpec.name + ' — ' + resolvedSpec.characterType +
+          (s2.isNewType ? ' (new type ✨)' : s2.mappedFrom ? ' (mapped from '+s2.mappedFrom+')' : '');
+      } else {
+        // No sprite — show placeholder
+        pctx.fillStyle='#000008'; pctx.fillRect(0,0,cnv.width,cnv.height);
+        pctx.fillStyle='rgba(200,220,255,0.5)'; pctx.font='bold 13px Fredoka One'; pctx.textAlign='center';
+        pctx.fillText('Sprite failed — will deploy as orbital', cnv.width/2, cnv.height/2);
+        pctx.textAlign='left';
+        document.getElementById('previewSub').textContent = 'ORBITAL FALLBACK';
+      }
+    
+      // Show action buttons
+      actionsEl.innerHTML =
+        '<button class="preview-cancel" onclick="closePreview()">✕ Cancel</button>' +
+        (drawFn ? '<button class="preview-cancel" style="border-color:rgba(180,100,255,0.5);color:rgba(200,140,255,0.8)" onclick="regenPreviewSprite()">🔄 Regenerate</button>' : '') +
+        '<button class="preview-confirm" onclick="confirmPreview()">✅ Approve This</button>';
+    }
+    
+    function renderLiveSprite(drawFnStr, spec, cnv, pctx){
+      if(previewRAF) cancelAnimationFrame(previewRAF);
+    
+      // Sanitize type name to valid JS identifier
+      const safeType = (spec.characterType||'creature')
+        .toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'') || 'creature';
+    
+      // Log generated code so we can debug issues
+      console.log('[Preview] Rendering sprite type:', safeType);
+      console.log('[Preview] Generated code:\n', drawFnStr);
+    
+      // Sanitize: fix common model mistakes that break JS parsing
+      function sanitizeCode(code) {
+        // Strip JS line comments to avoid apostrophes in comments breaking parse
+        code = code.replace(/\/\/[^\n]*/g, '');
+        // Fix the classic 'Name's thing' pattern → "Name's thing"
+        code = code.replace(/'([^'\n]{0,60})'s\s/g, function(m, inner) {
+          return '"' + inner + "'s ";
+        });
+        // Convert remaining single-quoted strings to double-quoted (safe for no-apostrophe cases)
+        code = code.replace(/'([^'\n\\]{0,80})'/g, function(m, inner) {
+          if(inner.includes('"')) return m;
+          return '"' + inner + '"';
+        });
+        return code;
+      }
+    
+      // Extract just the function definition to avoid extra content causing parse errors
+      function extractFn(code, name) {
+        const start = code.indexOf('function drawCharacter_');
+        if(start === -1) return code;
+        let depth = 0, i = start, started = false;
+        while(i < code.length) {
+          if(code[i] === '{') { depth++; started = true; }
+          else if(code[i] === '}') { depth--; if(started && depth === 0) return code.slice(start, i+1); }
+          i++;
+        }
+        return code.slice(start);
+      }
+      const sanitized = sanitizeCode(drawFnStr);
+      // Skip extraction — pass full sanitized code, extraction was causing brace-counting issues
+      const cleanFn = sanitized;
+    
+      // Store generated code globally so Nick can inspect it from console
+      window._lastPreviewCode = drawFnStr;
+      window._lastCleanCode = cleanFn;
+    
+      // Use new Function so ctx is injected as a real parameter
+      let innerFn;
+      try{
+        const creator = new Function('ctx',
+          cleanFn + '\n' +
+          'var _f = typeof drawCharacter_' + safeType + ' !== "undefined" ? drawCharacter_' + safeType + ' : null;\n' +
+          'return _f;'
+        );
+        innerFn = creator(pctx);
+        if(!innerFn) throw new Error('drawCharacter_' + safeType + ' not found after eval');
+      }catch(e){
+        console.error('Preview eval failed:', e);
+        console.log('[Preview] Raw code:\n', drawFnStr);
+        console.log('[Preview] Cleaned code:\n', cleanFn);
+        // Show code in expandable dump
+        const dumpEl = document.getElementById('previewCodeDump');
+        const preEl = document.getElementById('previewCodePre');
+        if(dumpEl && preEl){ dumpEl.style.display='block'; preEl.textContent = cleanFn; }
+        pctx.fillStyle='#000008'; pctx.fillRect(0,0,cnv.width,cnv.height);
+        pctx.fillStyle='rgba(255,100,100,0.6)'; pctx.font='11px Fredoka One'; pctx.textAlign='center';
+        pctx.fillText('Preview unavailable — '+e.message.slice(0,30), cnv.width/2, cnv.height/2-10);
+        pctx.font='10px Fredoka One'; pctx.fillStyle='rgba(255,200,100,0.8)';
+        pctx.fillText('Sprite is ready — click Approve This', cnv.width/2, cnv.height/2+12);
+        pctx.textAlign='left';
+        return;
+      }
+    
+      previewFrame = 0;
+      const cx = cnv.width/2 - 16;
+      const cy = cnv.height/2 - 16;
+    
+      function loop(){
+        previewFrame++;
+        pctx.fillStyle='#000008'; pctx.fillRect(0,0,cnv.width,cnv.height);
+    
+        // Stars
+        for(let i=0;i<25;i++){
+          pctx.globalAlpha=0.3+Math.sin(i*7+previewFrame*0.02)*0.3;
+          pctx.fillStyle='#c8d8ff';
+          pctx.beginPath();pctx.arc((i*73+11)%cnv.width,(i*47+7)%60,0.6,0,Math.PI*2);pctx.fill();
+        }
+        pctx.globalAlpha=1;
+    
+        // Draw the actual generated sprite
+        try{
+          const hp = 0.7 + Math.sin(previewFrame*0.03)*0.3;
+          innerFn(cx, cy, hp, previewFrame, {color:spec.color, eyeColor:spec.eyeColor, name:spec.name}, false);
+        }catch(e){
+          pctx.fillStyle='rgba(255,100,100,0.5)'; pctx.font='10px monospace'; pctx.textAlign='center';
+          pctx.fillText('Render error: '+e.message.slice(0,40), cnv.width/2, cnv.height-10);
+          pctx.textAlign='left';
+        }
+        pctx.globalAlpha=1;
+    
+        previewRAF = requestAnimationFrame(loop);
+      }
+      loop();
+    }
+    
+    async function regenPreviewSprite(){
+      if(previewIdx===null||!previewResult) return;
+      document.getElementById('previewSub').textContent = 'REGENERATING SPRITE...';
+      document.getElementById('previewActions').innerHTML =
+        '<button class="preview-cancel" onclick="closePreview()">✕ Cancel</button>';
+    
+      const sub = allSubmissions[previewIdx];
+      const spec = previewResult.spec;
+      const s3 = await generateSprite(spec, sub, previewResult.s2?.isNewType||false);
+    
+      const cnv = document.getElementById('previewCanvas');
+      const pctx = cnv.getContext('2d');
+    
+      if(s3.ok){
+        previewResult.drawFn = s3.drawFn;
+        previewResult._stepResults['sprite-gen'] = '✅ regenerated in preview';
+        renderLiveSprite(s3.drawFn, spec, cnv, pctx);
+        document.getElementById('previewSub').textContent = 'LIVE SPRITE PREVIEW';
+        document.getElementById('previewDesc').textContent = spec.name + ' — regenerated';
+      } else {
+        document.getElementById('previewSub').textContent = 'REGENERATION FAILED';
+      }
+    
+      document.getElementById('previewActions').innerHTML =
+        '<button class="preview-cancel" onclick="closePreview()">✕ Cancel</button>' +
+        (s3.ok ? '<button class="preview-cancel" style="border-color:rgba(180,100,255,0.5);color:rgba(200,140,255,0.8)" onclick="regenPreviewSprite()">🔄 Regenerate</button>' : '') +
+        '<button class="preview-confirm" onclick="confirmPreview()">✅ Approve This</button>';
+    }
+    
+    function showPreviewError(msg){
+      cancelAnimationFrame(previewRAF);
+      document.getElementById('previewSub').textContent = 'ERROR';
+      document.getElementById('previewDesc').textContent = msg;
+      document.getElementById('previewActions').innerHTML =
+        '<button class="preview-cancel" onclick="closePreview()">✕ Close</button>' +
+        '<button class="preview-confirm" onclick="confirmPreviewDirect()">✅ Approve Anyway</button>';
+    }
+    
+    function confirmPreviewDirect(){
+      // Approve without preview result — runs full pipeline
+      const idx = previewIdx;
+      closePreview();
+      approve(idx);
+    }
+    
+    function pickVariant(i, el){
+      previewVariant = i;
+      document.querySelectorAll('.variant-chip').forEach(c=>c.classList.remove('active'));
+      el.classList.add('active');
+      const sub = allSubmissions[previewIdx];
+      const type = sub.contribType||'enemy';
+      const variants = PREVIEW_VARIANTS[type]||PREVIEW_VARIANTS.default;
+      document.getElementById('previewDesc').textContent = variants[i]?.desc||'';
+    }
+    
+    function closePreview(){
+      document.getElementById('previewModal').classList.remove('open');
+      if(previewRAF) cancelAnimationFrame(previewRAF);
+      previewIdx = null;
+      previewResult = null;
+    }
+    
+    function confirmPreview(){
+      const idx = previewIdx;
+      const sub = allSubmissions[idx];
+      const type = sub.contribType||'enemy';
+    
+      if(type === 'enemy' && previewResult){
+        // Enemy with previewResult — skip steps 1-3, pass result straight to approve
+        allSubmissions[idx]._previewResult = previewResult;
+      } else {
+        // Non-enemy — inject style choice as before
+        const variants = PREVIEW_VARIANTS[type]||PREVIEW_VARIANTS.default;
+        const chosen = variants[previewVariant]||variants[0];
+        allSubmissions[idx]._previewChoice = chosen;
+      }
+      closePreview();
+      approve(idx);
+    }
+    
+    function startPreviewCanvas(sub, type, variants){
+      const cnv = document.getElementById('previewCanvas');
+      const ctx = cnv.getContext('2d');
+      if(previewRAF) cancelAnimationFrame(previewRAF);
+      previewFrame = 0;
+    
+      function loop(){
+        previewFrame++;
+        ctx.fillStyle='#000008';ctx.fillRect(0,0,cnv.width,cnv.height);
+    
+        // Stars
+        for(let i=0;i<30;i++){
+          const tw=0.3+Math.sin(i*7+previewFrame*0.02)*0.4;
+          ctx.globalAlpha=tw;ctx.fillStyle='#c8d8ff';
+          ctx.beginPath();ctx.arc((i*73+11)%cnv.width,(i*47+7)%60,0.6,0,Math.PI*2);ctx.fill();
+        }
+        ctx.globalAlpha=1;
+    
+        const v = variants[previewVariant]||variants[0];
+        const cx=cnv.width/2, cy=cnv.height/2;
+    
+        if(type==='enemy'||type==='orbital'){
+          drawPreviewEntity(ctx, cx, cy, v, previewFrame);
+        } else if(type==='area'){
+          drawPreviewArea(ctx, cnv, v, previewFrame);
+        } else if(type==='secret'){
+          drawPreviewSecret(ctx, cx, cy, v, previewFrame);
+        } else {
+          ctx.fillStyle='rgba(200,220,255,0.4)';ctx.font='bold 14px Fredoka One';ctx.textAlign='center';
+          ctx.fillText('AI will decide the best approach',cx,cy);ctx.textAlign='left';
+        }
+    
+        // Label
+        ctx.fillStyle='rgba(200,220,255,0.5)';ctx.font='11px Fredoka One';ctx.textAlign='center';
+        ctx.fillText(sub.scribeName||'Preview',cx,cnv.height-10);ctx.textAlign='left';
+        ctx.globalAlpha=1;
+    
+        previewRAF=requestAnimationFrame(loop);
+      }
+      loop();
+    }
+    
+    function drawPreviewEntity(ctx, cx, cy, v, fr){
+      const col=v.color||'#aa66ff';
+      const eyeCol=v.eyeColor||'#ffcc02';
+      const pulse=0.6+Math.sin(fr*0.03)*0.3;
+      const rot=fr*0.006;
+      const sz=28;
+    
+      ctx.save();ctx.translate(cx,cy);ctx.rotate(rot);
+    
+      // Glow
+      const grd=ctx.createRadialGradient(0,0,4,0,0,sz*1.5);
+      grd.addColorStop(0,col+'55');grd.addColorStop(1,'transparent');
+      ctx.globalAlpha=pulse*0.5;ctx.fillStyle=grd;
+      ctx.beginPath();ctx.arc(0,0,sz*1.5,0,Math.PI*2);ctx.fill();
+    
+      // Coiled body
+      [[sz*0.45,5,0.9],[sz*0.7,3.5,0.7],[sz*0.9,2,0.5]].forEach(([r,lw,alpha],ring)=>{
+        const startA=fr*0.008+ring*(Math.PI*0.7);
+        ctx.strokeStyle=col;ctx.lineWidth=lw;ctx.lineCap='round';
+        ctx.globalAlpha=pulse*alpha;
+        ctx.beginPath();ctx.arc(0,0,r,startA,startA+Math.PI*1.6);ctx.stroke();
+      });
+    
+      // Head
+      const headA=fr*0.008;
+      const hx=Math.cos(headA)*sz*0.45,hy=Math.sin(headA)*sz*0.45;
+      ctx.globalAlpha=pulse;ctx.fillStyle=col;
+      ctx.beginPath();ctx.arc(hx,hy,sz*0.19,0,Math.PI*2);ctx.fill();
+    
+      // Eyes
+      const eg=0.6+Math.sin(fr*0.1)*0.35;
+      ctx.globalAlpha=eg;ctx.fillStyle='#fff';
+      ctx.beginPath();ctx.arc(hx+sz*0.07,hy-sz*0.07,sz*0.07,0,Math.PI*2);ctx.fill();
+      ctx.beginPath();ctx.arc(hx-sz*0.07,hy-sz*0.07,sz*0.07,0,Math.PI*2);ctx.fill();
+      ctx.globalAlpha=eg*0.4;ctx.fillStyle=eyeCol;
+      ctx.beginPath();ctx.arc(hx+sz*0.07,hy-sz*0.07,sz*0.14,0,Math.PI*2);ctx.fill();
+      ctx.beginPath();ctx.arc(hx-sz*0.07,hy-sz*0.07,sz*0.14,0,Math.PI*2);ctx.fill();
+    
+      // Horns
+      ctx.globalAlpha=0.8;ctx.strokeStyle=eyeCol;ctx.lineWidth=1.5;ctx.lineCap='round';
+      ctx.beginPath();ctx.moveTo(hx-sz*0.06,hy-sz*0.14);ctx.lineTo(hx-sz*0.16,hy-sz*0.32);ctx.stroke();
+      ctx.beginPath();ctx.moveTo(hx+sz*0.06,hy-sz*0.14);ctx.lineTo(hx+sz*0.16,hy-sz*0.32);ctx.stroke();
+    
+      ctx.restore();ctx.globalAlpha=1;
+    }
+    
+    function drawPreviewArea(ctx, cnv, v, fr){
+      const w=cnv.width, h=cnv.height;
+      if(v.gravity!==false){
+        // Moon surface
+        ctx.fillStyle='#3d2a18';ctx.fillRect(0,h*0.5,w,h*0.5);
+        ctx.fillStyle='#2a1a0e';
+        for(let i=0;i<8;i++) ctx.fillRect(i*w/8,h*0.5,w/8-2,4);
+        ctx.fillStyle='rgba(255,204,2,0.7)';ctx.font='12px Fredoka One';ctx.textAlign='center';
+        ctx.fillText('🌕 Gravity Zone',w/2,h*0.35);
+        // Crystal spires
+        [[w*0.2,h*0.5],[w*0.5,h*0.5],[w*0.8,h*0.5]].forEach(([x,y])=>{
+          ctx.fillStyle='#ffcc02';ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-6,y+20);ctx.lineTo(x+6,y+20);ctx.closePath();ctx.fill();
+        });
+      } else {
+        // Zero-G station
+        ctx.strokeStyle='rgba(0,80,200,0.15)';ctx.lineWidth=1;
+        for(let x=0;x<w;x+=20){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke();}
+        for(let y=0;y<h;y+=20){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();}
+        ctx.fillStyle='rgba(0,120,255,0.6)';ctx.font='12px Fredoka One';ctx.textAlign='center';
+        ctx.fillText('🛸 Zero-G Zone',w/2,h*0.45);
+        // Floating particles
+        for(let i=0;i<6;i++){
+          const px=(i*w/6+fr*0.5)%w;
+          const py=h*0.3+Math.sin(fr*0.02+i)*h*0.1;
+          ctx.fillStyle='rgba(0,150,255,0.4)';
+          ctx.beginPath();ctx.arc(px,py,3,0,Math.PI*2);ctx.fill();
+        }
+      }
+      ctx.textAlign='left';
+    }
+    
+    function drawPreviewSecret(ctx, cx, cy, v, fr){
+      ctx.fillStyle='rgba(30,20,50,0.8)';ctx.fillRect(cx-60,cy-40,120,80);
+      ctx.strokeStyle='rgba(255,200,100,0.4)';ctx.lineWidth=1;ctx.strokeRect(cx-60,cy-40,120,80);
+    
+      if(v.label?.includes('Wall')){
+        // Fake wall with crack
+        ctx.fillStyle='#334455';ctx.fillRect(cx-50,cy-30,100,60);
+        const peck=Math.floor(fr/60)%4;
+        if(peck>0){
+          ctx.strokeStyle=`rgba(255,200,100,${0.2*peck+0.2})`;ctx.lineWidth=1;
+          ctx.beginPath();ctx.moveTo(cx-10,cy-20);ctx.lineTo(cx+5,cy);ctx.lineTo(cx+15,cy+20);ctx.stroke();
+        }
+        ctx.fillStyle='rgba(255,200,100,0.6)';ctx.font='11px Fredoka One';ctx.textAlign='center';
+        ctx.fillText('Peck to crumble!',cx,cy+40);
+      } else if(v.label?.includes('Depth')){
+        ctx.fillStyle='#2d2d40';ctx.fillRect(cx-50,cy-30,100,60);
+        const p=(Math.sin(fr*0.04)*0.5+0.5);
+        ctx.fillStyle=`rgba(0,0,0,${p*0.6})`;
+        ctx.beginPath();ctx.ellipse(cx,cy,30*p,20*p,0,0,Math.PI*2);ctx.fill();
+        ctx.strokeStyle=`rgba(100,100,255,${p*0.5})`;ctx.lineWidth=1;
+        ctx.beginPath();ctx.arc(cx,cy,20*p,0,Math.PI*2*p);ctx.stroke();
+        ctx.fillStyle='rgba(200,200,255,0.6)';ctx.font='11px Fredoka One';ctx.textAlign='center';
+        ctx.fillText('Stand still to fall!',cx,cy+40);
+      } else {
+        // Wobble corn
+        const wobble=Math.sin(fr*0.12)*6;
+        ctx.save();ctx.translate(wobble,0);
+        ctx.fillStyle='#ffcc02';ctx.font='28px Arial';ctx.textAlign='center';
+        ctx.fillText('🌽',cx,cy+10);ctx.restore();
+        ctx.fillStyle='rgba(255,200,100,0.6)';ctx.font='11px Fredoka One';ctx.textAlign='center';
+        ctx.fillText('Peck me!',cx,cy+40);
+      }
+      ctx.textAlign='left';ctx.globalAlpha=1;
+    }
+    
+    // ── NOT QUITE RIGHT — intervention logging ──
+    let nqrIdx = null;
+    
+    function openNQR(idx){
+      nqrIdx = idx;
+      const sub = allSubmissions[idx];
+      document.getElementById('nqrSubmissionName').textContent = sub.scribeName||sub.spec?.title||'Submission';
+      document.getElementById('nqrNote').value = '';
+      document.querySelectorAll('#nqrReasons input').forEach(cb=>cb.checked=false);
+      const modal = document.getElementById('nqrModal');
+      modal.style.display='flex';
+    }
+    
+    function closeNQR(){
+      document.getElementById('nqrModal').style.display='none';
+      nqrIdx = null;
+    }
+    
+    async function submitNQR(andRetry=false){
+      if(nqrIdx===null) return;
+      const sub = allSubmissions[nqrIdx];
+      const reasons = [...document.querySelectorAll('#nqrReasons input:checked')].map(cb=>cb.value);
+      const note = document.getElementById('nqrNote').value.trim();
+    
+      if(!reasons.length){ toast('Pick at least one reason'); return; }
+    
+      const REASON_TO_SKILL = {
+        'wrong_behavior':  'feature-build',
+        'wrong_look':      'sprite-gen',
+        'wrong_placement': 'feature-build',
+        'fell_back':       'sprite-gen',
+        'missed_intent':   'write-spec',
+      };
+    
+      const dingedSkills = [...new Set(reasons.map(r=>REASON_TO_SKILL[r]).filter(Boolean))];
+    
+      const intervention = {
+        id: Date.now(),
+        timestamp: new Date().toISOString(),
+        submissionId: sub.id,
+        submissionName: sub.scribeName||sub.spec?.title||'Unknown',
+        kidName: sub.originalSubmission?'Cannon Master':'Dragon Scribe',
+        reasons,
+        dingedSkills,
+        note: note||null,
+        deliveryType: sub.aiResult?.configEntry?'full_code':sub._previewChoice?'config_only':'unknown',
+        retried: andRetry,
+      };
+    
+      // Append to delivery log as an intervention entry
+      try{
+        const getRes = await fetch(PROXY,{method:'POST',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({action:'get_file',path:'lore/delivery-log.json',branch:'kids-preview'})});
+        const getData = await getRes.json();
+        const log = getData.content ? JSON.parse(getData.content) : [];
+        const original = log.find(e=>e.submissionId===sub.id);
+        if(original){ original.intervention=intervention; original.deliveryType='intervention_required'; }
+        log.unshift({...intervention, type:'intervention', delivered:'Human corrective action required after deployment'});
+        const saveBody={action:'save_file',path:'lore/delivery-log.json',branch:'kids-preview',
+          content:JSON.stringify(log.slice(0,200),null,2),
+          commitMsg:'🎯 Intervention: '+intervention.submissionName+' — '+reasons.join(', ')+(andRetry?' (retrying)':'')};
+        if(getData.sha) saveBody.sha=getData.sha;
+        const saveRes=await fetch(PROXY,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(saveBody)});
+        const saveData=await saveRes.json();
+        if(saveData.error){
+          const retryBody={...saveBody}; delete retryBody.sha;
+          await fetch(PROXY,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(retryBody)});
+        }
+    
+        // Mark submission back to pending so pipeline re-runs
+        const retryIdx = nqrIdx;
+        allSubmissions[retryIdx].status = andRetry ? 'pending_review' : 'needs_revision';
+        allSubmissions[retryIdx].intervention = intervention;
+        await saveSubmissions((andRetry?'🔄 NQR retry: ':'🎯 Intervention logged: ')+(sub.scribeName||'submission'));
+        closeNQR();
+    
+        if(andRetry){
+          toast('🔄 Logged ding — re-running pipeline now...');
+          renderAll();
+          // Small delay so UI updates before pipeline starts
+          await new Promise(r=>setTimeout(r,600));
+          await approve(retryIdx);
+        } else {
+          toast('📝 Intervention logged — ding to: '+dingedSkills.join(', '));
+          renderAll();
+        }
+      }catch(e){
+        console.error('submitNQR failed:',e);
+        toast('⚠️ Could not save: '+e.message);
+      }
+    }
+    
+    loadSubmissions();
+    setInterval(loadSubmissions,30000); // auto-refresh every 30s
+    
+    // ── AI OPS BOARD ──
+    const SCORES_PATH = 'services/scores.json';
+    
+    async function loadAiOps(){
+      try{
+        // Load both scores and delivery log in parallel
+        const [scoresRes, logRes] = await Promise.all([
+          fetch(PROXY, {method:'POST',headers:{'Content-Type':'application/json'},
+            body: JSON.stringify({action:'get_file', path:SCORES_PATH, branch:'main'})}),
+          fetch(PROXY, {method:'POST',headers:{'Content-Type':'application/json'},
+            body: JSON.stringify({action:'get_file', path:'lore/delivery-log.json', branch:'kids-preview'})})
+        ]);
+        const scoresData = await scoresRes.json();
+        const logData = await logRes.json();
+        if(scoresData.error || !scoresData.content) return {skills:[], _updated:null};
+        const scores = JSON.parse(scoresData.content);
+        const log = logData.content ? JSON.parse(logData.content) : [];
+    
+        // Compute live stats from delivery log
+        scores.skills = scores.skills.map(skill => computeSkillStats(skill, log));
+        scores._logEntries = log.length;
+        return scores;
+      }catch(e){ console.error('loadAiOps failed:', e); return {skills:[], _updated:null}; }
+    }
+    
+    function computeSkillStats(skill, log){
+      // Map delivery log entries to skill runs
+      const DELIVERY_TO_SKILL = {
+        'full_code':   ['sprite-gen', 'feature-build', 'write-spec', 'type-resolution'],
+        'config_only': ['sprite-gen', 'feature-build', 'type-resolution'],
+        'orbital':     ['sprite-gen', 'type-resolution'],
+        'new_screen':  ['feature-build', 'write-spec'],
+        'secret':      ['feature-build'],
+        'failed':      ['sprite-gen', 'feature-build', 'write-spec'],
+        'ai_pass':     [],
+      };
+    
+      // Find all delivery runs that involved this skill
+      const skillRuns = log.filter(e => {
+        if(e.type === 'intervention') return false; // skip raw intervention entries
+        const skills = DELIVERY_TO_SKILL[e.deliveryType] || [];
+        return skills.includes(skill.id);
+      });
+    
+      // Find interventions that dinged this skill (NQR + AI pass)
+      const interventions = log.filter(e =>
+        (e.type === 'intervention' || e.type === 'ai_pass') &&
+        e.dingedSkills && e.dingedSkills.includes(skill.id)
+      );
+    
+      const runs = skillRuns.length;
+      const interventionRate = runs > 0 ? interventions.length / runs : null;
+      const lastRun = skillRuns[0]?.timestamp || null;
+    
+      // Compute live Flock Score from intervention rate
+      let computedFlockScore = skill.flockScore; // keep manual baseline
+      if(runs >= 3){
+        const rate = interventionRate || 0;
+        if(rate === 0 && runs >= 10) computedFlockScore = Math.max(skill.flockScore, 3);
+        else if(rate <= 0.1 && runs >= 5) computedFlockScore = Math.max(skill.flockScore, 2);
+        else if(rate > 0.3) computedFlockScore = Math.min(skill.flockScore, 2);
+        else if(rate > 0.5) computedFlockScore = Math.min(skill.flockScore, 1);
+      }
+    
+      // Compute verdict
+      let verdict = 'HOLD';
+      if(runs >= 10 && (interventionRate||0) === 0 && skill.nestScore >= 4) verdict = 'READY';
+      else if(interventions.length > 0 && runs > 0 && (interventionRate||0) > 0.4) verdict = 'REGRESS';
+    
+      // Build evidence from real data
+      const flockEvidence = runs === 0
+        ? skill.flockEvidence
+        : `${runs} run${runs!==1?'s':''} · ${interventions.length} intervention${interventions.length!==1?'s':''} (${Math.round((interventionRate||0)*100)}%)`;
+    
+      return {
+        ...skill,
+        runs,
+        interventionRate,
+        lastRun,
+        flockScore: computedFlockScore,
+        verdict,
+        flockEvidence,
+        _liveComputed: runs > 0,
+        _interventionCount: interventions.length,
+        _recentInterventions: interventions.slice(0,3).map(i=>({
+          reasons: i.reasons,
+          note: i.note,
+          timestamp: i.timestamp,
+        })),
+      };
+    }
+    
+    async function graduateSkill(skillId){
+      const confirmed = confirm(`Graduate "${skillId}" to Fleet?\n\nThis will mark it as autonomous in scores.json.`);
+      if(!confirmed) return;
+      toast('🥚 Reading current scores...');
+      const getRes = await fetch(PROXY,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'get_file',path:SCORES_PATH,branch:'main'})});
+      const getData = await getRes.json();
+      if(!getData.content){ toast('❌ Could not read scores.json'); return; }
+      const scores = JSON.parse(getData.content);
+      const skill = scores.skills.find(s=>s.id===skillId);
+      if(!skill){ toast('❌ Skill not found'); return; }
+      skill.flockScore=5; skill.status='fleet'; skill.graduatedAt=new Date().toISOString(); skill.graduatedBy='Dragon Scribe';
+      scores._updated=new Date().toISOString();
+      const saveRes = await fetch(PROXY,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'save_file',path:SCORES_PATH,branch:'main',content:JSON.stringify(scores,null,2),sha:getData.sha,commitMsg:'🚀 Graduate '+skillId+' to Fleet — approved by Dragon Scribe'})});
+      const saveData = await saveRes.json();
+      if(saveData.error){ toast('❌ '+saveData.error); return; }
+      toast('🚀 Graduated! Reloading...');
+      setTimeout(()=>loadAiOps().then(renderAiOps), 1500);
+    }
+    
+    async function logSkillRun(skillId, outcome){
+      const logPath = 'services/logs/'+skillId+'.json';
+      const getRes = await fetch(PROXY,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'get_file',path:logPath,branch:'main'})});
+      const getData = await getRes.json();
+      const runs = getData.content ? JSON.parse(getData.content) : [];
+      runs.unshift({
+        timestamp: new Date().toISOString(),
+        skillId,
+        interventionRequired: outcome.interventionRequired||false,
+        errorOccurred: outcome.errorOccurred||false,
+        notes: outcome.notes||'',
+        trigger: 'manual'
+      });
+      await fetch(PROXY,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+        action:'save_file', path:logPath, branch:'main',
+        content:JSON.stringify(runs.slice(0,200),null,2),
+        sha:getData.sha||null,
+        commitMsg:'📋 Log run: '+skillId+' — '+(outcome.interventionRequired?'intervention':'clean')
+      })});
+    }
+    
+    async function submitLogRun(){
+      const skillId = document.getElementById('logSkillId').value;
+      const interventionRequired = document.getElementById('logIntervention').checked;
+      const errorOccurred = document.getElementById('logError').checked;
+      const notes = document.getElementById('logNotes').value;
+      if(!skillId){ toast('Pick a skill first'); return; }
+      toast('📋 Logging run...');
+      await logSkillRun(skillId,{interventionRequired,errorOccurred,notes});
+      document.getElementById('logIntervention').checked=false;
+      document.getElementById('logError').checked=false;
+      document.getElementById('logNotes').value='';
+      toast('✅ Run logged!');
+    }
+    
+    function renderAiOps(data){
+      const el = document.getElementById('tabContent');
+      const skills = data.skills||[];
+      const updated = data._updated ? new Date(data._updated).toLocaleDateString('en-US',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}) : 'never';
+    
+      if(!skills.length){
+        el.innerHTML=`<div class="empty"><div class="empty-icon">🥚</div><div class="empty-text">No skills tracked yet</div><div class="empty-sub">Add services/scores.json to the repo to get started.</div></div>`;
+        return;
+      }
+    
+      const fleet = skills.filter(s=>s.status==='fleet');
+      const active = skills.filter(s=>s.status!=='fleet'&&s.status!=='pipeline');
+      const pipeline = skills.filter(s=>s.status==='pipeline');
+    
+      function eggs(n,max,emoji){
+        return Array.from({length:max},(_,i)=>`<span style="opacity:${i<n?1:0.15}">${emoji}</span>`).join('');
+      }
+    
+      function verdictBadge(v){
+        const m={
+          READY:'background:rgba(0,204,102,0.15);color:#00cc66;border:1px solid rgba(0,204,102,0.3)',
+          HOLD:'background:rgba(255,204,2,0.1);color:#ffcc02;border:1px solid rgba(255,204,2,0.25)',
+          REGRESS:'background:rgba(230,57,70,0.12);color:#ff6b7a;border:1px solid rgba(230,57,70,0.3)'
+        };
+        return `<span style="font-family:'Fredoka One',cursive;font-size:11px;padding:3px 10px;border-radius:10px;${m[v]||m.HOLD}">${v||'HOLD'}</span>`;
+      }
+    
+      function skillCard(s){
+        const isFleet=s.status==='fleet', isPipeline=s.status==='pipeline', canGraduate=s.verdict==='READY'&&!isFleet;
+        const bc=isFleet?'rgba(0,204,102,0.4)':s.verdict==='REGRESS'?'rgba(230,57,70,0.3)':s.verdict==='READY'?'rgba(255,204,2,0.35)':'rgba(100,150,255,0.2)';
+        return `<div style="background:var(--surface);border:2px solid ${bc};border-radius:16px;padding:18px;margin-bottom:12px;opacity:${isPipeline?0.6:1}">
+          <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:10px;flex-wrap:wrap">
+            <div>
+              <div style="font-family:'Fredoka One',cursive;font-size:16px;color:#e0e8ff;margin-bottom:6px">
+                ${isFleet?'🚀':isPipeline?'🔜':'⚙️'} ${s.name}
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+                <span style="font-size:11px;background:rgba(100,150,255,0.1);border:1px solid rgba(100,150,255,0.2);border-radius:10px;padding:2px 10px;color:#88aaff;font-family:'Fredoka One',cursive">${s.category||'general'}</span>
+                ${verdictBadge(s.verdict)}
+                ${isFleet?`<span style="font-size:11px;color:rgba(0,204,102,0.6);font-family:'Fredoka One',cursive">graduated ${s.graduatedAt?new Date(s.graduatedAt).toLocaleDateString('en-US',{month:'short',day:'numeric'}):''}</span>`:''}
+              </div>
+            </div>
+            ${canGraduate?`<button onclick="graduateSkill('${s.id}')" style="font-family:'Fredoka One',cursive;font-size:13px;padding:8px 16px;border-radius:14px;border:2px solid #00cc66;background:rgba(0,204,102,0.12);color:#00cc66;cursor:pointer;white-space:nowrap">🚀 Graduate to Fleet</button>`:''}
+          </div>
+          <div style="font-size:13px;color:rgba(200,220,255,0.7);line-height:1.5;margin-bottom:12px">${s.description||''}</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:10px">
+            <div>
+              <div style="font-family:'Fredoka One',cursive;font-size:10px;letter-spacing:1px;color:#00cc66;opacity:0.7;margin-bottom:4px">🥚 NEST SCORE</div>
+              <div style="font-size:18px;letter-spacing:2px">${eggs(s.nestScore||0,4,'🥚')}</div>
+              <div style="font-size:11px;color:rgba(150,170,200,0.5);margin-top:3px">${s.nestEvidence||''}</div>
+            </div>
+            <div>
+              <div style="font-family:'Fredoka One',cursive;font-size:10px;letter-spacing:1px;color:#4488ff;opacity:0.7;margin-bottom:4px">🐔 FLOCK SCORE</div>
+              <div style="font-size:18px;letter-spacing:2px">${eggs(s.flockScore||0,5,'🐔')}</div>
+              <div style="font-size:11px;color:rgba(150,170,200,0.5);margin-top:3px">${s.flockEvidence||''}</div>
+            </div>
+          </div>
+          ${s.runs!==undefined?`<div style="display:flex;gap:16px;flex-wrap:wrap;align-items:center">
+            <span style="font-size:11px;color:rgba(150,170,200,0.5)">📊 ${s.runs||0} runs${s._liveComputed?` <span style="color:rgba(0,204,102,0.5);font-size:10px">● live</span>`:' <span style="color:rgba(150,150,150,0.4);font-size:10px">● manual</span>'}</span>
+            ${s.interventionRate!==null&&s.interventionRate!==undefined?`<span style="font-size:11px;color:${s.interventionRate>0.3?'rgba(230,57,70,0.7)':'rgba(150,170,200,0.5)'}">🎯 ${Math.round(s.interventionRate*100)}% interventions</span>`:''}
+            ${s.lastRun?`<span style="font-size:11px;color:rgba(150,170,200,0.5)">🕐 last: ${new Date(s.lastRun).toLocaleDateString('en-US',{month:'short',day:'numeric'})}</span>`:''}
+          </div>
+          ${s._recentInterventions?.length?`<div style="margin-top:8px;display:flex;flex-direction:column;gap:4px">
+            ${s._recentInterventions.map(i=>`<div style="font-size:11px;color:rgba(255,150,80,0.8);background:rgba(255,107,0,0.06);border-left:2px solid rgba(255,107,0,0.3);padding:4px 8px;border-radius:0 4px 4px 0">
+              🎯 ${i.reasons?.join(', ')||'unknown'}${i.note?` — "${i.note}"`:''} <span style="opacity:0.5">${i.timestamp?new Date(i.timestamp).toLocaleDateString('en-US',{month:'short',day:'numeric'}):''}</span>
+            </div>`).join('')}
+          </div>`:''}
+          `:''}
+          ${canGraduate&&s.verdictEvidence?`<div style="margin-top:10px;background:rgba(255,204,2,0.05);border-left:3px solid rgba(255,204,2,0.4);border-radius:0 8px 8px 0;padding:8px 12px;font-size:12px;color:rgba(255,220,100,0.8);line-height:1.5">📋 ${s.verdictEvidence}</div>`:''}
+        </div>`;
+      }
+    
+      el.innerHTML = `
+        <div style="font-family:'Fredoka One',cursive;font-size:11px;letter-spacing:1px;color:rgba(150,170,200,0.4);margin-bottom:16px">
+          SCORES LAST EVALUATED: ${updated}
+          ${data._logEntries!==undefined?` · 📋 ${data._logEntries} delivery log entries`:''}
+        </div>
+    
+        ${fleet.length?`
+          <div style="font-family:'Fredoka One',cursive;font-size:12px;letter-spacing:2px;color:rgba(0,204,102,0.6);margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid rgba(100,150,255,0.1)">🚀 GRADUATED TO FLEET</div>
+          ${fleet.map(skillCard).join('')}
+        `:''}
+    
+        <div style="font-family:'Fredoka One',cursive;font-size:12px;letter-spacing:2px;color:rgba(100,150,255,0.5);margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid rgba(100,150,255,0.1);margin-top:${fleet.length?'20px':'0'}">⚙️ ACTIVE SKILLS</div>
+        ${active.map(skillCard).join('')}
+    
+        ${pipeline.length?`
+          <div style="font-family:'Fredoka One',cursive;font-size:12px;letter-spacing:2px;color:rgba(150,170,200,0.4);margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid rgba(100,150,255,0.1);margin-top:20px">🔜 IN THE PIPELINE</div>
+          ${pipeline.map(skillCard).join('')}
+        `:''}
+    
+        <div style="margin-top:24px;padding:14px 18px;background:rgba(0,0,0,0.2);border:1px solid rgba(100,150,255,0.15);border-radius:12px">
+          <div style="font-family:'Fredoka One',cursive;font-size:12px;color:rgba(100,150,255,0.5);margin-bottom:10px;letter-spacing:1px">📋 LOG A MANUAL RUN</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+            <select id="logSkillId" style="font-family:'Fredoka One',cursive;font-size:13px;background:var(--surface2);border:1px solid rgba(100,150,255,0.3);border-radius:10px;padding:7px 12px;color:#e0e8f0;cursor:pointer">
+              ${skills.filter(s=>s.status!=='fleet').map(s=>`<option value="${s.id}">${s.name}</option>`).join('')}
+            </select>
+            <label style="display:flex;align-items:center;gap:6px;font-size:13px;color:rgba(200,220,255,0.7);cursor:pointer">
+              <input type="checkbox" id="logIntervention" style="cursor:pointer"> needed help
+            </label>
+            <label style="display:flex;align-items:center;gap:6px;font-size:13px;color:rgba(200,220,255,0.7);cursor:pointer">
+              <input type="checkbox" id="logError" style="cursor:pointer"> had an error
+            </label>
+            <input id="logNotes" placeholder="notes (optional)" style="font-family:'Nunito',sans-serif;font-size:13px;background:var(--surface2);border:1px solid rgba(100,150,255,0.2);border-radius:10px;padding:7px 12px;color:#e0e8f0;flex:1;min-width:140px">
+            <button onclick="submitLogRun()" style="font-family:'Fredoka One',cursive;font-size:13px;padding:8px 16px;border-radius:14px;border:2px solid rgba(100,150,255,0.4);background:rgba(100,150,255,0.1);color:#88aaff;cursor:pointer">📋 Log Run</button>
+          </div>
+        </div>`;
+    }
+    </script>
+    </body>
+    </html>
+    
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/scripts/ledger-tests/run-records.test.mjs:566:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: The shared run file works as a plain browser script with no module system
+not ok 34 - The shared run file works as a plain browser script with no module system
+  ---
+  duration_ms: 0.193186
+  type: 'test'
+  location: '<repo>/scripts/ledger-tests/run-records.test.mjs:570:1'
+  failureType: 'testCodeFailure'
+  error: "ENOENT: no such file or directory, open '<repo>/js/ledger-run.js'"
+  code: 'ENOENT'
+  stack: |-
+    Object.readFileSync (node:fs:440:20)
+    TestContext.<anonymous> (file://<repo>/scripts/ledger-tests/run-records.test.mjs:572:18)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..34
+# tests 34
+# suites 0
+# pass 12
+# fail 22
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 168.903434
