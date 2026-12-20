@@ -581,3 +581,120 @@ test('The shared run file works as a plain browser script with no module system'
   assert.match(fakeWindow.LedgerRun.newRunId(), UUID);
   assert.match(fakeWindow.LedgerRun.newRunId({}), UUID, 'the fallback id has the same shape when the browser has no crypto.randomUUID');
 });
+
+test('The browser file and the server keep the same lists of skills, statuses, outcomes and reason codes', async () => {
+  // Gather the Party
+  const lib = loadRunLib();
+  const { createRequire } = await import('node:module');
+  const server = createRequire(import.meta.url)('../../netlify/functions/lib/ledger-runs.js');
+
+  // Do Adventure
+  const names = ['PIPELINE_STEPS', 'SKILLS', 'STEP_STATUSES', 'OUTCOMES', 'ACTOR_HANDLES', 'REASON_CODES', 'RATERS'];
+  const browserLists = Object.fromEntries(names.map(n => [n, lib[n]]));
+  const serverLists = Object.fromEntries(names.map(n => [n, server[n]]));
+
+  // Claim the Treasure
+  assert.deepEqual(browserLists, serverLists);
+  assert.deepEqual(server.RUN_FIELD_NAMES, RUN_FIELDS);
+  assert.deepEqual(server.INTERVENTION_FIELD_NAMES, INTERVENTION_FIELDS);
+});
+
+// Runs the ledger wiring block of mission-control.html (and only that block) against stand-ins for the
+// browser. This is not a browser test: the page's own pipeline functions are not run.
+function loadWiring({ key = 'test-mc-key-not-real', modelStatus = 200 } = {}) {
+  const html = fs.readFileSync(MC_HTML, 'utf8');
+  const start = html.indexOf('// ── LEDGER — run records');
+  const end = html.indexOf('\nasync function notifyKids');
+  assert.ok(start > 0 && end > start, 'the wiring block is where the test expects it');
+  const session = new Map(key ? [['mc_key', key]] : []);
+  const sent = [], warnings = [], pageFetches = [];
+  const env = {
+    window: { fetch: async (url, opts) => { pageFetches.push({ url, opts }); if (modelStatus === 'down') throw new Error('offline'); return { status: modelStatus, ok: modelStatus < 400 }; } },
+    sessionStorage: { getItem: k => (session.has(k) ? session.get(k) : null), setItem: (k, v) => session.set(k, String(v)) },
+    LedgerRun: loadRunLib(),
+    allSubmissions: [{ id: 1766189000000, scribeName: MARKER, description: MARKER + ' and it swims side to side all day', summary: MARKER,
+      originalSubmission: { from: 'cannon-master', content: MARKER }, targetGame: { slug: 'in-space' }, image: 'data:image/png;base64,' + MARKER }],
+    PROXY: '/.netlify/functions/github-proxy',
+    ledgerRawFetch: async (url, opts) => { sent.push({ url, headers: opts.headers, body: JSON.parse(opts.body), raw: opts.body }); return { ok: true, status: 200 }; },
+    console: { warn: (...a) => warnings.push(a.join(' ')) },
+  };
+  const names = Object.keys(env);
+  const api = new Function(...names, html.slice(start, end) +
+    '\nreturn {ledgerMeta,ledgerRunStart,ledgerNoteSteps,ledgerRegenerate,ledgerApproving,ledgerNoteDelivery,ledgerApproveDone,ledgerRunClose,ledgerIntervention,ledgerFlush,' +
+    'closePreviewHook:function(){if(!mcRunApproving) ledgerRunClose(true);},fetch:function(u,o){return window.fetch(u,o);}};')(...names.map(n => env[n]));
+  return { ...api, sent, warnings, pageFetches, session };
+}
+const tick = () => new Promise(r => setTimeout(r, 0));
+
+test('Mission Control\'s wiring sends exactly one run record when a previewed submission is approved', async () => {
+  // Gather the Party
+  const w = loadWiring({ modelStatus: 429 });
+  const callBody = meta => JSON.stringify({ action: 'claude_complete', max_tokens: 400, messages: [{ role: 'user', content: MARKER }], meta });
+
+  // Do Adventure
+  const before = w.ledgerMeta('episode-draft', 'act');
+  w.ledgerRunStart(0);
+  const during = w.ledgerMeta('write-spec', 'interpret');
+  const reply = await w.fetch('/.netlify/functions/github-proxy', { method: 'POST', body: callBody(during) });
+  w.ledgerNoteSteps({ 'write-spec': '✅ ' + MARKER, 'type-resolution': '✨ new type', 'sprite-gen': '✅ generated in preview' });
+  w.ledgerRegenerate();
+  const regenMeta = w.ledgerMeta('sprite-gen', 'generate-new');
+  w.ledgerApproving(0);
+  w.closePreviewHook();                                   // confirmPreview closes the modal before approve runs
+  w.ledgerNoteDelivery(deliveryEntry({ kidName: MARKER, asked: MARKER, askedName: MARKER, issues: [MARKER], dingedSkills: ['sprite-gen'] }));
+  w.ledgerApproveDone(0);
+  w.ledgerApproveDone(0);
+  w.closePreviewHook();
+  await tick();
+
+  // Claim the Treasure
+  assert.equal(before.run_id, null, 'a call before any run has no run id');
+  assert.match(during.run_id, UUID);
+  assert.equal(regenMeta.run_id, during.run_id, 'Regenerate stays in the same run');
+  assert.equal(reply.status, 429, 'the page gets the very same reply');
+  assert.equal(w.sent.length, 1, 'exactly one record');
+  const { url, headers, body, raw } = w.sent[0];
+  assert.equal(url, '/.netlify/functions/github-proxy');
+  assert.equal(headers['X-MC-Key'], 'test-mc-key-not-real', 'the key goes in the same header the page already uses');
+  assert.equal(body.action, 'ledger_run');
+  assert.equal(body.record.run_id, during.run_id);
+  assert.equal(body.record.outcome, 'approved');
+  assert.equal(body.record.actor_handle, 'cannon-master');
+  assert.equal(body.record.regenerate_count, 1);
+  assert.deepEqual(body.record.infra_error_steps, ['write-spec']);
+  assert.deepEqual(body.record.dinged_skills, ['sprite-gen']);
+  assert.equal(body.record.spec_quality, 2);
+  assert.ok(!raw.includes('ZEBRA'), 'nothing the kid wrote leaves the browser in a run record');
+  assert.deepEqual(w.warnings, []);
+  assert.equal(w.ledgerMeta('write-spec', 'interpret').run_id, null, 'the run is closed');
+});
+
+test('Mission Control\'s wiring holds a cancelled run until the key is known, never asks for it, and then sends it once', async () => {
+  // Gather the Party
+  const w = loadWiring({ key: null, modelStatus: 'down' });
+
+  // Do Adventure
+  w.ledgerRunStart(0);
+  const meta = w.ledgerMeta('write-spec', 'interpret');
+  const failed = await w.fetch('/.netlify/functions/github-proxy', { method: 'POST', body: JSON.stringify({ action: 'claude_complete', messages: [], meta }) }).then(() => 'resolved', e => e.message);
+  w.ledgerNoteSteps({ 'write-spec': '❌ ' + MARKER });
+  w.closePreviewHook();                                   // Cancel
+  w.closePreviewHook();
+  await tick();
+  const sentWithoutKey = w.sent.length;
+  w.session.set('mc_key', 'test-mc-key-not-real');        // the owner enters the key for some later write
+  w.ledgerIntervention(1766189000000, ['wrong_look'], { wrong_look: 'sprite-gen' }, false);
+  await tick();
+
+  // Claim the Treasure
+  assert.equal(failed, 'offline', 'the page still sees its own network error');
+  assert.equal(sentWithoutKey, 0, 'nothing is sent, and nobody is prompted, while the key is unknown');
+  assert.deepEqual(w.sent.map(s => s.body.action), ['ledger_run', 'ledger_intervention']);
+  const run = w.sent[0].body.record;
+  assert.equal(run.outcome, 'cancelled_at_preview');
+  assert.deepEqual(run.infra_error_steps, ['write-spec']);
+  assert.equal(run.steps['write-spec'], 'failed');
+  assert.deepEqual(w.sent[1].body.record, { run_id: run.run_id, skill: 'sprite-gen', reason_code: 'off_style', rater: 'owner', retried: false },
+    'a later Not Quite Right names the run its submission went through');
+  assert.ok(!w.sent.some(s => s.raw.includes('ZEBRA')));
+});

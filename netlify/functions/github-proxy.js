@@ -25,6 +25,10 @@ const CLAUDE_RATE_LIMIT = 15; // claude_complete calls per IP per minute (costs 
 let ledger;
 try { ledger = require('./lib/ledger.js'); }
 catch (e) { ledger = { readMeta: () => ({}), recordCall: async () => ({ ok: false }) }; }
+// Run records and intervention records (Mission Control only). Same rule: if it cannot load, nothing is recorded.
+let ledgerRuns;
+try { ledgerRuns = require('./lib/ledger-runs.js'); }
+catch (e) { ledgerRuns = { writeRun: async () => 'dropped', writeIntervention: async () => 'dropped' }; }
 const CLAUDE_MODEL = 'claude-sonnet-4-6';
 let fetchForTests = null; // tests swap in a fake model service; null means the real fetch
 
@@ -116,7 +120,7 @@ exports.handler = async (event) => {
   // ── AUTH: anything that writes to the repo (other than the kids' submission
   // queue) or sends push notifications requires the Mission Control key.
   // Set MC_KEY in Netlify env vars; Mission Control asks for it once per session.
-  const PROTECTED = ['save_file', 'merge_to_main', 'push_send'];
+  const PROTECTED = ['save_file', 'merge_to_main', 'push_send', 'ledger_run', 'ledger_intervention'];
   if (PROTECTED.includes(action)) {
     const MC_KEY = process.env.MC_KEY;
     if (!MC_KEY) return { statusCode: 503, headers: CORS, body: JSON.stringify({ error: 'Server misconfigured — MC_KEY not set' }) };
@@ -178,6 +182,20 @@ exports.handler = async (event) => {
       if (!res.ok) return logged(err(CORS, data.error?.message || 'Claude API error'), 'error', res.status);
       return logged(ok(CORS, data), 'ok', null, data && data.usage);
     } catch (e) { return logged(err(CORS, e.message), 'error', 'fetch_failed'); }
+  }
+
+  // ── LEDGER: RUN RECORD / INTERVENTION RECORD (Mission Control key required, checked above) ──
+  // Observation only. A store failure still answers 200, so it can never get in the owner's way.
+  // The reply says only whether a record was written; nothing the page sent is echoed back.
+  if (action === 'ledger_run' || action === 'ledger_intervention') {
+    let result = 'dropped';
+    try {
+      result = action === 'ledger_run'
+        ? await ledgerRuns.writeRun(body.record, { lambdaEvent: event })
+        : await ledgerRuns.writeIntervention(body.record, { lambdaEvent: event });
+    } catch (e) { /* the ledger never breaks a request */ }
+    if (result === 'invalid') return { statusCode: 400, headers: CORS, body: JSON.stringify({ error: 'Invalid ledger record' }) };
+    return ok(CORS, { recorded: result === 'recorded' });
   }
 
   // ── GitHub actions — require valid token ──
