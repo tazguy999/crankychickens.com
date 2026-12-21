@@ -7,10 +7,10 @@
 
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Cranky Chickens 3: The Teasers</title>
-<meta property="og:title" content="Cranky Chickens 3: The Movie. Coming January 1.">
-<meta property="og:description" content="A new teaser every day until the movie. There is no 1 or 2.">
-<meta property="og:type" content="video.movie">
+<title>3</title>
+<meta property="og:title" content="3">
+<meta property="og:description" content="Three what? A new clue every day.">
+<meta property="og:type" content="website">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&display=swap" rel="stylesheet">
 <style>
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
@@ -43,9 +43,9 @@ button:active{transform:scale(0.96);}
 </head>
 <body>
 <div id="wrap">
-<h1>CRANKY CHICKENS 3: THE MOVIE</h1>
+<h1>3</h1>
 <div id="epTitle">🎬 A whole movie · about one hour · with an intermission</div>
-<div id="epCredit">Coming January 1. There is no 1 or 2. Please do not look for them.</div>
+<div id="epCredit">Something is coming to the farm.</div>
 <div id="stageWrap"><canvas id="c" width="640" height="400"></canvas></div>
 <div id="controls">
   <button id="playBtn">▶ PLAY</button>
@@ -67,7 +67,7 @@ let T=0,playing=false,muted=false,lastTs=null;
 // Leaves a breadcrumb the game reads to know what you actually watched.
 // Same origin as games/cc7.html, so this needs no server and no network.
 (function(){
-  var SLUG='movie-3-teasers', EP='M3T', KEY='cc_watched';
+  var SLUG='three', EP='M3T', KEY='cc_watched';
   function rd(){try{return JSON.parse(localStorage.getItem(KEY)||'{}');}catch(e){return {};}}
   function wr(o){try{localStorage.setItem(KEY,JSON.stringify(o));}catch(e){}}
   var all=rd();
@@ -1035,7 +1035,10 @@ function pGift(x,y,fr,fc,talk,a){ctx.save();ctx.translate(x,y);shadow(16);R(-14,
 DRAW.gift=pGift;
 BGS.dark=function(){R(0,0,W,H,'#05040c');drawStars(0.6);};
 BGS.darkroom=function(){R(0,0,W,H,'#0a0812');const g=ctx.createRadialGradient(330,GY-20,10,330,GY-20,170);g.addColorStop(0,'rgba(255,220,150,0.3)');g.addColorStop(1,'rgba(255,220,150,0)');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);R(0,GY,W,H-GY,'#15101f');};
-const RELEASE='2027-01-01';
+const RELEASE='2027-01-01',REVEAL='2026-12-25';
+// before Christmas nothing may say it is a movie: the end card is only the 3
+function MYST(sub){return {dur:6.5,music:'spooky',events:[{t:0.2,sfx:'thunk'}],fx(lt){R(0,0,W,H,'#05040c');drawStars(0.7);ctx.globalAlpha=clamp01(lt/0.6);ctx.shadowColor='#e02b3a';ctx.shadowBlur=30;txt('3',W/2,220,150,'#ff4d5e',true);ctx.shadowBlur=0;
+  if(lt>1.4){ctx.globalAlpha=clamp01((lt-1.4)/0.6);txt(sub||'THREE WHAT?',W/2,286,20,'#fff',true);txt('a new clue every day at crankychickens.com',W/2,314,12,'rgba(255,236,210,0.75)');}ctx.globalAlpha=1;}};}
 // end card every teaser finishes on
 function END(sub){return {dur:6.5,music:'theme',events:[{t:0.2,sfx:'fanfare'}],fx(lt){R(0,0,W,H,'#0a0620');drawStars(0.8);ctx.globalAlpha=clamp01(lt/0.6);
   ctx.shadowColor='#ff8800';ctx.shadowBlur=16;txt('CRANKY CHICKENS',W/2,120,40,'#ffd24a',true);ctx.shadowColor='#e02b3a';txt('3',W/2,214,96,'#ff4d5e',true);ctx.shadowBlur=0;
@@ -1052,9 +1055,9 @@ const TEASERS=[
    ['NARRATOR','Something is coming to the farm.'],
    ['NARRATOR','It has a number. The number is three.',{sfx:'thunk',shake:1}],
    ['SCRATCHY','Three what?'],
-   ['NARRATOR','January first.'],
+   ['NARRATOR','You will find out.'],
    ['SCRATCHY','Three WHAT?'],
-  ]}),END()]},
+  ]}),MYST()]},
  {date:'2026-12-21',title:'Has anybody seen One?',scenes:[
   M({bg:'farmDay',music:'calm',cast:'kevin:190 scratchy:270 pearl:360<',script:[
    ['PEARL','Scratchy. Have you seen Cranky Chickens One?'],
@@ -1064,44 +1067,46 @@ const TEASERS=[
    ['NARRATOR','There is only Three.',{card:'3',sfx:'thunk'}],
    ['KEVIN','Bark.'],
    ['SCRATCHY','Kevin says that is not how numbers work. Kevin is right.'],
-  ]}),END()]},
+  ]}),MYST('THERE IS ONLY THREE')]},
  {date:'2026-12-22',title:'The Box',scenes:[
   M({bg:'darkroom',music:'spooky',anchor:{'EL JAGUAR':[520,250]},cast:'box:330',
    over(lt){const b=Math.floor(fr_g/70)%6===0;if(!b){ell(508,196,7,5,'#ffe14a');ell(532,196,7,5,'#ffe14a');ell(509,196,2,4,INK);ell(533,196,2,4,INK);}},script:[
    ['NARRATOR','A mysterious box has arrived.'],
    ['NARRATOR','It says: Do not open.'],
-   ['EL JAGUAR','I have waited a whole movie to open this.'],
+   ['EL JAGUAR','I have waited a very long time to open this.'],
    ['NARRATOR','Do not open the box.',{set:{box:{shake:true}},sfx:'thunk'}],
    ['EL JAGUAR','I am going to open the box.'],
    ['NARRATOR','He is going to open the box.',{sfx:'thunder',flash:1,at:0.8}],
-  ]}),END()]},
+  ]}),MYST('WHAT IS IN THE BOX?')]},
  {date:'2026-12-23',title:'Rated C',scenes:[
   M({bg:'dark',music:'none',anchor:{'SCRATCHY':[500,345],'PEARL':[160,345]},
-   over(lt){R(120,70,400,190,'#1f8f4a',10);ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.strokeRect(130,80,380,170);txt('THIS MOVIE HAS BEEN RATED',W/2,108,14,'#fff',true);
+   over(lt){R(120,70,400,190,'#1f8f4a',10);ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.strokeRect(130,80,380,170);txt('THREE HAS BEEN RATED',W/2,108,14,'#fff',true);
     R(150,124,70,70,'#fff',6);txt('C',185,178,54,'#1f8f4a',true);txt('CRANKY',350,150,26,'#fff',true);txt('for all audiences',350,174,12,'#fff');
     const L=this.lines;const items=['pudding','one spoon','a sneeze','forty sticks'];let n=0;[1,2,3,4].forEach((li,i)=>{if(lt>=L[li].t)n=i+1;});txt('Contains: '+items.slice(0,n).join(', '),W/2,228,13,'#fff',true);},script:[
-   ['NARRATOR','The following movie has been rated C, for Cranky.'],
+   ['NARRATOR','Three has been rated C, for Cranky.'],
    ['NARRATOR','It contains pudding.',{sfx:'pop'}],
    ['NARRATOR','One spoon.',{sfx:'pop'}],
    ['NARRATOR','A sneeze.',{sfx:'pop'}],
    ['NARRATOR','And forty sticks.',{sfx:'pop'}],
    ['SCRATCHY','Why is there pudding?'],
    ['PEARL','Why is there only ONE spoon?'],
-  ]}),END()]},
+  ]}),MYST('PUDDING?')]},
  {date:'2026-12-24',title:'A Message from Scratchy',scenes:[
   M({bg:'snowNight',music:'carol',cast:'scratchy:290+santa pearl:380<+santa',script:[
-   ['SCRATCHY','Hello. I have been told to say that I am excited about the movie.'],
-   ['SCRATCHY','I am not. I have read the script.'],
-   ['PEARL','Tell them the good part!'],
-   ['SCRATCHY','There is no good part.'],
+   ['SCRATCHY','Hello. I have been told to say that I am excited about Three.'],
+   ['SCRATCHY','I am not. I know what Three is.'],
+   ['PEARL','Tell them what it is!'],
+   ['SCRATCHY','No. It is a secret until Christmas.'],
    ['PEARL','He DANCES in it!',{sfx:'boing'}],
-   ['SCRATCHY','That was a secret, Pearl.'],
-   ['PEARL','Merry Christmas Eve, everybody!'],
-  ]}),END('EIGHT MORE SLEEPS')]},
+   ['SCRATCHY','That was also a secret, Pearl.'],
+   ['PEARL','Come back tomorrow and find out! Merry Christmas Eve!'],
+  ]}),MYST('TOMORROW: THE SECRET')]},
  {date:'2026-12-25',title:'Merry Christmas',scenes:[
   M({bg:'snowNight',music:'carol',cast:'gift:250 kevin:200+santa scratchy:320+santa pearl:400<+santa sticks:150!',script:[
    ['NARRATOR','Merry Christmas from the farm.',{sfx:'jingle'}],
-   ['PEARL','Your movie is not ready yet. It is still wrapped. Seven more days!'],
+   ['PEARL','We can finally say it! Three is a MOVIE!',{sfx:'fanfare',card:'IT IS A MOVIE'}],
+   ['SCRATCHY','Cranky Chickens Three. The Movie. It is one whole hour long.'],
+   ['PEARL','It comes out on January first! Seven more days!'],
    ['KEVIN','Bark!',{hide:'gift',show:'sticks',sfx:'poof'}],
    ['SCRATCHY','Kevin opened his present. It is a stick. It is always a stick.'],
    ['NARRATOR','Remember the sticks. The sticks matter.',{stick:40}],
@@ -1178,9 +1183,10 @@ function localDay(){const d=new Date();return d.getFullYear()+'-'+String(d.getMo
 const PREVIEW=/[?&]preview=1/.test(location.search);
 function unlocked(i){return PREVIEW||localDay()>=TEASERS[i].date;}
 function released(){return localDay()>=RELEASE;}
+function revealed(){return localDay()>=REVEAL;}
 function daysTo(d){const a=new Date(localDay()+'T00:00:00'),b=new Date(d+'T00:00:00');return Math.round((b-a)/86400000);}
 function loadTeaser(i,play){curTeaser=i;SC=TEASERS[i].scenes;let acc=0;SC.forEach(s=>{s.start=acc;acc+=s.dur;(s.events||[]).forEach(ev=>ev._fired=false);});TOTAL=acc;T=0;stopSpeech();lastSpokenLine=null;
-  document.getElementById('epTitle').textContent='🎬 Teaser '+(i+1)+' of '+TEASERS.length+': '+TEASERS[i].title;drawPicker();if(play)setPlaying(true);else{playing=false;document.getElementById('playBtn').textContent='▶ PLAY';}}
+  document.getElementById('epTitle').textContent=(revealed()?'🎬 Teaser ':'🔎 Clue ')+(i+1)+': '+TEASERS[i].title;drawPicker();if(play)setPlaying(true);else{playing=false;document.getElementById('playBtn').textContent='▶ PLAY';}}
 
 // ══ RENDER ══
 function bubbleRect(x,y,who,text){const lines=wrapText(text,26);ctx.font=`12px ${FF}`;let mw=0;lines.forEach(l=>{mw=Math.max(mw,ctx.measureText(l).width);});
@@ -1256,14 +1262,16 @@ seekWrap.addEventListener('click',e=>seekTo(e.clientX));
 seekWrap.addEventListener('touchstart',e=>{e.preventDefault();seekTo(e.touches[0].clientX);},{passive:false});
 const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 function drawPicker(){const ch=document.getElementById('chapters');ch.innerHTML='';
-  TEASERS.forEach((t,i)=>{const b=document.createElement('button');const lab=MON[+t.date.slice(5,7)-1]+' '+(+t.date.slice(8));
+  TEASERS.forEach((t,i)=>{if(!revealed()&&!PREVIEW&&t.date>REVEAL)return;const b=document.createElement('button');const lab=MON[+t.date.slice(5,7)-1]+' '+(+t.date.slice(8));
     if(unlocked(i)){b.textContent=(i+1)+'. '+lab;if(i===curTeaser){b.style.background='#ffcc02';b.style.color='#1a1024';}b.addEventListener('click',()=>loadTeaser(i,true));}
     else{b.textContent='🔒 '+lab;b.disabled=true;b.style.opacity='0.45';}
     ch.appendChild(b);});
   const m=document.getElementById('movieRow');const n=daysTo(RELEASE);
+  if(!revealed()){m.innerHTML='<span id="movieWait">Three what? A new clue every day.</span>';return;}
   if(released())m.innerHTML='<a href="/shows/movie-3.html" id="movieBtn">▶ THE MOVIE IS HERE. WATCH IT!</a>';
   else m.innerHTML='<span id="movieWait">🎬 The movie unlocks January 1 · '+(n===1?'TOMORROW':n+' more days')+' · a new teaser every day</span>';}
-(function(){let last=0;TEASERS.forEach((t,i)=>{if(unlocked(i)&&!PREVIEW)last=i;});const m=/[?&]t=(\d+)/.exec(location.search);if(m&&TEASERS[+m[1]-1]&&unlocked(+m[1]-1))last=+m[1]-1;loadTeaser(last,false);})();
+(function(){if(revealed()){document.title='Cranky Chickens 3: The Teasers';document.querySelector('h1').textContent='CRANKY CHICKENS 3: THE MOVIE';document.getElementById('epCredit').textContent='Coming January 1. There is no 1 or 2. Please do not look for them.';}
+  let last=0;TEASERS.forEach((t,i)=>{if(unlocked(i)&&!PREVIEW)last=i;});const m=/[?&]t=(\d+)/.exec(location.search);if(m&&TEASERS[+m[1]-1]&&unlocked(+m[1]-1))last=+m[1]-1;loadTeaser(last,false);})();
 requestAnimationFrame(loop);
 
 </script>
