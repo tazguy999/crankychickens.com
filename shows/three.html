@@ -1048,6 +1048,14 @@ function END(sub){return {dur:6.5,music:'theme',events:[{t:0.2,sfx:'fanfare'}],f
 function big3(lt,t0){if(lt<t0)return;const p=clamp01((lt-t0)/0.5);const s=1+(1-ease(p))*2.5;ctx.save();ctx.translate(W/2,230);ctx.scale(s,s);ctx.globalAlpha=p;ctx.shadowColor='#e02b3a';ctx.shadowBlur=30;txt('3',0,0,150,'#ff4d5e',true);ctx.restore();ctx.globalAlpha=1;ctx.shadowBlur=0;}
 function quote(lines,who){return function(lt){ctx.fillStyle='rgba(8,6,20,0.78)';ctx.fillRect(0,0,W,H);lines.forEach((s,i)=>txt(s,W/2,150+i*38-(lines.length-1)*19,30,'#ffd24a',true));txt('— '+who,W/2,150+lines.length*19+30,15,'rgba(255,236,210,0.9)');};}
 
+
+function skyScreen(p){if(p<=0)return;const w=260*ease(p),h=150*ease(p);ctx.save();ctx.shadowColor='#8fd0ff';ctx.shadowBlur=30;R(W/2-w/2,60,w,h,'rgba(200,235,255,0.92)',8);ctx.restore();ctx.strokeStyle='#3b4252';ctx.lineWidth=5;ctx.strokeRect(W/2-w/2,60,w,h);}
+// green "approved" card that opens a proper trailer
+function BAND(){return {dur:4.5,music:'none',fx(lt){R(0,0,W,H,'#1f8f4a');ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.strokeRect(24,24,W-48,H-48);ctx.globalAlpha=clamp01(lt/0.4);
+  txt('THE FOLLOWING PREVIEW HAS BEEN APPROVED FOR',W/2,150,17,'#fff',true);txt('ALL AUDIENCES',W/2,196,36,'#fff',true);txt('BY THE MOTION POULTRY RATING BOARD',W/2,236,15,'#fff',true);txt('No actual chickens were harmed. Several were mildly inconvenienced.',W/2,300,11,'rgba(255,255,255,0.85)');ctx.globalAlpha=1;}};}
+// one word slammed on a black screen
+function SLAM(text,dur,sub){return {dur:dur||2.2,music:'adventure',events:[{t:0.05,sfx:'thunk'}],fx(lt){R(0,0,W,H,'#05040c');const L=text.split('|');const s=1+Math.max(0,0.25-lt)*2;ctx.save();ctx.translate(W/2,200);ctx.scale(s,s);L.forEach((t,i)=>txt(t,0,(i-(L.length-1)/2)*46+12,L.length>1?36:44,'#ffd24a',true));ctx.restore();if(sub)txt(sub,W/2,300,15,'rgba(255,236,210,0.85)');}};}
+function spot(who,x){return function(){const g=ctx.createRadialGradient(x,GY-20,10,x,GY-20,150);g.addColorStop(0,'rgba(255,240,190,0.35)');g.addColorStop(1,'rgba(255,240,190,0)');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);};}
 const TEASERS=[
  {date:'2026-12-20',title:'Three',scenes:[
   M({bg:'dark',music:'spooky',anchor:{'SCRATCHY':[150,330]},extra(lt){big3(lt,this.lines[2].t);},script:[
@@ -1113,6 +1121,38 @@ const TEASERS=[
    ['SCRATCHY','They do not matter.'],
    ['NARRATOR','They matter a little.'],
   ]}),END('JANUARY 1 · SEVEN MORE DAYS')]},
+ {date:'2026-12-25',title:'Trailer 1',trailer:1,scenes:[BAND(),
+  M({bg:'farmDay',music:'calm',cast:'scratchy:270 pearl:350<',script:[
+   ['NARRATOR','In a world... with one farm.'],
+   ['SCRATCHY','It is just a farm.'],
+   ['NARRATOR','One chicken was cranky.'],
+   ['SCRATCHY','I am fine.'],
+   ['PEARL','He is cranky.'],
+  ]}),
+  M({bg:'farmDay',music:'adventure',cast:'kevin:200 scratchy:270 pearl:340<',extra(lt){skyScreen((lt-0.6)/1);},script:[
+   ['NARRATOR','But this January, something is coming for them.',{t:1.2}],
+   ['PEARL','Scratchy? There is a giant glowing rectangle in the sky.'],
+   ['SCRATCHY','That is not a good sign.',{sfx:'beam',flash:1,at:0.9}],
+  ]}),
+  SLAM('ONE CHICKEN.'),
+  M({bg:'dark',music:'adventure',t0:0.2,tail:0.2,cast:'scratchy:320',extra:spot('scratchy',320),script:[['SCRATCHY','I did not agree to be in a movie.']]}),
+  SLAM('ONE HEN.'),
+  M({bg:'dark',music:'adventure',t0:0.2,tail:0.2,cast:'pearl:320',extra:spot('pearl',320),script:[['PEARL','Wheee! We are in a movie!']]}),
+  SLAM('ONE DOG.',2.2,'(with forty sticks)'),
+  M({bg:'dark',music:'adventure',t0:0.2,tail:0.2,cast:'kevin:310 sticks:360',extra:spot('kevin',320),script:[['KEVIN','Bark.',{d:2}]]}),
+  M({bg:'darkroom',music:'villain',anchor:{'EL JAGUAR':[520,250]},
+   over(lt){if(Math.floor(fr_g/70)%6!==0){ell(508,196,7,5,'#ffe14a');ell(532,196,7,5,'#ffe14a');ell(509,196,2,4,INK);ell(533,196,2,4,INK);}},script:[
+   ['NARRATOR','And one villain, who has never, ever won.'],
+   ['EL JAGUAR','This time, I win.'],
+  ]}),
+  M({bg:'dessert',music:'western',t0:0.3,tail:0.2,cast:'kevin:200+cowboy scratchy:280+cowboy pearl:360<+cowboy',script:[['PEARL','Scratchy! We have hats!']]}),
+  M({bg:'spice',music:'spacey',t0:0.3,tail:0.2,cast:'kevin:200+helmet scratchy:280+helmet pearl:360<+helmet',script:[['SCRATCHY','Why does space smell like dinner?']]}),
+  M({bg:'stage',music:'showtime',t0:0.3,tail:0.2,cast:'scratchy:280+tophat pearl:360<+tophat',script:[['SCRATCHY','I do not dance.'],['PEARL','He dances.',{d:2,sfx:'boing'}]]}),
+  M({bg:'dark',music:'theme',extra(lt){big3(lt,this.lines[1].t);},script:[
+   ['NARRATOR','It is the movie nobody asked for.'],
+   ['NARRATOR','The third one.',{sfx:'thunk',shake:1,d:2.4}],
+   ['NARRATOR','There is no first one.'],
+  ]}),END('JANUARY 1')]},
  {date:'2026-12-26',title:'Coming Son',scenes:[
   M({bg:'studio',music:'villain',cast:'chair:205 maker:375< jaguar:262+beret',script:[
    ['NARRATOR','From the director who brought you nothing. Because he always loses.'],
@@ -1132,6 +1172,36 @@ const TEASERS=[
    ['SCRATCHY','It is a wagon.'],
    ['NARRATOR','A fearsome wagon.'],
   ]}),END('FIVE MORE DAYS')]},
+ {date:'2026-12-27',title:'Trailer 2',trailer:2,scenes:[BAND(),
+  M({bg:'studio',music:'villain',cast:'chair:205 maker:375< jaguar:262+beret',script:[
+   ['NARRATOR','From the villain who has never won.'],
+   ['EL JAGUAR','In MY movie, El Jaguar is the hero!',{page:'EL JAGUAR IS THE *HERE*',sfx:'type',at:0.4}],
+   ['MOVIE-MAKER','You typed here. H, E, R, E. I only film what is typed.',{page:'EL JAGUAR IS THE *HERE*'}],
+  ]}),
+  SLAM('HE CAN MAKE|ANYTHING HE TYPES.',2.8),
+  SLAM('HE CANNOT SPELL.',2.4),
+  M({bg:'dessert',music:'western',cast:'kevin:160+cowboy scratchy:240+cowboy pearl:320<+cowboy',script:[
+   ['NARRATOR','He typed a desert.'],
+   ['PEARL','It is pudding! The whole desert is pudding!'],
+   ['SCRATCHY','Dessert. With two S\'s.'],
+  ]}),
+  M({bg:'dessert',music:'battle',t0:0.3,cast:'kevin:130+cowboy scratchy:210+cowboy pearl:280+cowboy wagon:760<',script:[
+   ['NARRATOR','He typed a dragon.',{d:2.2}],
+   ['THE WAGON','RAAAAR!',{go:{wagon:[480,null,1.2]},nf:1,d:2.4,shake:1}],
+   ['SCRATCHY','It is a wagon.'],
+  ]}),
+  M({bg:'spice',music:'spacey',t0:0.3,cast:'kevin:210+helmet scratchy:290+helmet pearl:370<+helmet',script:[
+   ['NARRATOR','He typed outer space.',{d:2.4}],
+   ['SCRATCHY','Outer spice.'],
+   ['KEVIN','Bark-CHOO!',{sfx:'sneeze',shake:1,d:2.2}],
+  ]}),
+  SLAM('THREE FRIENDS.',2),SLAM('ONE KEYBOARD.',2),
+  M({bg:'spice',music:'battle',t0:0.3,tail:0.3,cast:'scratchy:290+helmet pearl:370<+helmet',script:[['SCRATCHY','We are being attacked by homework.']]}),
+  M({bg:'studio',music:'villain',t0:0.3,tail:0.3,cast:'chair:205 maker:375< jaguar:262+beret',script:[['EL JAGUAR','The keyboard is broken!'],['MOVIE-MAKER','The keyboard is fine.']]}),
+  M({bg:'dark',music:'theme',extra(lt){big3(lt,0.4);},script:[
+   ['NARRATOR','Cranky Chickens Three.',{t:1}],
+   ['NARRATOR','One hour. One intermission. Zero correct spelling.'],
+  ]}),END('JANUARY 1 · FIVE MORE DAYS')]},
  {date:'2026-12-28',title:'Arrr',scenes:[
   M({bg:'sea',music:'pirate',cast:['scratchy:170+pirate','pearl:240+pirate',{k:'rat',id:'crust',x:400,fc:-1,s:1.5,cap:true},'r2=rat:480<','r3=rat:545<'],script:[
    ['NARRATOR','They are the meanest, toughest villains of the sea.'],
@@ -1182,11 +1252,12 @@ let SC=[],TOTAL=1,curSceneIdx=0,curTeaser=-1;
 function localDay(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 const PREVIEW=/[?&]preview=1/.test(location.search);
 function unlocked(i){return PREVIEW||localDay()>=TEASERS[i].date;}
+function teaserNo(i){let n=0;for(let k=0;k<=i;k++)if(!TEASERS[k].trailer)n++;return n;}
 function released(){return localDay()>=RELEASE;}
 function revealed(){return localDay()>=REVEAL;}
 function daysTo(d){const a=new Date(localDay()+'T00:00:00'),b=new Date(d+'T00:00:00');return Math.round((b-a)/86400000);}
 function loadTeaser(i,play){curTeaser=i;SC=TEASERS[i].scenes;let acc=0;SC.forEach(s=>{s.start=acc;acc+=s.dur;(s.events||[]).forEach(ev=>ev._fired=false);});TOTAL=acc;T=0;stopSpeech();lastSpokenLine=null;
-  document.getElementById('epTitle').textContent=(revealed()?'🎬 Teaser ':'🔎 Clue ')+(i+1)+': '+TEASERS[i].title;drawPicker();if(play)setPlaying(true);else{playing=false;document.getElementById('playBtn').textContent='▶ PLAY';}}
+  document.getElementById('epTitle').textContent=TEASERS[i].trailer?'🎞 Official Trailer '+TEASERS[i].trailer:(revealed()?'🎬 Teaser ':'🔎 Clue ')+teaserNo(i)+': '+TEASERS[i].title;drawPicker();if(play)setPlaying(true);else{playing=false;document.getElementById('playBtn').textContent='▶ PLAY';}}
 
 // ══ RENDER ══
 function bubbleRect(x,y,who,text){const lines=wrapText(text,26);ctx.font=`12px ${FF}`;let mw=0;lines.forEach(l=>{mw=Math.max(mw,ctx.measureText(l).width);});
@@ -1262,16 +1333,16 @@ seekWrap.addEventListener('click',e=>seekTo(e.clientX));
 seekWrap.addEventListener('touchstart',e=>{e.preventDefault();seekTo(e.touches[0].clientX);},{passive:false});
 const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 function drawPicker(){const ch=document.getElementById('chapters');ch.innerHTML='';
-  TEASERS.forEach((t,i)=>{if(!revealed()&&!PREVIEW&&t.date>REVEAL)return;const b=document.createElement('button');const lab=MON[+t.date.slice(5,7)-1]+' '+(+t.date.slice(8));
-    if(unlocked(i)){b.textContent=(i+1)+'. '+lab;if(i===curTeaser){b.style.background='#ffcc02';b.style.color='#1a1024';}b.addEventListener('click',()=>loadTeaser(i,true));}
-    else{b.textContent='🔒 '+lab;b.disabled=true;b.style.opacity='0.45';}
+  TEASERS.forEach((t,i)=>{if(!revealed()&&!PREVIEW&&(t.date>REVEAL||t.trailer))return;const b=document.createElement('button');const lab=MON[+t.date.slice(5,7)-1]+' '+(+t.date.slice(8));
+    if(unlocked(i)){b.textContent=t.trailer?'🎞 Trailer '+t.trailer:teaserNo(i)+'. '+lab;if(i===curTeaser){b.style.background='#ffcc02';b.style.color='#1a1024';}b.addEventListener('click',()=>loadTeaser(i,true));}
+    else{b.textContent='🔒 '+(t.trailer?'Trailer '+t.trailer:lab);b.disabled=true;b.style.opacity='0.45';}
     ch.appendChild(b);});
   const m=document.getElementById('movieRow');const n=daysTo(RELEASE);
   if(!revealed()){m.innerHTML='<span id="movieWait">Three what? A new clue every day.</span>';return;}
   if(released())m.innerHTML='<a href="/shows/movie-3.html" id="movieBtn">▶ THE MOVIE IS HERE. WATCH IT!</a>';
   else m.innerHTML='<span id="movieWait">🎬 The movie unlocks January 1 · '+(n===1?'TOMORROW':n+' more days')+' · a new teaser every day</span>';}
 (function(){if(revealed()){document.title='Cranky Chickens 3: The Teasers';document.querySelector('h1').textContent='CRANKY CHICKENS 3: THE MOVIE';document.getElementById('epCredit').textContent='Coming January 1. There is no 1 or 2. Please do not look for them.';}
-  let last=0;TEASERS.forEach((t,i)=>{if(unlocked(i)&&!PREVIEW)last=i;});const m=/[?&]t=(\d+)/.exec(location.search);if(m&&TEASERS[+m[1]-1]&&unlocked(+m[1]-1))last=+m[1]-1;loadTeaser(last,false);})();
+  let last=0;TEASERS.forEach((t,i)=>{if(unlocked(i)&&!PREVIEW&&t.date>TEASERS[last].date)last=i;});const m=/[?&]t=(\d+)/.exec(location.search);if(m&&TEASERS[+m[1]-1]&&unlocked(+m[1]-1))last=+m[1]-1;loadTeaser(last,false);})();
 requestAnimationFrame(loop);
 
 </script>
