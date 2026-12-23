@@ -74,6 +74,12 @@ button.sm.go{background:#59d07a;}button.sm.bad{background:#ff9d8a;}
 table.ls td,table.ls th{text-align:center;}table.ls td:first-child{text-align:left;}
 .bars{margin:8px 0;}.bar{display:flex;align-items:center;gap:8px;font-family:system-ui,sans-serif;font-size:13px;margin:3px 0;position:relative;}
 .bar span{width:74px;color:#b0a6cc;}.bar i{display:block;height:10px;background:#59d07a;border-radius:5px;max-width:calc(100% - 130px);}.bar b{margin-left:auto;}
+.fld{display:block;margin:8px 0;}.fld span{display:block;font-size:13px;color:#c9bfe6;margin-bottom:3px;}
+.fld input{width:100%;font-family:inherit;font-size:18px;padding:10px 12px;border-radius:12px;border:3px solid #1a1230;background:#fffdf2;color:#1a1230;}
+.pq{font-size:14px;margin:10px 0 5px;}.chips{display:flex;flex-wrap:wrap;gap:6px;}
+.chipb{font-family:inherit;font-size:14px;min-height:42px;padding:6px 12px;border-radius:21px;border:2px solid #4a3a7a;background:#17122b;color:#c9bfe6;cursor:pointer;}
+.chipb.on{background:#59d07a;color:#1a1230;border-color:#1a1230;}
+.hc{font-family:'Fredoka One',cursive;font-size:11px;color:#59d07a;}
 .modal{position:fixed;inset:0;background:rgba(10,6,24,.8);display:flex;align-items:center;justify-content:center;padding:14px;z-index:5;}
 .modal .card{width:100%;max-width:460px;max-height:92vh;overflow:auto;margin:0;}
 </style>
@@ -85,7 +91,7 @@ table.ls td,table.ls th{text-align:center;}table.ls td:first-child{text-align:le
 </div>
 <script>
 'use strict';
-const BUILD_STAMP='xbawks-2026-12-22c';
+const BUILD_STAMP='xbawks-2026-12-23a';
 function dChicken(x,y,fr,fc=1,talk=false,walk=false){
   ctx.save();ctx.translate(x,y);if(fc<0)ctx.scale(-1,1);
   ctx.globalAlpha=0.18;ctx.fillStyle='#000';ctx.beginPath();ctx.ellipse(0,2,15,4,0,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
@@ -193,8 +199,9 @@ function genPlayer(L,pos,age,q,o){
 function blankStats(){return{g:0,pa:0,pc:0,py:0,ptd:0,pi:0,ra:0,ry:0,rtd:0,rec:0,rcy:0,rctd:0,tk:0,sk:0,in:0,fgm:0,fga:0};}
 function addStats(a,b){for(const k in b)a[k]=(a[k]||0)+b[k];}
 function roster(L,tid){const out=[];for(const id in L.P){if(L.P[id].tid===tid)out.push(L.P[id]);}return out;}
+function isHuman(L,tid){return L.humans?L.humans.indexOf(tid)>=0:tid===L.user;}
 function sortDepth(L,tid){const t=L.T[tid],r=roster(L,tid);t.depth=t.depth||{};for(const pos of POS){const have=r.filter(p=>p.pos===pos),old=(t.depth[pos]||[]).filter(id=>L.P[id]&&L.P[id].tid===tid&&L.P[id].pos===pos);
-  if(tid===L.user&&old.length){for(const p of have.sort((a,b)=>b.ovr-a.ovr))if(old.indexOf(p.id)<0)old.push(p.id);t.depth[pos]=old;}else t.depth[pos]=have.sort((a,b)=>b.ovr-a.ovr).map(p=>p.id);}}
+  if(isHuman(L,tid)&&old.length){for(const p of have.sort((a,b)=>b.ovr-a.ovr))if(old.indexOf(p.id)<0)old.push(p.id);t.depth[pos]=old;}else t.depth[pos]=have.sort((a,b)=>b.ovr-a.ovr).map(p=>p.id);}}
 function teamOvr(L,tid){const t=L.T[tid];let s=0,n=0;for(const pos of POS)for(let i=0;i<START[pos];i++){const p=L.P[t.depth[pos][i]];if(p){s+=p.ovr*(pos==='QB'?3:pos==='K'?.5:1);n+=(pos==='QB'?3:pos==='K'?.5:1);}}return Math.round(s/n);}
 
 // ── new league ──
@@ -492,41 +499,51 @@ function coachOff(G,coach){
  if(G.down===4){
   const need=diff<0&&late,must=diff<0&&vlate;
   if(must&&!(diff>=-3&&fgd<=54))return G.dist<=2?wpick(R,[['dive',2],['sneak',G.dist<=1?4:0],['slant',2]]):G.dist>=12?'post':wpick(R,[['curl',3],['slant',2],['out',2]]);
-  if(fgd<=37+((coach.agg||0)>0?3:0)+(K_ok(G)?12:8)&&!(G.dist<=1&&G.ball>=96&&rnd(R)<.5+coach.agg))return G.dist<=3&&rnd(R)<0.02+Math.max(0,coach.agg)*.06?'fakefg':'fg';
+  if(fgd<=37+((coach.agg||0)>0?3:0)+(K_ok(G)?12:8)&&!(G.dist<=1&&G.ball>=96&&rnd(R)<.5+coach.agg))return G.dist<=3&&rnd(R)<trickP(coach,.02)?'fakefg':'fg';
   if(G.dist<=1&&G.ball>=45&&rnd(R)<.45+coach.agg)return wpick(R,[['sneak',4],['dive',3]]);
   if(G.dist<=3&&G.ball>=60&&fgd>54)return wpick(R,[['slant',3],['dive',2],['out',2]]);
   if(need&&G.ball>=50&&G.dist<=5)return wpick(R,[['slant',3],['curl',3]]);
-  return G.dist<=4&&G.ball>=35&&rnd(R)<0.025+Math.max(0,coach.agg)*.1?'fakepunt':'punt';
+  return G.dist<=4&&G.ball>=35&&rnd(R)<trickP(coach,.025)?'fakepunt':'punt';
  }
  let pr=pRunGuess(G)+(coach.run||0);
  if(late&&diff<0)pr-=.25;if(vlate&&diff<0)pr=.03;if(late&&diff>0)pr+=.25;if(G.q===2&&G.clock<100)pr-=.2;
  const goal=100-G.ball;
  if(rnd(R)<pr){
   if(G.dist<=1)return wpick(R,[['sneak',3],['dive',4],['tackle',2]]);
-  return wpick(R,[['dive',goal<=3?5:2.5],['tackle',3],['sweep',goal<=5?1:2.2],['draw',G.dist>=7?2.5:.8],['counter',1.6]]);
+  return wpick(R,offW(coach,[['dive',goal<=3?5:2.5],['tackle',3],['sweep',goal<=5?1:2.2],['draw',G.dist>=7?2.5:.8],['counter',1.6]]));
  }
  const di=G.dist,deepOK=goal>22;
- return wpick(R,[['slant',di<=6?4:2.2],['out',di<=7?3:(vlate?4:1.5)],['curl',di>=5?3.5:1.5],['screen',di>=8?2.2:1.2],['post',deepOK?(di>=9?3:1.6+coach.agg*2):0],['bomb',deepOK&&goal>35?(.6+coach.agg+(vlate&&diff<0?1.5:0)):0],['pa',deepOK&&G.down<=2?1.8:0.2]]);
+ return wpick(R,offW(coach,[['slant',di<=6?4:2.2],['out',di<=7?3:(vlate?4:1.5)],['curl',di>=5?3.5:1.5],['screen',di>=8?2.2:1.2],['post',deepOK?(di>=9?3:1.6+coach.agg*2):0],['bomb',deepOK&&goal>35?(.6+coach.agg+(vlate&&diff<0?1.5:0)):0],['pa',deepOK&&G.down<=2?1.8:0.2]]));
 }
 function K_ok(G){return G.u[G.poss].K.skl>=74;}
 function coachDef(G,coach){
  const R=G.R,d=1-G.poss,diff=G.sc[d]-G.sc[G.poss],goal=100-G.ball;coach=coach||{agg:0};
  if(G.down===4&&(100-G.ball)+17<=56&&G.dist>2)return'balanced';
- let pr=clamp(pRunGuess(G)+(rnd(R)-.5)*.3,0,1);
+ let pr=clamp(pRunGuess(G)+(rnd(R)-.5)*.3+(coach.p?coach.p.focus*.13:0),0,1);
  if(G.q>=4&&G.clock<130&&diff>0){return diff>8||goal>40?wpick(R,[['prevent',5],['passd',3]]):wpick(R,[['passd',4],['double',2],['oblitz',1]]);}
  if(goal<=3||(G.dist<=1&&G.down>=3))return wpick(R,[['goalline',5],['runstop',2],['iblitz',1.5]]);
  const a=coach.agg||0;
- if(pr>.56)return wpick(R,[['runstop',4],['iblitz',1.6+a*3],['oblitz',1+a*2],['balanced',2]]);
- if(pr<.28)return wpick(R,[['passd',4],['double',1.8],['oblitz',1.2+a*3],['allout',.5+a*2],['spy',1],['balanced',1.5],['prevent',G.dist>=15?2:0]]);
- return wpick(R,[['balanced',4],['runstop',1.5],['passd',1.5],['iblitz',1+a*2],['oblitz',.8+a*2],['spy',.6],['allout',.25+a]]);
+ if(pr>.56)return wpick(R,defW(coach,[['runstop',4],['iblitz',1.6+a*3],['oblitz',1+a*2],['balanced',2]]));
+ if(pr<.28)return wpick(R,defW(coach,[['passd',4],['double',1.8],['oblitz',1.2+a*3],['allout',.5+a*2],['spy',1],['balanced',1.5],['prevent',G.dist>=15?2:0]]));
+ return wpick(R,defW(coach,[['balanced',4],['runstop',1.5],['passd',1.5],['iblitz',1+a*2],['oblitz',.8+a*2],['spy',.6],['allout',.25+a]]));
 }
 function coachST(G,st,coach){
  const R=G.R,d=1-G.poss,diff=G.sc[d]-G.sc[G.poss],a=(coach&&coach.agg)||0,late=G.q>=4&&G.clock<240;
- if(st==='punt'){if(late&&diff<0)return wpick(R,[['pblock',5],['pret',5]]);return wpick(R,[['pret',5.5],['psafe',G.dist<=3?4:2],['pblock',1.3+a*3]]);}
- return wpick(R,[['fsafe',6],['fblock',3+a*3+(late&&diff<0?4:0)]]);
+ const p=coach&&coach.p;
+ if(st==='punt'){if(late&&diff<0)return wpick(R,[['pblock',5],['pret',5]]);return wpick(R,[['pret',5.5*(p&&p.pst==='ret'?1.6:1)],['psafe',(G.dist<=3?4:2)*(p&&p.pst==='safe'?3:1)],['pblock',(1.3+a*3)*(p&&p.pst==='block'?4:1)]]);}
+ return wpick(R,[['fsafe',6],['fblock',(3+a*3+(late&&diff<0?4:0))*(p&&p.fst==='block'?3:1)]]);
 }
 function aiDef(G,off){const c=coachOf(G.tid[1-G.poss]);return OFF[off].st?coachST(G,OFF[off].st,c):coachDef(G,c);}
-function coachOf(tid){const t=TEAMS[tid];return{run:t.run,agg:t.agg};}
+// A human coach's GAME PLAN stands in for them when they are not there to call plays
+// (coach-vs-coach games, Coach's pick, and anything simulated). No plan = the team's own coach.
+let PLANS={};
+function setPlans(p){PLANS=p||{};}
+const PLAN0={style:0,deep:1,favRun:'',favPass:'',go:1,trick:0,blitz:1,focus:0,dbl:0,pst:'ret',fst:'safe'};
+function planCoach(p){p=Object.assign({},PLAN0,p||{});return{run:-p.style*.07,agg:(p.go-1)*.28,p:p};}
+function coachOf(tid){if(PLANS[tid])return planCoach(PLANS[tid]);const t=TEAMS[tid];return{run:t.run,agg:t.agg};}
+function offW(c,list){const p=c&&c.p;if(!p)return list;const dm=[.45,1,1.9][p.deep];return list.map(x=>[x[0],x[1]*((x[0]===p.favRun||x[0]===p.favPass)?2.3:1)*((x[0]==='post'||x[0]==='bomb'||x[0]==='pa')?dm:1)]);}
+function defW(c,list){const p=c&&c.p;if(!p)return list;const bm=[.35,1,2.3][p.blitz];return list.map(x=>[x[0],x[1]*((x[0]==='iblitz'||x[0]==='oblitz'||x[0]==='allout')?bm:1)*(x[0]==='double'&&p.dbl?2.6:1)]);}
+function trickP(c,base){const p=c&&c.p;return p?(p.trick?base+.07:-1):base+Math.max(0,c.agg||0)*.08;}
 function simGame(L,G){let n=0;while(!G.over&&n++<400){const off=coachOff(G,coachOf(G.tid[G.poss]));playDown(G,off,aiDef(G,off));}return G;}
 
 // ── recording results ──
@@ -566,7 +583,7 @@ function endSeason(L){
  const rook=all.filter(p=>p.yrs===0).sort((a,b)=>mvpScore(b.st)-mvpScore(a.st))[0];
  const dpoy=all.filter(p=>'DLLBDB'.indexOf(p.pos)>=0).sort((a,b)=>(b.st.sk*4+b.st.in*6+b.st.tk*.5)-(a.st.sk*4+a.st.in*6+a.st.tk*.5))[0];
  const lead=k=>{const p=leaders(L,k,1)[0];return p?{n:p.n,tid:p.tid,v:p.st[k]}:null;};
- const u=L.T[L.user],P=L.playoffs;
+ const u=L.T[L.user]||{w:0,l:0,t:0},P=L.playoffs,recs={};for(const t of L.T)recs[t.id]=[t.w,t.l,t.t];
  const aw={mvp:mvp&&{n:mvp.n,tid:mvp.tid,pos:mvp.pos,id:mvp.id},rook:rook&&{n:rook.n,tid:rook.tid,pos:rook.pos},dpoy:dpoy&&{n:dpoy.n,tid:dpoy.tid,pos:dpoy.pos},pass:lead('py'),rush:lead('ry'),recv:lead('rcy'),sack:lead('sk'),ints:lead('in')};
  if(mvp)mvp.mvps=(mvp.mvps||0)+1;
  for(const p of all)if(p.tid===P.champ)p.rings=(p.rings||0)+1;
@@ -574,7 +591,7 @@ function endSeason(L){
  const REC={py:'Passing yards',ptd:'Passing touchdowns',ry:'Rushing yards',rcy:'Receiving yards',sk:'Sacks',in:'Interceptions'};
  aw.newRec=[];
  for(const k in REC){const p=leaders(L,k,1)[0];if(p&&(!L.records[k]||p.st[k]>L.records[k].v)){L.records[k]={v:p.st[k],n:p.n,tid:p.tid,year:L.year,label:REC[k]};if(L.year>1)aw.newRec.push(REC[k]+': '+p.n+', '+p.st[k]);}}
- L.history.push({year:L.year,champ:P.champ,runner:P.runner,mvp:aw.mvp,w:u.w,l:u.l,t:u.t,made:P.seeds.indexOf(L.user)>=0,user:L.user});
+ L.history.push({year:L.year,champ:P.champ,runner:P.runner,mvp:aw.mvp,w:u.w,l:u.l,t:u.t,made:P.seeds.indexOf(L.user)>=0,user:L.humans?-1:L.user,recs:recs});
  L.awards=aw;
 }
 
@@ -594,11 +611,11 @@ function runOffseason(L){
   const pr=p.age>=oldAge+4?1:p.age>=oldAge?.25+(p.age-oldAge)*.2:(p.age>=29&&p.ovr<58?.5:0);
   if(rnd(R)<pr){
    const cs=careerScore(p.car),hof=cs>=900||(p.mvps||0)>=2||((p.rings||0)>=3&&cs>=600);
-   if(p.tid===L.user||hof)rep.ret.push({n:p.n,pos:p.pos,age:p.age,tid:p.tid,hof:hof});
+   if(isHuman(L,p.tid)||hof)rep.ret.push({n:p.n,pos:p.pos,age:p.age,tid:p.tid,hof:hof});
    if(hof){const e={n:p.n,pos:p.pos,sp:p.sp,tid:p.tid,year:L.year,car:p.car,mvps:p.mvps||0,rings:p.rings||0};L.hof.push(e);rep.hof.push(e);}
    delete L.P[id];continue;
   }
-  if(p.tid===L.user){if(p.ovr-before>=3)rep.up.push({n:p.n,pos:p.pos,d:p.ovr-before,ovr:p.ovr});else if(p.ovr-before<=-3)rep.down.push({n:p.n,pos:p.pos,d:p.ovr-before,ovr:p.ovr});}
+  if(isHuman(L,p.tid)){if(p.ovr-before>=3)rep.up.push({n:p.n,pos:p.pos,d:p.ovr-before,ovr:p.ovr,tid:p.tid});else if(p.ovr-before<=-3)rep.down.push({n:p.n,pos:p.pos,d:p.ovr-before,ovr:p.ovr,tid:p.tid});}
  }
  // anyone unsigned from last year is gone
  for(const id in L.P)if(L.P[id].tid<0)delete L.P[id];
@@ -651,7 +668,7 @@ function cutList(L,tid){ // who would go, lowest value first, never below the po
  return out;
 }
 function cut(L,id){const p=L.P[id];if(p){p.tid=-1;}}
-function finishDraft(L){for(const t of L.T){if(t.id!==L.user){fillRoster(L,t.id);for(const p of cutList(L,t.id))cut(L,p.id);}else fillRoster(L,t.id);}for(const t of L.T)sortDepth(L,t.id);L.phase='cuts';}
+function finishDraft(L){for(const t of L.T){if(!isHuman(L,t.id)){fillRoster(L,t.id);for(const p of cutList(L,t.id))cut(L,p.id);}else fillRoster(L,t.id);}for(const t of L.T)sortDepth(L,t.id);L.phase='cuts';}
 function rosterOK(L,tid){const r=roster(L,tid);if(r.length>ROSTER)return'Cut '+(r.length-ROSTER)+' more.';for(const pos of POS){if(r.filter(p=>p.pos===pos).length<MINS[pos])return'You need at least '+MINS[pos]+' at '+pos+'.';}return'';}
 function newSeason(L){
  for(const id in L.P)if(L.P[id].tid<0)delete L.P[id];
@@ -661,13 +678,83 @@ function newSeason(L){
 
 
 // ══════════════════════════════════════════════════════════════
+// SHARED LEAGUES. Several people each coach a team in one universe, not at the same time.
+// Everything here is pure: (league, everyone's seat documents) -> next league. Whoever opens the
+// game when the week is ready runs it; the relay only stores the result.
+//
+// HOW TO ADD A NEW WAY TO PLAY A GAME: add an entry to MATCH. `kind(L,m)` in matchKind() picks it,
+// `ready` says whether a coach has done their part, `resolve` turns the week's inputs into a final.
+// 'plans' (both coaches set a game plan, the engine plays it, both watch the film) is the first one.
+// ══════════════════════════════════════════════════════════════
+function weekKey(L){return L.year+':'+(L.phase==='season'?'w'+L.week:L.phase==='playoffs'?'p'+L.playoffs.round:L.phase);}
+function curMatches(L){return L.phase==='season'?(L.sched[L.week]||[]):L.phase==='playoffs'?(L.playoffs.round===0?L.playoffs.semis:[L.playoffs.final]):[];}
+function matchKind(L,m){const a=isHuman(L,m.h),b=isHuman(L,m.a);return a&&b?'plans':a||b?'solo':'cpu';}
+function slimEv(e){const o={};for(const k of['off','def','o','start','down','dist','q','clock','yards','kind','text','after','flags','kick','ret','dep','slot','lane','end','scored','next'])if(e[k]!==undefined)o[k]=e[k];return o;}
+function simFilm(L,m,seed,playoff){
+ const G=newGame(L,m.h,m.a,seed,{playoff:playoff}),film={h:m.h,a:m.a,open:{poss:G.poss,ball:G.ball,msg:G.openMsg},evs:[]};let n=0;
+ while(!G.over&&n++<400){const off=coachOff(G,coachOf(G.tid[G.poss]));film.evs.push(slimEv(playDown(G,off,aiDef(G,off))));}
+ film.sc=G.sc.slice();film.qs=G.qs;film.box=G.box;return{G:G,film:film};
+}
+const MATCH={
+ // one human against the computer: the human plays it on their own device and sends in the final
+ solo:{ready:(L,m,seat,tid)=>!!(seat&&seat.res&&seat.res.key===weekKey(L)&&seat.res.h===m.h&&seat.res.a===m.a),
+  resolve:(L,m,seats)=>{const tid=isHuman(L,m.h)?m.h:m.a,s=seats[tid],r=s&&s.res;
+   if(r&&r.key===weekKey(L)&&r.h===m.h&&r.a===m.a&&r.sc&&r.sc.length===2){recordGame(L,{h:m.h,a:m.a,tid:[m.h,m.a],sc:[r.sc[0]|0,r.sc[1]|0],ps:r.ps||{},playoff:L.phase==='playoffs'},m);return null;}
+   const G=newGame(L,m.h,m.a,rint(L.R,1,2e9),{playoff:L.phase==='playoffs'});simGame(L,G);recordGame(L,G,m);return null;}},
+ // two humans: both game plans go in, one game comes out, both watch the same film
+ plans:{ready:(L,m,seat)=>!!(seat&&seat.ready===weekKey(L)),
+  resolve:(L,m)=>{const r=simFilm(L,m,rint(L.R,1,2e9),L.phase==='playoffs');recordGame(L,r.G,m);return r.film;}}
+};
+function waitingOn(L,seats){
+ const out=[];
+ if(L.phase==='season'||L.phase==='playoffs'){for(const m of curMatches(L)){if(!m||m.r)continue;const k=matchKind(L,m);if(k==='cpu')continue;for(const tid of[m.h,m.a])if(isHuman(L,tid)&&!MATCH[k].ready(L,m,seats[tid],tid))out.push(tid);}}
+ else if(L.phase==='draft'){for(const tid of L.humans||[])if(!(seats[tid]&&seats[tid].boardReady===weekKey(L)))out.push(tid);}
+ return out;
+}
+function applySeats(L,seats){
+ const plans={};
+ for(const tid of L.humans||[]){const s=seats[tid];if(!s)continue;if(s.plan)plans[tid]=s.plan;
+  if(s.depth){const t=L.T[tid];for(const pos of POS){const want=(s.depth[pos]||[]).filter(id=>L.P[id]&&L.P[id].tid===tid&&L.P[id].pos===pos);if(want.length)t.depth[pos]=want;}sortDepth(L,tid);}}
+ setPlans(plans);
+}
+// Play the current week (or playoff round) for everybody. Returns the films of coach-vs-coach games.
+function advanceShared(L,seats){
+ applySeats(L,seats);
+ const films=[],ms=curMatches(L).slice(),key=weekKey(L),wasPlayoff=L.phase==='playoffs',label=L.phase==='season'?'Week '+(L.week+1):(L.playoffs.round===0?'Semifinals':'Golden Egg Bowl');
+ for(const m of ms){if(!m||m.r)continue;const k=matchKind(L,m);if(k==='cpu')continue;const f=MATCH[k].resolve(L,m,seats);if(f){f.key=key;f.label=label;films.push(f);}}
+ finishWeek(L,null);
+ L.news=['<b>'+label+', Year '+(L.phase==='awards'?L.year:L.year)+':</b>'].concat(ms.filter(m=>m&&m.r).map(m=>TEAMS[m.a].ab+' '+m.r[1]+' at '+TEAMS[m.h].ab+' '+m.r[0]));
+ if(L.phase==='playoffs'&&!wasPlayoff)L.news.push('<b>The playoffs are set:</b> '+L.playoffs.semis.map(m=>TEAMS[m.a].ab+' at '+TEAMS[m.h].ab).join(', ')+'.');
+ return films;
+}
+// Run the whole draft from everybody's ranked boards, then trim rosters and start the next year.
+function draftShared(L,seats){
+ applySeats(L,seats);
+ while(!L.draft.done){const tid=onClock(L);let id=null;
+  if(isHuman(L,tid)){const b=(seats[tid]&&seats[tid].board)||[];for(const x of b){if(L.P[x]&&L.P[x].tid===-1&&L.draft.cls.indexOf(x)>=0){id=x;break;}}}
+  if(id==null)id=cpuPick(L,tid).id;makePick(L,id);}
+ const log=L.draft.log.slice();
+ finishDraft(L);
+ for(const tid of L.humans||[]){for(const p of cutList(L,tid))cut(L,p.id);}
+ newSeason(L);
+ L.lastDraft=log.filter(x=>isHuman(L,x.tid)).map(x=>({pk:x.pk,tid:x.tid,n:x.n,pos:x.pos,ovr:x.ovr}));
+ L.news=['<b>Year '+L.year+' begins.</b> The draft is done and everybody is 0-0.'].concat(L.lastDraft.filter(x=>x.pk<=16).map(x=>'#'+x.pk+' '+TEAMS[x.tid].ab+': '+x.n+' ('+x.pos+')'));
+}
+// What one coach's scouts report about a rookie. Private to that coach, and the same every time they look.
+function scoutView(p,lvl,tid){
+ const h=k=>{let x=Math.imul(p.id*2654435761^(tid+1)*40503^(lvl+1)*97^k*7919,2246822519);x^=x>>>13;x=Math.imul(x,3266489917);x^=x>>>16;return((x>>>0)/4294967296)*2-1;};
+ const e=[9,4,1][lvl];return{c:clamp(Math.round(p.ovr+h(1)*e*.8),30,99),e:e,pc:clamp(Math.round(p.pot+h(2)*[6,3,1][lvl]),30,99),s:lvl};
+}
+
+
+// ══════════════════════════════════════════════════════════════
 // X's AND BAWKS — screens, the chalkboard and the save file
 // ══════════════════════════════════════════════════════════════
 const $=id=>document.getElementById(id);
 const SK='cc_xbawks_v1',FF="'Fredoka One',cursive";
-let L=null,G=null,GM=null,tab='home',fr=0,SET={fast:false,muted:false};
+let L=null,G=null,GM=null,SH=null,tab='home',fr=0,SET={fast:false,muted:false};   // SH = the family league this device is in, or null
 try{const j=JSON.parse(localStorage.getItem(SK+'_set'));if(j)SET=Object.assign(SET,j);}catch(e){}
-function save(){try{if(L&&!L.exh)localStorage.setItem(SK,JSON.stringify(L));localStorage.setItem(SK+'_set',JSON.stringify(SET));}catch(e){}}
+function save(){try{if(L&&!L.exh&&!SH)localStorage.setItem(SK,JSON.stringify(L));localStorage.setItem(SK+'_set',JSON.stringify(SET));}catch(e){}}
 function load(){try{const j=JSON.parse(localStorage.getItem(SK));if(j&&j.v===1&&j.T&&j.P)return j;}catch(e){}return null;}
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const T=id=>TEAMS[id];
@@ -683,14 +770,14 @@ function sfx(n){if(n==='tap')tone(660,.05,.1);else if(n==='snap')tone(180,.06,.1
 
 // ── shell ──
 function page(html){$('main').innerHTML=html;window.scrollTo(0,0);}
-function setTop(){$('sub').textContent=L&&!L.exh?(tname(L.user)+' · Year '+L.year):'';$('mute').textContent=SET.muted?'🔇':'🔊';}
+function setTop(){$('sub').textContent=L&&!L.exh&&L.user>=0?(tname(L.user)+' · Year '+L.year+(SH?' · '+SH.meta.name:'')):'';$('mute').textContent=SET.muted?'🔇':'🔊';}
 
 // ══ TITLE ══
 function title(){
- G=null;GM=null;const s=load();
+ G=null;GM=null;SH=null;setPlans({});const s=load();
  let h='<div class="hero"><div class="big-t">X\'s AND BAWKS</div><div class="hero-s">The Hollowbeak Football League</div><div class="note">You are the coach. Call the play, then watch it happen on the chalkboard.<br>Draft rookies, win the Golden Egg Bowl, and do it all again next year.</div></div><div class="col">';
  if(s)h+='<button class="big go" data-a="continue">▶ CONTINUE: '+esc(tname(s.user))+', Year '+s.year+'</button>';
- h+='<button class="big '+(s?'alt':'go')+'" data-a="newfr">🏈 NEW FRANCHISE</button><button class="big alt" data-a="quick">⚡ QUICK GAME (Unicorns vs Jaguars)</button><a class="big alt exitlink" href="/#sports">✕ BACK TO CRANKY CHICKENS SPORTS</a></div>';
+ h+='<button class="big '+(s?'alt':'go')+'" data-a="newfr">🏈 NEW FRANCHISE</button><button class="big" data-a="family">👨‍👩‍👧 FAMILY LEAGUE<span>everybody claims a team in the same league</span></button><button class="big alt" data-a="quick">⚡ QUICK GAME (Unicorns vs Jaguars)</button><a class="big alt exitlink" href="/#sports">✕ BACK TO CRANKY CHICKENS SPORTS</a></div>';
  if(s)h+='<div class="note">Starting a new franchise replaces the saved one.</div>';
  L=null;setTop();page(h);
 }
@@ -703,6 +790,7 @@ function pickTeam(){
 
 // ══ FRANCHISE HUB ══
 function hub(){
+ if(SH){if(!L)return;setTop();return sharedHub();}
  if(!L)return title();setTop();
  if(L.phase==='awards')return awards();if(L.phase==='draft')return draftScreen();if(L.phase==='cuts')return cutsScreen();
  const u=L.T[L.user],m=userGame(L);let h='';
@@ -721,8 +809,9 @@ function hub(){
  page(h);
 }
 function tabs(){const t=[['home','STANDINGS'],['roster','ROSTER'],['sched','SCHEDULE'],['lead','LEADERS'],['hist','HISTORY']];return'<div class="tabs">'+t.map(x=>'<button class="tab'+(tab===x[0]?' on':'')+'" data-a="tab" data-v="'+x[0]+'">'+x[1]+'</button>').join('')+'</div>';}
+const coachTag=id=>SH&&SH.meta.seats[id]?' <span class="hc">'+esc(SH.meta.seats[id].handle)+'</span>':'';
 function tabBody(){return tab==='roster'?rosterTab():tab==='sched'?schedTab():tab==='lead'?leadTab():tab==='hist'?histTab():standTab();}
-function standTab(){let h='';for(let d=0;d<2;d++){h+='<div class="card"><div class="lbl">'+DIVN[d].toUpperCase()+'</div><table><tr><th></th><th>W</th><th>L</th><th>T</th><th>PF</th><th>PA</th><th>RTG</th></tr>';standings(L,d).forEach((t,i)=>{h+='<tr'+(t.id===L.user?' class="me"':'')+'><td>'+chip(t.id)+' '+esc(T(t.id).name)+(L.phase==='season'&&i<2&&L.week>=5?' <span class="dim">●</span>':'')+'</td><td>'+t.w+'</td><td>'+t.l+'</td><td>'+t.t+'</td><td>'+t.pf+'</td><td>'+t.pa+'</td><td>'+teamOvr(L,t.id)+'</td></tr>';});h+='</table></div>';}
+function standTab(){let h='';for(let d=0;d<2;d++){h+='<div class="card"><div class="lbl">'+DIVN[d].toUpperCase()+'</div><table><tr><th></th><th>W</th><th>L</th><th>T</th><th>PF</th><th>PA</th><th>RTG</th></tr>';standings(L,d).forEach((t,i)=>{h+='<tr'+(t.id===L.user?' class="me"':'')+'><td>'+chip(t.id)+' '+esc(T(t.id).name)+coachTag(t.id)+(L.phase==='season'&&i<2&&L.week>=5?' <span class="dim">●</span>':'')+'</td><td>'+t.w+'</td><td>'+t.l+'</td><td>'+t.t+'</td><td>'+t.pf+'</td><td>'+t.pa+'</td><td>'+teamOvr(L,t.id)+'</td></tr>';});h+='</table></div>';}
  if(L.playoffs){const P=L.playoffs,mm=m=>m?chip(m.h)+' '+(m.r?m.r[0]:'')+' – '+(m.r?m.r[1]:'')+' '+chip(m.a):'';h+='<div class="card"><div class="lbl">PLAYOFFS</div><div class="line">Semifinals: '+mm(P.semis[0])+' &nbsp; '+mm(P.semis[1])+'</div>'+(P.final?'<div class="line">Golden Egg Bowl: '+mm(P.final)+'</div>':'')+'</div>';}
  return h+'<div class="note">The top two in each division make the playoffs.</div>';}
 function prow(p,extra){return'<tr data-a="player" data-v="'+p.id+'" class="tap"><td>'+SPEMO[p.sp]+' '+esc(p.n)+(p.legend?' ⭐':'')+(p.yrs===0?' <span class="rk">R</span>':'')+'</td><td>'+p.pos+'</td><td>'+p.age+'</td><td><b>'+p.ovr+'</b></td>'+(extra||'')+'</tr>';}
@@ -732,10 +821,10 @@ function rosterTab(){const t=L.T[L.user];let h='<div class="card"><div class="lb
 function schedTab(){let h='<div class="card"><div class="lbl">SCHEDULE</div>';L.sched.forEach((wk,i)=>{const m=wk.find(x=>x.h===L.user||x.a===L.user);if(!m)return;const opp=m.h===L.user?m.a:m.h,us=m.r?(m.h===L.user?m.r[0]:m.r[1]):null,th=m.r?(m.h===L.user?m.r[1]:m.r[0]):null;h+='<div class="line'+(i===L.week&&L.phase==='season'?' me':'')+'">Week '+(i+1)+': '+(m.h===L.user?'vs':'at')+' '+chip(opp)+' '+esc(T(opp).name)+(m.r?' — <b>'+(us>th?'W':us<th?'L':'T')+' '+us+'-'+th+'</b>':'')+'</div>';});return h+'</div>';}
 function leadTab(){const cats=[['py','PASSING YARDS'],['ry','RUSHING YARDS'],['rcy','RECEIVING YARDS'],['sk','SACKS'],['in','INTERCEPTIONS']];let h='';for(const c of cats){h+='<div class="card"><div class="lbl">'+c[1]+'</div>';const a=leaders(L,c[0],5);if(!a.length)h+='<div class="dim">Nobody yet.</div>';a.forEach((p,i)=>{h+='<div class="line tap'+(p.tid===L.user?' me':'')+'" data-a="player" data-v="'+p.id+'">'+(i+1)+'. '+esc(p.n)+' '+chip(p.tid)+' <b>'+p.st[c[0]]+'</b></div>';});h+='</div>';}return h;}
 function histTab(){let h='<div class="card"><div class="lbl">CHAMPIONS</div>';if(!L.history.length)h+='<div class="dim">Nobody has won a Golden Egg Bowl yet. Be the first.</div>';
- L.history.slice().reverse().forEach(y=>{h+='<div class="line">Year '+y.year+': 🥚 '+chip(y.champ)+' '+esc(T(y.champ).name)+' over '+chip(y.runner)+' · MVP '+esc(y.mvp?y.mvp.n:'?')+' · you went '+y.w+'-'+y.l+(y.t?'-'+y.t:'')+(y.champ===y.user?' 🏆':'')+'</div>';});h+='</div>';
+ L.history.slice().reverse().forEach(y=>{h+='<div class="line">Year '+y.year+': 🥚 '+chip(y.champ)+' '+esc(T(y.champ).name)+' over '+chip(y.runner)+' · MVP '+esc(y.mvp?y.mvp.n:'?')+' · you went '+(SH&&y.recs&&y.recs[L.user]?y.recs[L.user][0]+'-'+y.recs[L.user][1]+(y.recs[L.user][2]?'-'+y.recs[L.user][2]:''):y.w+'-'+y.l+(y.t?'-'+y.t:''))+(y.champ===(SH?L.user:y.user)?' 🏆':'')+'</div>';});h+='</div>';
  const rk=Object.keys(L.records);if(rk.length){h+='<div class="card"><div class="lbl">SINGLE-SEASON RECORDS</div>';for(const k of rk){const r=L.records[k];h+='<div class="line">'+r.label+': <b>'+r.v+'</b>, '+esc(r.n)+' '+chip(r.tid)+' (Year '+r.year+')</div>';}h+='</div>';}
  h+='<div class="card"><div class="lbl">HALL OF FAME</div>';if(!L.hof.length)h+='<div class="dim">Empty. Give it a few years.</div>';L.hof.slice().reverse().forEach(e=>{const c=e.car;h+='<div class="line">'+SPEMO[e.sp]+' <b>'+esc(e.n)+'</b>, '+e.pos+' '+chip(e.tid)+' (retired Year '+e.year+') · '+(c.yrs||0)+' seasons'+(e.mvps?' · '+e.mvps+' MVP':'')+(e.rings?' · '+e.rings+' 🥚':'')+' · '+carLine(e.pos,c)+'</div>';});
- return h+'</div><div class="row"><button class="big bad" data-a="wipe">DELETE THIS FRANCHISE</button></div>';}
+ return h+'</div><div class="row">'+(SH?'<button class="big bad" data-a="shleave">LEAVE THIS LEAGUE ON THIS DEVICE</button>':'<button class="big bad" data-a="wipe">DELETE THIS FRANCHISE</button>')+'<button class="big alt" data-a="title">⌂ TITLE SCREEN</button></div>';}
 function carLine(pos,c){return pos==='QB'?(c.py||0)+' pass yds, '+(c.ptd||0)+' TD':pos==='RB'?(c.ry||0)+' rush yds, '+(c.rtd||0)+' TD':(pos==='WR'||pos==='TE')?(c.rcy||0)+' rec yds, '+(c.rctd||0)+' TD':pos==='K'?(c.fgm||0)+' field goals':(c.tk||0)+' tackles, '+(c.sk||0)+' sacks, '+(c.in||0)+' picks';}
 function playerCard(id){
  const p=L.P[id];if(!p)return;const t=p.tid>=0?L.T[p.tid]:null;
@@ -753,7 +842,7 @@ function playerCard(id){
 function startGame(mode,match,exh){
  const m=match,playoff=L.phase==='playoffs';
  G=newGame(L,m.h,m.a,rint(L.R,1,2e9),{playoff:playoff});
- GM={mode:mode,m:m,us:m.h===L.user?0:1,busy:false,ticker:[],last:G.openMsg,anim:null,paused:false,exh:!!exh};
+ GM={mode:mode,m:m,us:m.h===L.user?0:1,busy:false,ticker:[],last:G.openMsg,anim:null,paused:false,exh:!!exh};if(SH)SH.view='game';
  if(mode==='sim'){simGame(L,G);return postGame();}
  page('<div id="sb"></div><canvas id="c" width="640" height="360"></canvas><div id="say"></div><div id="panel"></div>');
  C=$('c');ctx=C.getContext('2d');C.addEventListener('pointerdown',()=>{if(GM&&GM.anim)GM.anim.skip=true;});
@@ -827,6 +916,7 @@ function postGame(){
 function afterGame(){
  const m=GM.m,exh=GM.exh;
  if(exh){G=null;GM=null;return title();}
+ if(SH)return shAfterGame();
  recordGame(L,G,m);weekNews(m);G=null;GM=null;save();tab='home';hub();
 }
 function weekNews(skip){
@@ -891,7 +981,7 @@ document.addEventListener('click',e=>{
  const el=e.target.closest('[data-a]');if(!el)return;const a=el.dataset.a,v=el.dataset.v;
  if(a!=='call')sfx('tap');
  if(a==='title')title();
- else if(a==='continue'){L=load();tab='home';hub();}
+ else if(a==='continue'){SH=null;L=load();tab='home';hub();}
  else if(a==='newfr')pickTeam();
  else if(a==='take'){L.user=+v;for(const t of L.T)sortDepth(L,t.id);L.news=[];save();tab='home';hub();}
  else if(a==='quick'){L=newLeague((Date.now()%2147483647)|0,0);L.exh=true;setTop();startGame('coach',{h:0,a:1,r:null},true);}
@@ -900,7 +990,7 @@ document.addEventListener('click',e=>{
  else if(a==='simweek'){weekNews(null);save();hub();}
  else if(a==='player'||a==='prospect')playerCard(+v);
  else if(a==='close'){const m=$('modal');if(m)m.remove();}
- else if(a==='start'){const p=L.P[+v],d=L.T[L.user].depth[p.pos];d.splice(d.indexOf(p.id),1);d.splice(START[p.pos]-1,0,p.id);save();$('modal').remove();hub();}
+ else if(a==='start'){const p=L.P[+v],d=L.T[L.user].depth[p.pos];d.splice(d.indexOf(p.id),1);d.splice(START[p.pos]-1,0,p.id);if(SH){SH.mine.depth=L.T[SH.tid].depth;shPutSeat();}save();$('modal').remove();hub();}
  else if(a==='call')snap(v);
  else if(a==='timeout'){if(useTimeout(G,GM.us)){say('TIMEOUT','The clock is stopped. Think it over.');callPanel(G.poss===GM.us);scoreboard();}}
  else if(a==='simend'){clearTimeout(GM.timer);if(GM.anim)GM.anim.dead=true;simGame(L,G);postGame();}
@@ -908,14 +998,14 @@ document.addEventListener('click',e=>{
  else if(a==='speed'){SET.fast=!SET.fast;save();watchPanel();}
  else if(a==='takeover'){clearTimeout(GM.timer);GM.mode='coach';nextSnap();}
  else if(a==='postdone')afterGame();
- else if(a==='offseason')offseason();
+ else if(a==='offseason'){if(SH)shOffseason();else offseason();}
  else if(a==='todraft'){DF={pos:'ALL',recent:[]};draftScreen();}
  else if(a==='simpick'){DF.recent=DF.recent.concat(autoPicksUntilUser(L));save();draftScreen();}
  else if(a==='onepick'){DF.recent=DF.recent.concat(autoPicksUntilUser(L,true));save();draftScreen();}
  else if(a==='autopick'){const p=makePick(L,cpuPick(L,L.user).id);DF.recent.push(p);sfx('pick');save();draftScreen();}
  else if(a==='draft'){const p=makePick(L,+v);if(p){DF.recent.push(p);sfx('pick');}save();draftScreen();}
  else if(a==='scout'){scout(L,+v);save();draftScreen();}
- else if(a==='dpos'){DF.pos=v;draftScreen();}
+ else if(a==='dpos'){DF.pos=v;if(SH)boardScreen();else draftScreen();}
  else if(a==='tocuts'){finishDraft(L);CUTS={};CUTMSG='';save();cutsScreen();}
  else if(a==='togcut'){CUTS[v]=!CUTS[v];CUTMSG='';cutsScreen();}
  else if(a==='autocut'){CUTS={};for(const p of cutList(L,L.user))CUTS[p.id]=true;CUTMSG='';cutsScreen();}
@@ -928,7 +1018,8 @@ document.addEventListener('click',e=>{
  }
  else if(a==='wipe'){if(el.dataset.sure){try{localStorage.removeItem(SK);}catch(err){}title();}else{el.dataset.sure='1';el.textContent='TAP AGAIN TO DELETE FOR GOOD';}}
  else if(a==='mute'){SET.muted=!SET.muted;save();setTop();}
- else if(a==='home'){if(GM){clearTimeout(GM.timer);if(GM.anim)GM.anim.dead=true;}const m=$('modal');if(m)m.remove();if(L&&!L.exh&&!G)hub();else if(G&&GM&&!GM.exh){if(el.dataset.sure){G=null;GM=null;hub();}else{el.dataset.sure='1';el.textContent='QUIT GAME?';setTimeout(()=>{el.dataset.sure='';el.textContent='☰ MENU';},2500);}}else title();}
+ else if(a==='home'){if(GM){clearTimeout(GM.timer);if(GM.anim)GM.anim.dead=true;}const m=$('modal');if(m)m.remove();if(SH&&GM&&GM.mode==='film'){G=null;GM=null;SH.view='hub';hub();}else if(SH&&!G){SH.view='hub';if(L)hub();else title();}else if(L&&!L.exh&&!G)hub();else if(G&&GM&&!GM.exh){if(el.dataset.sure){G=null;GM=null;if(SH)SH.view='hub';hub();}else{el.dataset.sure='1';el.textContent='QUIT GAME?';setTimeout(()=>{el.dataset.sure='';el.textContent='☰ MENU';},2500);}}else title();}
+ else sharedAct(a,v,el);
 });
 
 // ══════════════════════════════════════════════════════════════
@@ -1115,6 +1206,260 @@ function react(good,t){
  ctx.save();ctx.translate(255,326-hop);ctx.scale(2.2,2.2);dChicken(0,0,fr,1,good,false);ctx.restore();
  ctx.save();ctx.translate(385,326-(good?Math.abs(Math.sin(t*9+1))*16:0));ctx.scale(2.2,2.2);dHen(0,0,fr,-1,good,false);ctx.restore();
  ctx.font='18px '+FF;ctx.textAlign='center';ctx.lineWidth=5;ctx.strokeStyle='#0b1220';const s=good?'BAWK YEAH!':'Hmph.';ctx.strokeText(s,320,196);ctx.fillStyle='#fff';ctx.fillText(s,320,196);ctx.textAlign='left';
+}
+
+// ══════════════════════════════════════════════════════════════
+// FAMILY LEAGUES — several coaches, one universe, not at the same time.
+// The rules live in the engine (advanceShared, draftShared, MATCH). This file is only the screens
+// and the talking to the relay, which is a plain document store (see services/relay/worker.js).
+// ══════════════════════════════════════════════════════════════
+const RELAY=window.CC_LEAGUE_URL||(/^(localhost|127\.0\.0\.1)$/.test(location.hostname)?'http://localhost:8799':'https://crankychickens-com.nweber6.workers.dev');
+const LGK='cc_xbawks_leagues';
+let LG={};
+function lgList(){try{const j=JSON.parse(localStorage.getItem(LGK));return Array.isArray(j)?j:[];}catch(e){return[];}}
+function lgSave(a){try{localStorage.setItem(LGK,JSON.stringify(a));}catch(e){}}
+async function api(path,body){
+ const r=await fetch(RELAY+'/league/'+path,body?{method:'POST',headers:{'content-type':'text/plain'},body:JSON.stringify(body)}:{cache:'no-store'});
+ let j=null;try{j=await r.json();}catch(e){}
+ if(!r.ok){const er=new Error((j&&j.error)||('http '+r.status));er.code=(j&&j.error)||r.status;throw er;}
+ return j;
+}
+const ERR={'no league':'No league has that code. Check the letters.','wrong pin':'That nickname is taken in this league, and the PIN does not match it.','taken':'Somebody just claimed that team. Pick another.','bad seat':'Nickname needs a letter or two, and the PIN needs at least 3 characters.','resting':'The league server is resting for today. Try again tomorrow.','not a coach here':'This device is not signed in to that team any more. Join again with your nickname and PIN.'};
+const errText=e=>ERR[e&&e.code]||'Could not reach the league. Check the internet and try again.';
+const hname=tid=>SH&&SH.meta.seats[tid]?SH.meta.seats[tid].handle:null;
+const iAmCommish=()=>!!(SH&&SH.meta.seats[SH.tid]&&SH.meta.seats[SH.tid].commish);
+
+async function shSync(){
+ const j=await api(SH.code+'/sync?core='+(SH.coreV||0)+'&film='+(SH.filmV||0));
+ SH.meta=j.meta;SH.seats={};
+ for(const t in j.seats){try{SH.seats[t]=JSON.parse(j.seats[t])||{};}catch(e){SH.seats[t]={};}}
+ if(j.core){L=JSON.parse(j.core);SH.coreV=j.coreV;}
+ if(j.film){try{SH.film=JSON.parse(j.film);}catch(e){}SH.filmV=j.filmV;}
+ if(!L)throw new Error('no core');
+ L.user=SH.tid;L.humans=Object.keys(SH.meta.seats).map(Number).sort((a,b)=>a-b);
+ if(!SH.mine)SH.mine=SH.seats[SH.tid]||{};
+ SH.seats[SH.tid]=SH.mine;          // what this device holds is the newest copy of its own seat
+ applySeats(L,SH.seats);
+}
+function shPutSeat(){return api(SH.code+'/seat',{token:SH.token,doc:SH.mine}).catch(e=>{SH.err=errText(e);});}
+async function shPush(film){
+ const c=Object.assign({},L);c.user=-1;delete c.humans;
+ try{const j=await api(SH.code+'/core',{token:SH.token,baseV:SH.coreV,core:JSON.stringify(c),film:film?JSON.stringify(film):null});SH.coreV=j.coreV;if(film){SH.film=film;SH.filmV=j.filmV;}return true;}
+ catch(e){SH.coreV=0;try{await shSync();}catch(e2){}if(e.code==='stale')return false;throw e;}   // somebody else got there first: take theirs
+}
+async function shAdvance(force){
+ if(L.phase!=='season'&&L.phase!=='playoffs'&&L.phase!=='draft')return false;
+ if(waitingOn(L,SH.seats).length&&!force)return false;
+ if(L.phase==='draft'){draftShared(L,SH.seats);return shPush(null);}
+ const films=advanceShared(L,SH.seats);
+ return shPush(films.length?{games:films}:null);
+}
+async function shRefresh(force){
+ if(SH.busy)return;SH.busy=true;
+ try{await shSync();let n=0;while(n++<3&&await shAdvance(force&&n===1)){}SH.err='';}
+ catch(e){SH.err=errText(e);}
+ SH.busy=false;
+ if(SH&&!G&&SH.view==='hub'){if(L)hub();else page('<div class="card"><div class="dn">'+esc(SH.err)+'</div><div class="row"><button class="big go" data-a="shrefresh">TRY AGAIN</button><button class="big alt" data-a="title">BACK</button></div></div>');}
+}
+setInterval(()=>{if(SH&&!G&&SH.view==='hub'&&document.visibilityState==='visible'&&!$('modal'))shRefresh();},40000);
+
+// ── getting in ──
+function familyHome(){
+ SH=null;L=null;setTop();const a=lgList();
+ let h='<div class="hero"><div class="big-t" style="font-size:clamp(26px,7vw,44px)">FAMILY LEAGUE</div><div class="note">Everybody claims a team in the same league and plays when they have time.<br>Against the computer, you coach the game yourself. Against each other, your <b>game plans</b> play it out and you both watch the film.</div></div><div class="col">';
+ for(const x of a)h+='<button class="big go" data-a="shopen" data-v="'+x.code+'">▶ '+esc(x.name)+'<span>'+esc(tname(x.tid))+' · you are '+esc(x.handle)+' · code '+x.code+'</span></button>';
+ h+='<button class="big'+(a.length?' alt':' go')+'" data-a="shnew">🆕 START A NEW LEAGUE</button><button class="big alt" data-a="shjoinform">🔑 JOIN WITH A CODE</button><button class="big alt" data-a="title">BACK</button></div>';
+ page(h);
+}
+function lgForm(join){
+ LG.join=join;
+ const f=(id,lab,ph,val,extra)=>'<label class="fld"><span>'+lab+'</span><input id="'+id+'" value="'+esc(val||'')+'" placeholder="'+ph+'" autocomplete="off" '+(extra||'')+'></label>';
+ page('<div class="hd">'+(join?'JOIN A LEAGUE':'START A LEAGUE')+'</div><div class="card">'+(join?f('lgCode','League code','5 letters',LG.code,'maxlength="5" autocapitalize="characters"'):f('lgName','League name','The Family Bowl',LG.name,'maxlength="24"'))+f('lgHandle','Your nickname','Coach Waffles',LG.handle,'maxlength="14"')+f('lgPin','Team PIN','3 or more numbers',LG.pin,'maxlength="12" inputmode="numeric"')+(LG.err?'<div class="dn">'+esc(LG.err)+'</div>':'')+'<div class="note" style="text-align:left">Use a nickname, not your real name. The PIN gets you back to your team on another device. It is not a real password, so do not reuse one you care about.</div><div class="row"><button class="big go" data-a="lgnext">NEXT: PICK MY TEAM ▶</button><button class="big alt" data-a="family">BACK</button></div></div>');
+}
+function lgRead(){const v=id=>$(id)?$(id).value.trim():'';if(LG.join)LG.code=v('lgCode').toUpperCase();else LG.name=v('lgName');LG.handle=v('lgHandle');LG.pin=v('lgPin');LG.err='';
+ if(LG.join&&!/^[A-Z]{5}$/.test(LG.code))LG.err='The league code is 5 letters.';else if(LG.handle.length<2)LG.err='Pick a nickname.';else if(LG.pin.length<3)LG.err='The PIN needs at least 3 characters.';return!LG.err;}
+async function lgNext(){
+ if(!lgRead())return lgForm(LG.join);
+ if(!LG.join){L=newLeague((Date.now()%2147483647)|0,-1);L.user=-1;LG.meta={seats:{}};return lgTeams();}
+ page('<div class="note">Looking for the league…</div>');
+ try{
+  SH={code:LG.code,coreV:0,filmV:0,tid:-1};const j=await api(LG.code+'/sync?core=0&film=0');SH=null;LG.meta=j.meta;L=JSON.parse(j.core);L.user=-1;
+  for(const t in j.meta.seats)if(j.meta.seats[t].handle.toLowerCase()===LG.handle.toLowerCase())return lgClaim(+t);   // signing back in
+  lgTeams();
+ }catch(e){SH=null;LG.err=errText(e);lgForm(true);}
+}
+function lgTeams(){
+ let h='<div class="hd">PICK YOUR TEAM</div>'+(LG.join?'<div class="note">League: <b>'+esc(LG.meta.name)+'</b></div>':'')+(LG.err?'<div class="dn" style="text-align:center">'+esc(LG.err)+'</div>':'')+'<div class="grid2">';
+ for(const t of TEAMS){const s=LG.meta.seats[t.id];h+='<button class="team" '+(s?'disabled style="opacity:.45;border-color:'+t.c1+'"':'data-a="lgclaim" data-v="'+t.id+'" style="border-color:'+t.c1+'"')+'><div class="tn" style="color:'+t.c1+'">'+esc(t.city)+'<br>'+esc(t.name)+'</div><div class="tj">'+(s?'Taken by <b>'+esc(s.handle)+'</b>':esc(t.joke))+'</div><div class="tm">'+DIVN[t.div]+' · Team rating '+teamOvr(L,t.id)+'</div></button>';}
+ page(h+'</div><div class="col"><button class="big alt" data-a="family">BACK</button></div>');
+}
+async function lgClaim(tid){
+ page('<div class="note">Signing you in…</div>');
+ try{
+  let j;
+  if(LG.join)j=await api(LG.code+'/join',{handle:LG.handle,pin:LG.pin,team:tid});
+  else{const c=Object.assign({},L);c.user=-1;j=await api('new',{name:LG.name||'Family League',handle:LG.handle,pin:LG.pin,team:tid,core:JSON.stringify(c)});LG.code=j.code;}
+  const a=lgList().filter(x=>x.code!==LG.code);a.unshift({code:LG.code,name:LG.join?LG.meta.name:(LG.name||'Family League'),tid:j.team,token:j.token,handle:LG.handle});lgSave(a);
+  LG={};shOpen(a[0].code);
+ }catch(e){LG.err=errText(e);if(e.code==='taken'){try{const j=await api(LG.code+'/sync?core=0&film=0');LG.meta=j.meta;}catch(e2){}return lgTeams();}lgForm(LG.join);}
+}
+function shOpen(code){
+ const x=lgList().find(y=>y.code===code);if(!x)return familyHome();
+ SH={code:x.code,token:x.token,tid:x.tid,coreV:0,filmV:0,mine:null,meta:{name:x.name,seats:{}},seats:{},film:null,err:'',view:'hub'};L=null;G=null;GM=null;tab='home';
+ page('<div class="note">Opening the league…</div>');shRefresh();
+}
+
+// ── the league home ──
+function sharedHub(){
+ SH.view='hub';
+ if(L.phase==='awards')return awards();
+ if(L.phase==='draft')return boardScreen();
+ const m=userGame(L),key=weekKey(L),w=waitingOn(L,SH.seats),u=L.T[L.user];
+ let h=leagueCard();
+ const label=L.phase==='season'?'WEEK '+(L.week+1)+' OF '+L.sched.length:(L.playoffs.round===0?'PLAYOFF SEMIFINAL':'THE GOLDEN EGG BOWL');
+ h+='<div class="card"><div class="lbl">'+label+' · YEAR '+L.year+'</div>';
+ if(m&&!m.r){
+  const opp=m.h===L.user?m.a:m.h,o=L.T[opp],kind=matchKind(L,m),oh=hname(opp);
+  h+='<div class="match">'+chip(L.user)+' <b>'+esc(T(L.user).name)+'</b> <span class="dim">('+rec(u)+')</span> '+(m.h===L.user?'vs':'at')+' '+chip(opp)+' <b>'+esc(T(opp).name)+'</b> <span class="dim">('+rec(o)+')</span></div>';
+  h+='<div class="dim">Team ratings: you '+teamOvr(L,L.user)+', them '+teamOvr(L,opp)+'. Their coach: <b>'+esc(oh||T(opp).coach)+'</b>'+(oh?' (a real one!)':'')+'.</div>';
+  if(kind==='plans'){
+   const rdy=SH.mine.ready===key;
+   h+='<div class="line">This is a <b>coach-vs-coach</b> game. Nobody calls plays live: both game plans go in, the game plays out, and you both watch the film.</div><div class="row"><button class="big" data-a="shplan">📋 MY GAME PLAN</button>'+(rdy?'<button class="big alt" data-a="shunready">✓ READY (tap to change your mind)</button>':'<button class="big go" data-a="shready">✓ I AM READY</button>')+'</div>';
+  }else{
+   const r=SH.mine.res&&SH.mine.res.key===key?SH.mine.res:null;
+   if(r){const us=m.h===L.user?r.sc[0]:r.sc[1],th=m.h===L.user?r.sc[1]:r.sc[0];h+='<div class="line">Your game is in: <b>'+(us>th?'you won':us<th?'you lost':'a tie')+', '+us+' to '+th+'.</b> It counts when the week finishes.</div>';}
+   else h+='<div class="row"><button class="big go" data-a="play" data-v="coach">🧠 COACH IT<span>call every play</span></button><button class="big" data-a="play" data-v="big">⭐ BIG MOMENTS<span>only the plays that matter</span></button><button class="big alt" data-a="play" data-v="watch">👀 WATCH<span>your game plan calls it</span></button><button class="big alt" data-a="play" data-v="sim">⏩ SIM IT<span>just the score</span></button></div>';
+  }
+ }else h+='<div class="match">'+(L.phase==='playoffs'?'Your season is over. The playoffs go on without you.':'No game for you this week.')+'</div>';
+ if(w.length)h+='<div class="line">⏳ Waiting on: <b>'+w.map(t=>esc(hname(t)||T(t).ab)+(t===L.user?' (you)':'')).join(', ')+'</b></div>'+(iAmCommish()?'<div class="row"><button class="big bad" data-a="shforce">⏩ PLAY THE WEEK WITHOUT THEM</button></div><div class="note">You started this league, so you can do that. A missing coach\'s game is played by their game plan.</div>':'');
+ else h+='<div class="line">Everybody is in. The week plays as soon as somebody checks for news.</div>';
+ h+=(m&&!m.r&&matchKind(L,m)==='plans'?'':'<div class="row"><button class="big alt" data-a="shplan">📋 MY GAME PLAN</button></div>')+'</div>';
+ h+=filmCard();
+ if(L.news&&L.news.length)h+='<div class="card"><div class="lbl">AROUND THE LEAGUE</div>'+L.news.map(n=>'<div class="line">'+n+'</div>').join('')+'</div>';
+ page(h+tabs()+tabBody());
+}
+function leagueCard(){
+ return'<div class="card"><div class="lbl">FAMILY LEAGUE · '+esc(SH.meta.name).toUpperCase()+'</div><div class="match">League code: <b style="letter-spacing:3px;color:#ffcc02">'+SH.code+'</b> <span class="dim">(share it so the family can join)</span></div><div class="line">'+L.humans.map(t=>chip(t)+' '+esc(hname(t))+(SH.meta.seats[t].commish?' 👑':'')).join(' &nbsp; ')+'</div>'+(SH.err?'<div class="dn">'+esc(SH.err)+'</div>':'')+'<div class="row"><button class="big alt" data-a="shrefresh">🔄 CHECK FOR NEWS</button></div></div>';
+}
+function filmCard(){
+ if(!SH.film||!SH.film.games||!SH.film.games.length)return'';
+ return'<div class="card"><div class="lbl">GAME FILM · COACH VS COACH</div>'+SH.film.games.map((f,i)=>'<div class="row" style="margin-top:6px"><button class="big" data-a="film" data-v="'+i+'">🎬 '+esc(f.label||'')+': '+esc(hname(f.a)||T(f.a).ab)+' ('+T(f.a).ab+') at '+esc(hname(f.h)||T(f.h).ab)+' ('+T(f.h).ab+')<span>'+(f.h===SH.tid||f.a===SH.tid?'your game! ':'')+'no spoilers on this button</span></button></div>').join('')+'</div>';
+}
+async function shAfterGame(){
+ const m=GM.m;SH.mine.res={key:weekKey(L),h:m.h,a:m.a,sc:G.sc.slice(),ps:G.ps};
+ G=null;GM=null;SH.view='hub';page('<div class="note">Sending in your score…</div>');
+ await shPutSeat();shRefresh();
+}
+async function shOffseason(){
+ page('<div class="note">Everybody gets a year older…</div>');
+ try{await shSync();if(L.phase==='awards'){runOffseason(L);await shPush(null);}SH.err='';}catch(e){SH.err=errText(e);}   // somebody else may have done it already
+ hub();
+}
+
+// ── game plan ──
+const PLANQ=[
+ ['OFFENSE'],
+ ['style','Run or pass?',[[-2,'Run, run, run'],[-1,'Mostly run'],[0,'Balanced'],[1,'Mostly pass'],[2,'Air show']]],
+ ['deep','How deep?',[[0,'Short and safe'],[1,'Mix it up'],[2,'Go deep a lot']]],
+ ['favRun','Favorite run',[['','No favorite']].concat(['dive','tackle','sweep','draw','counter'].map(k=>[k,OFF[k].n]))],
+ ['favPass','Favorite pass',[['','No favorite']].concat(['slant','out','curl','screen','post','bomb','pa'].map(k=>[k,OFF[k].n]))],
+ ['go','Fourth down',[[0,'Kick it'],[1,'Go for it sometimes'],[2,'Go for it a lot']]],
+ ['trick','Fake kicks',[[0,'Never'],[1,'Sometimes']]],
+ ['DEFENSE'],
+ ['focus','Worry most about',[[1,'Their runs'],[0,'Both'],[-1,'Their passes']]],
+ ['blitz','Blitz',[[0,'Rarely'],[1,'Sometimes'],[2,'All the time']]],
+ ['dbl','Their best receiver',[[0,'Cover normally'],[1,'Double him a lot']]],
+ ['pst','When they punt',[['ret','Set up the return'],['safe','Play it safe'],['block','Go for the block']]],
+ ['fst','When they kick a field goal',[['safe','Play it safe'],['block','Go for the block']]]
+];
+function planScreen(){
+ SH.view='plan';const p=Object.assign({},PLAN0,SH.mine.plan||{});
+ let h='<div class="hd">📋 MY GAME PLAN</div><div class="note">This is how your team plays when you are not calling the plays: coach-vs-coach games, Coach\'s pick, and any game that gets simulated.</div>';
+ let open=false;
+ for(const q of PLANQ){
+  if(q.length===1){h+=(open?'</div>':'')+'<div class="card"><div class="lbl">'+q[0]+'</div>';open=true;continue;}
+  h+='<div class="pq">'+q[1]+'</div><div class="chips">'+q[2].map(o=>'<button class="chipb'+(String(p[q[0]])===String(o[0])?' on':'')+'" data-a="plan" data-v="'+q[0]+'='+o[0]+'">'+esc(o[1])+'</button>').join('')+'</div>';
+ }
+ page(h+'</div><div class="row"><button class="big go" data-a="plansave">SAVE AND GO BACK</button></div>');
+}
+
+// ── the draft, by ranked boards ──
+function boardScreen(){
+ SH.view='hub';const D=L.draft,key=weekKey(L),me=SH.mine;
+ if(me.draftKey!==key){me.draftKey=key;me.board=[];me.scout={};delete me.boardReady;}
+ me.board=me.board.filter(id=>L.P[id]&&L.P[id].tid===-1);
+ const trips=10-Object.values(me.scout).reduce((a,b)=>a+b,0),idx=D.order.indexOf(SH.tid),picks=[];for(let r=0;r<ROUNDS;r++)picks.push(idx+1+8*r);
+ const sv=p=>scoutView(p,me.scout[p.id]||0,SH.tid),ready=me.boardReady===key,w=waitingOn(L,SH.seats);
+ let h=leagueCard();
+ const R=L.offRep;if(R){const mine=x=>x.tid===SH.tid,lines=R.ret.filter(mine).map(x=>'👋 '+esc(x.n)+', '+x.pos+', retired at '+x.age+(x.hof?' (Hall of Fame!)':'')).concat(R.up.filter(mine).map(x=>'📈 '+esc(x.n)+' ('+x.pos+') improved to '+x.ovr),R.down.filter(mine).map(x=>'📉 '+esc(x.n)+' ('+x.pos+') slipped to '+x.ovr));
+  if(lines.length)h+='<div class="card"><div class="lbl">YOUR OFFSEASON</div>'+lines.map(x=>'<div class="line">'+x+'</div>').join('')+'</div>';}
+ h+='<div class="card"><div class="lbl">THE DRAFT · YEAR '+(L.year+1)+'</div><div class="match">Rank the rookies you want. The draft runs when every coach is ready.</div><div class="dim">Your picks: <b>'+picks.map(x=>'#'+x).join(', ')+'</b> of '+D.total+'. When it is your turn you get the highest rookie on your board who is still there. If your board runs out, your coach picks. Scouting trips left: <b>'+trips+'</b>.</div>';
+ h+='<div class="row">'+(ready?'<button class="big alt" data-a="shboardun">✓ BOARD IS READY (tap to keep editing)</button>':'<button class="big go" data-a="shboardok">✓ MY BOARD IS READY</button>')+'</div>';
+ if(w.length)h+='<div class="line">⏳ Waiting on: <b>'+w.map(t=>esc(hname(t)||T(t).ab)+(t===L.user?' (you)':'')).join(', ')+'</b></div>'+(iAmCommish()?'<div class="row"><button class="big bad" data-a="shforce">⏩ RUN THE DRAFT WITHOUT THEM</button></div>':'');
+ h+='</div><div class="card"><div class="lbl">MY BOARD ('+me.board.length+')</div>'+(me.board.length?'<table>'+me.board.map((id,i)=>{const p=L.P[id],s=sv(p);return'<tr><td>'+(i+1)+'. <span class="tap" data-a="prospect" data-v="'+id+'">'+SPEMO[p.sp]+' '+esc(p.n)+'</span></td><td>'+p.pos+'</td><td><b>'+clamp(s.c-s.e,25,99)+'–'+clamp(s.c+s.e,25,99)+'</b></td><td class="nw">'+(ready?'':(i?'<button class="sm" data-a="shup" data-v="'+id+'">▲</button>':'')+'<button class="sm bad" data-a="shdel" data-v="'+id+'">✕</button>')+'</td></tr>';}).join('')+'</table>':'<div class="dim">Empty. Tap ＋ on a rookie below. An empty board means your coach makes every pick.</div>')+'</div>';
+ h+='<div class="tabs">'+['ALL'].concat(POS).map(p=>'<button class="tab'+(DF.pos===p?' on':'')+'" data-a="dpos" data-v="'+p+'">'+p+'</button>').join('')+'</div>';
+ const pool=draftPool(L).filter(p=>(DF.pos==='ALL'||p.pos===DF.pos)&&me.board.indexOf(p.id)<0).map(p=>[p,sv(p)]).sort((a,b)=>(b[1].c+b[1].pc*.3)-(a[1].c+a[1].pc*.3));
+ h+='<div class="card"><table><tr><th>Rookie</th><th>Pos</th><th>Rating guess</th><th>Could become</th><th></th></tr>';
+ for(const x of pool.slice(0,DF.pos==='ALL'?28:20)){const p=x[0],s=x[1];h+='<tr><td class="tap" data-a="prospect" data-v="'+p.id+'">'+SPEMO[p.sp]+' '+esc(p.n)+(p.q?' <span class="dim">· '+QUIRKS[p.q].n+'</span>':'')+'</td><td>'+p.pos+'</td><td><b>'+clamp(s.c-s.e,25,99)+'–'+clamp(s.c+s.e,25,99)+'</b></td><td>'+(s.s?'~'+s.pc:'?')+'</td><td class="nw">'+(ready?'':(trips>0&&s.s<2?'<button class="sm" data-a="shscout" data-v="'+p.id+'">🔍</button>':'')+'<button class="sm go" data-a="shadd" data-v="'+p.id+'">＋</button>')+'</td></tr>';}
+ page(h+'</table></div><div class="note">🔍 sends a scout (only you see the report). ＋ adds the rookie to the bottom of your board.</div>');
+}
+
+// ── game film ──
+function filmPlay(i){
+ const f=SH.film.games[i];if(!f)return;SH.view='film';
+ G={tid:[f.h,f.a],sc:[0,0],q:1,clock:QLEN,poss:f.open.poss,ball:f.open.ball,down:1,dist:10,to:[3,3],over:false};
+ GM={mode:'film',us:f.a===SH.tid?1:0,busy:false,anim:null,paused:false,film:f,i:0,exh:true,m:null};
+ page('<div id="sb"></div><canvas id="c" width="640" height="360"></canvas><div id="say"></div><div id="panel"></div>');
+ C=$('c');ctx=C.getContext('2d');C.addEventListener('pointerdown',()=>{if(GM&&GM.anim)GM.anim.skip=true;});
+ scoreboard();drawSet();say('GAME FILM',esc(f.open.msg||'Kickoff.'));filmPanel();sfx('whistle');GM.timer=setTimeout(filmStep,1000);
+}
+function filmPanel(){$('panel').innerHTML='<div class="row"><button class="big" data-a="fpause">'+(GM.paused?'▶ PLAY':'⏸ PAUSE')+'</button><button class="big alt" data-a="fspeed">'+(SET.fast?'🐢 SLOWER':'🐇 FASTER')+'</button><button class="big alt" data-a="fskip">⏩ SKIP TO THE FINAL</button><button class="big alt" data-a="fdone">✕ CLOSE</button></div>';}
+function filmEnd(){
+ const f=GM.film;clearTimeout(GM.timer);if(GM.anim)GM.anim.dead=true;GM.anim=null;GM.busy=false;GM.i=f.evs.length;G.over=true;G.sc=f.sc.slice();scoreboard();drawSet();
+ const b=s=>f.box[s].ry+f.box[s].py;
+ say('FINAL',chip(f.a)+' '+esc(hname(f.a)||T(f.a).name)+' <b style="display:inline;font-size:1em;color:#1a1230">'+f.sc[1]+'</b> &nbsp; '+chip(f.h)+' '+esc(hname(f.h)||T(f.h).name)+' <b style="display:inline;font-size:1em;color:#1a1230">'+f.sc[0]+'</b><br><span style="font-size:.8em">Yards: '+T(f.a).ab+' '+b(1)+', '+T(f.h).ab+' '+b(0)+'. Turnovers: '+T(f.a).ab+' '+f.box[1].to+', '+T(f.h).ab+' '+f.box[0].to+'.</span>');
+ $('panel').innerHTML='<div class="row"><button class="big go" data-a="fdone">BACK TO THE LEAGUE</button><button class="big alt" data-a="film" data-v="'+SH.film.games.indexOf(f)+'">🎬 WATCH IT AGAIN</button></div>';
+}
+function filmStep(){
+ if(!GM||GM.mode!=='film'||GM.paused||GM.busy)return;const f=GM.film;
+ if(GM.i>=f.evs.length)return filmEnd();
+ const ev=f.evs[GM.i++];G.poss=ev.o;G.ball=ev.start;G.down=ev.down;G.dist=ev.dist;G.q=ev.q;G.clock=ev.clock;scoreboard();
+ say(T(G.tid[ev.o]).ab,'Offense: <i class="kk">'+(OFF[ev.off].k==='fake'?(OFF[ev.off].st==='punt'?'Punt':'Field goal'):OFF[ev.off].n)+'</i> · Defense: <i class="kk">'+defName(ev.def)+'</i>');
+ GM.busy=true;sfx('snap');
+ animate(ev,{ball:ev.start,poss:ev.o,dist:ev.dist},()=>{
+  if(!GM||GM.mode!=='film')return;GM.busy=false;const n=ev.next;G.sc=n.sc.slice();G.poss=n.poss;G.ball=n.ball;G.down=n.down;G.dist=n.dist;G.q=n.q;G.clock=n.clock;
+  scoreboard();drawSet();say(T(G.tid[ev.o]).ab,esc(ev.text+(ev.after.length?' '+ev.after.join(' '):'')));
+  if(ev.flags.td||ev.flags.fg)sfx(ev.scored===GM.us?'td':'bad');
+  GM.timer=setTimeout(filmStep,SET.fast?450:1300);
+ });
+}
+
+// ── buttons ──
+function sharedAct(a,v,el){
+ if(a==='family')familyHome();
+ else if(a==='shnew'){LG={};lgForm(false);}
+ else if(a==='shjoinform'){LG={};lgForm(true);}
+ else if(a==='lgnext')lgNext();
+ else if(a==='lgclaim')lgClaim(+v);
+ else if(a==='shopen')shOpen(v);
+ else if(!SH)return;
+ else if(a==='shrefresh'){page('<div class="note">Checking for news…</div>');SH.view='hub';shRefresh();}
+ else if(a==='shforce'){if(el.dataset.sure){page('<div class="note">Playing it out…</div>');shRefresh(true);}else{el.dataset.sure='1';el.textContent='TAP AGAIN TO DO IT';}}
+ else if(a==='shready'||a==='shunready'){if(a==='shready')SH.mine.ready=weekKey(L);else delete SH.mine.ready;page('<div class="note">Telling the league…</div>');shPutSeat().then(()=>shRefresh());}
+ else if(a==='shplan')planScreen();
+ else if(a==='plan'){const i=v.indexOf('='),k=v.slice(0,i),raw=v.slice(i+1),num=raw!==''&&!isNaN(+raw);SH.mine.plan=Object.assign({},PLAN0,SH.mine.plan||{});SH.mine.plan[k]=num?+raw:raw;planScreen();}
+ else if(a==='plansave'){SH.view='hub';applySeats(L,SH.seats);shPutSeat();hub();}
+ else if(a==='shscout'){const me=SH.mine,lv=me.scout[v]||0,used=Object.values(me.scout).reduce((x,y)=>x+y,0);if(lv<2&&used<10){me.scout[v]=lv+1;shPutSeat();}boardScreen();}
+ else if(a==='shadd'){if(SH.mine.board.indexOf(+v)<0)SH.mine.board.push(+v);shPutSeat();boardScreen();}
+ else if(a==='shdel'){SH.mine.board=SH.mine.board.filter(x=>x!==+v);shPutSeat();boardScreen();}
+ else if(a==='shup'){const b=SH.mine.board,i=b.indexOf(+v);if(i>0){b.splice(i,1);b.splice(i-1,0,+v);}shPutSeat();boardScreen();}
+ else if(a==='shboardok'||a==='shboardun'){if(a==='shboardok')SH.mine.boardReady=weekKey(L);else delete SH.mine.boardReady;page('<div class="note">Telling the league…</div>');shPutSeat().then(()=>shRefresh());}
+ else if(a==='film')filmPlay(+v);
+ else if(a==='fpause'){GM.paused=!GM.paused;filmPanel();if(!GM.paused)filmStep();}
+ else if(a==='fspeed'){SET.fast=!SET.fast;save();filmPanel();}
+ else if(a==='fskip')filmEnd();
+ else if(a==='fdone'){clearTimeout(GM.timer);if(GM.anim)GM.anim.dead=true;G=null;GM=null;SH.view='hub';hub();}
+ else if(a==='shleave'){if(el.dataset.sure){lgSave(lgList().filter(x=>x.code!==SH.code));title();}else{el.dataset.sure='1';el.textContent='TAP AGAIN (your team stays in the league; rejoin with your nickname and PIN)';}}
 }
 title();
 </script>

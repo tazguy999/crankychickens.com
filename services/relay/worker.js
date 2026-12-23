@@ -1,8 +1,8 @@
 // Cranky Chickens room relay (Cloudflare Worker + Durable Objects).
 //
 // Two devices that share a 4-letter room code each open a WebSocket here, and this passes their
-// messages to each other. That is all it does. It stores no game data, reads nothing, and a room
-// disappears when either side leaves. Games send small number-only messages (button presses,
+// messages to each other. A room stores no game data, reads nothing, and disappears when either
+// side leaves. (Family leagues, further down, are the one thing here that does keep data.) Games send small number-only messages (button presses,
 // block changes); there are no names and no chat.
 //
 // Why it exists: the direct device-to-device link (WebRTC) does not open on every home network.
@@ -62,6 +62,7 @@ export default {
       ctx.waitUntil(caches.default.put(key, out.clone()));
       return out;
     }
+    if (url.pathname.startsWith('/league/')) return leagueRoute(req, env, url);
     const m = url.pathname.match(ROOM);
     if (!m) return new Response('not found', { status: 404 });
     if (req.headers.get('Upgrade') !== 'websocket') return new Response('expected a websocket', { status: 426 });
@@ -74,6 +75,154 @@ export default {
     return env.ROOMS.get(env.ROOMS.idFromName(m[1])).fetch(req);
   }
 };
+
+// ── FAMILY LEAGUES ──────────────────────────────────────────────────────────────────────────────
+// A league is a small set of saved documents that a few devices share, so a family can each run a
+// team in the same football universe without being online together. Unlike rooms, this DOES store
+// data: the league's game state (teams, made-up players, scores), a nickname and a short PIN per
+// claimed team, and each coach's game plan. No real names are asked for, and there is no chat.
+// A league nobody touches for 180 days deletes itself.
+//
+// The relay does not know the rules of any game. It only keeps versioned documents, so new ways to
+// play can be added in the game without touching this file:
+//   core   the shared game state. Written whole, and only if the writer has the latest version.
+//   film   an optional second shared document that rides along with a core write (replays).
+//   seat   one small document per claimed team, writable only by that team's coach.
+//
+//   POST /league/new            {name, handle, pin, team, core}   -> {code, token}
+//   POST /league/<CODE>/join    {handle, pin, team}               -> {token}    (same handle+pin signs back in)
+//   GET  /league/<CODE>/sync?core=<v>&film=<v>                    -> {meta, coreV, core?, filmV, film?, seats}
+//   POST /league/<CODE>/seat    {token, doc}                      -> {ok}
+//   POST /league/<CODE>/core    {token, baseV, core, film?}       -> {coreV}    (409 if baseV is stale)
+// Bodies are JSON sent as text/plain. core and film are strings (the game's own JSON).
+const LEAGUE = /^\/league\/(new|[A-Z]{5})(?:\/(join|sync|seat|core))?$/;
+const LG_ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+const LG_MAX = { core: 900000, film: 600000, seat: 40000, body: 1600000 };
+const LG_CHUNK = 60000, LG_IDLE_MS = 180 * 24 * 3600 * 1000, LG_TEAMS = 64;
+const clean = (v, n) => String(v == null ? '' : v).replace(/[^\p{L}\p{N} '!._-]/gu, '').trim().slice(0, n);
+function cors(req, env){
+  const o = req.headers.get('Origin') || '';
+  return okOrigin(o, env) ? { 'access-control-allow-origin': o, 'vary': 'Origin', 'access-control-allow-methods': 'GET,POST,OPTIONS', 'access-control-allow-headers': 'content-type', 'access-control-max-age': '86400' } : null;
+}
+async function leagueRoute(req, env, url){
+  const h = cors(req, env);
+  if (!h) return new Response('forbidden', { status: 403 });
+  const out = (obj, status) => new Response(JSON.stringify(obj), { status: status || 200, headers: Object.assign({ 'content-type': 'application/json', 'cache-control': 'no-store' }, h) });
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: h });
+  const m = url.pathname.match(LEAGUE);
+  if (!m) return out({ error: 'not found' }, 404);
+  const isNew = m[1] === 'new', op = isNew ? 'new' : m[2];
+  if (!op || (op === 'sync') !== (req.method === 'GET')) return out({ error: 'bad request' }, 400);
+  const gate = await (await meter(env).fetch('https://meter/add?n=2')).json();
+  if (isNew ? !gate.open : gate.hard) return out({ error: 'resting' }, 429);
+  let body = null;
+  if (req.method === 'POST'){
+    const text = await req.text();
+    if (text.length > LG_MAX.body) return out({ error: 'too big' }, 413);
+    try { body = JSON.parse(text); } catch (e){ return out({ error: 'bad json' }, 400); }
+    if (!body || typeof body !== 'object') return out({ error: 'bad json' }, 400);
+  }
+  const call = async (code, op2) => env.LEAGUES.get(env.LEAGUES.idFromName(code)).fetch('https://league/' + op2 + url.search, { method: req.method, body: body ? JSON.stringify(body) : undefined });
+  if (isNew){
+    for (let tries = 0; tries < 6; tries++){
+      const r = crypto.getRandomValues(new Uint8Array(5)); let code = '';
+      for (const b of r) code += LG_ALPHA[b % LG_ALPHA.length];
+      const res = await call(code, 'new'), j = await res.json();
+      if (res.status === 409 && j.error === 'exists') continue;
+      if (res.ok) j.code = code;
+      return out(j, res.status);
+    }
+    return out({ error: 'try again' }, 503);
+  }
+  const res = await call(m[1], op);
+  return out(await res.json(), res.status);
+}
+
+// One per league code.
+export class League {
+  constructor(state, env){ this.state = state; this.env = env; this.meta = undefined; }
+  async load(){ if (this.meta === undefined) this.meta = (await this.state.storage.get('meta')) || null; return this.meta; }
+  async touch(){ await this.state.storage.put('meta', this.meta); await this.state.storage.setAlarm(Date.now() + LG_IDLE_MS); }
+  async alarm(){ await this.state.storage.deleteAll(); this.meta = null; }
+  // Big documents are stored in pieces, so one value never gets near the storage size limit.
+  async putDoc(name, text){
+    const old = this.meta[name + 'N'] || 0, n = Math.ceil(text.length / LG_CHUNK), batch = {};
+    for (let i = 0; i < n; i++) batch[name + ':' + i] = text.slice(i * LG_CHUNK, (i + 1) * LG_CHUNK);
+    const keys = Object.keys(batch);
+    for (let i = 0; i < keys.length; i += 100){ const part = {}; for (const k of keys.slice(i, i + 100)) part[k] = batch[k]; await this.state.storage.put(part); }
+    for (let i = n; i < old; i++) await this.state.storage.delete(name + ':' + i);
+    this.meta[name + 'N'] = n; this.meta[name + 'V'] = (this.meta[name + 'V'] || 0) + 1;
+  }
+  async getDoc(name){
+    const n = this.meta[name + 'N'] || 0; if (!n) return null;
+    const keys = []; for (let i = 0; i < n; i++) keys.push(name + ':' + i);
+    let text = '';
+    for (let i = 0; i < keys.length; i += 100){ const got = await this.state.storage.get(keys.slice(i, i + 100)); for (const k of keys.slice(i, i + 100)) text += got.get(k) || ''; }
+    return text;
+  }
+  seatOf(token){ if (!token || typeof token !== 'string') return null; for (const t in this.meta.seats) if (this.meta.seats[t].token === token) return t; return null; }
+  pub(){ const seats = {}; for (const t in this.meta.seats){ const s = this.meta.seats[t]; seats[t] = { handle: s.handle, commish: !!s.commish }; } return { name: this.meta.name, created: this.meta.created, seats }; }
+  claim(b, first){
+    const handle = clean(b.handle, 14), pin = String(b.pin == null ? '' : b.pin).slice(0, 12), team = String(parseInt(b.team, 10));
+    if (!handle || pin.length < 3 || !(+team >= 0 && +team < LG_TEAMS)) return { error: 'bad seat' };
+    const seats = this.meta.seats, low = handle.toLowerCase();
+    for (const t in seats) if (seats[t].handle.toLowerCase() === low){                 // signing back in (maybe from another device)
+      if (seats[t].pin !== pin) return { error: 'wrong pin' };
+      return { token: seats[t].token, team: +t };
+    }
+    if (seats[team]) return { error: 'taken' };
+    const token = [...crypto.getRandomValues(new Uint8Array(18))].map(x => x.toString(16).padStart(2, '0')).join('');
+    seats[team] = { handle, pin, token, commish: !!first };
+    return { token, team: +team };
+  }
+  async fetch(req){
+    const url = new URL(req.url), op = url.pathname.slice(1), J = (o, s) => Response.json(o, { status: s || 200 });
+    const b = req.method === 'POST' ? await req.json() : null;
+    await this.load();
+    if (op === 'new'){
+      if (this.meta) return J({ error: 'exists' }, 409);
+      if (typeof b.core !== 'string' || !b.core || b.core.length > LG_MAX.core) return J({ error: 'bad core' }, 400);
+      this.meta = { name: clean(b.name, 24) || 'Family League', created: Date.now(), seats: {}, coreV: 0, coreN: 0, filmV: 0, filmN: 0 };
+      const c = this.claim(b, true);
+      if (c.error){ this.meta = null; return J(c, 400); }
+      await this.putDoc('core', b.core); await this.touch();
+      return J(c);
+    }
+    if (!this.meta) return J({ error: 'no league' }, 404);
+    if (op === 'join'){
+      const c = this.claim(b, false);
+      if (c.error) return J(c, c.error === 'bad seat' ? 400 : 403);
+      await this.touch();
+      return J(c);
+    }
+    if (op === 'sync'){
+      const o = { meta: this.pub(), coreV: this.meta.coreV, filmV: this.meta.filmV, seats: {} };
+      if (String(this.meta.coreV) !== url.searchParams.get('core')) o.core = await this.getDoc('core');
+      if (this.meta.filmV && String(this.meta.filmV) !== url.searchParams.get('film')) o.film = await this.getDoc('film');
+      const got = await this.state.storage.list({ prefix: 'seat:' });
+      for (const [k, v] of got) o.seats[k.slice(5)] = v;
+      return J(o);
+    }
+    const team = this.seatOf(b.token);
+    if (team == null) return J({ error: 'not a coach here' }, 403);
+    if (op === 'seat'){
+      const text = JSON.stringify(b.doc === undefined ? null : b.doc);
+      if (text.length > LG_MAX.seat) return J({ error: 'too big' }, 413);
+      await this.state.storage.put('seat:' + team, text); await this.touch();
+      return J({ ok: true });
+    }
+    if (op === 'core'){
+      if (b.baseV !== this.meta.coreV) return J({ error: 'stale', coreV: this.meta.coreV }, 409);
+      if (typeof b.core !== 'string' || !b.core || b.core.length > LG_MAX.core) return J({ error: 'bad core' }, 400);
+      if (b.film != null && (typeof b.film !== 'string' || b.film.length > LG_MAX.film)) return J({ error: 'bad film' }, 400);
+      await this.putDoc('core', b.core);
+      if (typeof b.film === 'string') await this.putDoc('film', b.film);
+      await this.touch();
+      return J({ coreV: this.meta.coreV, filmV: this.meta.filmV });
+    }
+    return J({ error: 'bad request' }, 400);
+  }
+}
 
 // One per room code. Holds the two sockets and passes messages across.
 export class Room {

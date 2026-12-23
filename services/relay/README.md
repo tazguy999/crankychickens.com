@@ -2,7 +2,17 @@
 
 A tiny Cloudflare Worker that passes messages between two devices sharing a 4-letter room code.
 It is what makes "play a friend" work on any network, including between two different houses.
-It stores nothing. See the comment at the top of `worker.js` for the protocol.
+Rooms store nothing. See the comment at the top of `worker.js` for the protocol.
+
+It also keeps **family leagues** for X's and Bawks (`games/xbawks.html`): a small document store, one
+Durable Object per five-letter league code, reached over plain HTTPS at `/league/...`. A league holds the
+shared game state (teams, made-up players, scores), each coach's game plan, and a nickname and short PIN
+per claimed team. The PIN is stored as typed; it only guards a team in a family game, and the game tells
+people not to reuse a real password. No real names are asked for and there is no chat. A league nobody
+touches for 180 days deletes itself. The relay does not know any game rules: it stores versioned
+documents (`core`, `film`, one `seat` per team) and the game does the rest, so new ways to play need no
+change here. Each league request counts 2 against the daily budget below; a whole family season is a few
+hundred. See the FAMILY LEAGUES comment in `worker.js`.
 
 It runs on a free Cloudflare account at https://crankychickens-com.nweber6.workers.dev, which is the
 `relayUrl` default in `js/cc-room.js`. If the relay cannot be reached, the games fall back to a direct
