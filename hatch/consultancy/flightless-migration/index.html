@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Flightless Migration</title>
+<meta name="claude:search" content="A Cranky Chickens Consulting service page about moving a badly designed legacy Informix product database (a PIM) to SQL Server and then to Postgres. Visitors flip eight migration guards on and off and watch six sample product rows and a verification suite pass or fail at each hop, with objections from El Jaguar. A database migration simulator and type-mapping reference for a made-up ecommerce store.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* Plan: a migration worksheet. Cool eggshell paper, navy ink, comb red for failure and emphasis, yolk for the client. One column, mono for anything a database would say. */
+:root{--paper:#eef3f1;--panel:#ffffff;--ink:#14243a;--soft:#52647a;--line:#cdd8d6;--comb:#c9302a;--yolk:#e9a713;--pass:#1f7a4d;--warnbg:#fdf0c8;--badbg:#fbdcd9;--okbg:#d9f0e3;
+--display:"Bricolage Grotesque","Arial Narrow",system-ui,sans-serif;--body:"IBM Plex Sans",system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--paper:#0f1a28;--panel:#17263a;--ink:#e6edf0;--soft:#9db0c2;--line:#2c3f57;--comb:#ff6b5e;--yolk:#f2bd3d;--pass:#55c990;--warnbg:#4a3c10;--badbg:#55211f;--okbg:#17432e}}
+:root[data-theme="dark"]{color-scheme:dark;--paper:#0f1a28;--panel:#17263a;--ink:#e6edf0;--soft:#9db0c2;--line:#2c3f57;--comb:#ff6b5e;--yolk:#f2bd3d;--pass:#55c990;--warnbg:#4a3c10;--badbg:#55211f;--okbg:#17432e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 var(--body)}
+main{max-width:760px;margin:0 auto;padding:28px 16px 64px;display:flex;flex-direction:column;gap:40px}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.1}
+h2{font-size:1.6rem} h3{font-size:1.05rem}
+p{margin:0;max-width:65ch} code,pre,.mono{font-family:var(--mono)}
+section{display:flex;flex-direction:column;gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
+.small{font-size:.86rem;color:var(--soft)}
+button{font:inherit;color:inherit;cursor:pointer} :focus-visible{outline:3px solid var(--yolk);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+
+<style>
+.eyebrow{font:600 .78rem var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--comb)}
+h1{font-size:clamp(2.2rem,9vw,3.6rem);font-weight:800}
+.route{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font:600 .9rem var(--mono)}
+.route span{border:2px solid var(--ink);border-radius:6px;padding:4px 10px;background:var(--panel)}
+.route i{font-style:normal;color:var(--comb)}
+.fiction{border-left:4px solid var(--yolk);padding:8px 12px;background:var(--panel)}
+</style>
+<header style="display:flex;flex-direction:column;gap:14px">
+  <div class="eyebrow">Cranky Chickens Consulting · Service No. 5</div>
+  <h1>The Flightless Migration</h1>
+  <p>Chickens do not migrate. We do it anyway, on foot, checking every row. This is how we would move a product catalog off a 1997 Informix database, onto SQL Server, and then onto Postgres, without anyone ordering lumber and receiving a gnome.</p>
+  <div class="route" aria-label="Migration route"><span>Informix 7.31</span><i>hop 1 →</i><span>SQL Server</span><i>hop 2 →</i><span>Postgres</span></div>
+  <p class="fiction small"><strong>Made-up client.</strong> Lumber &amp; Cluck Wholesale, its database and its six sample products are invented for this page. The database behaviors below are real.</p>
+</header>
+
+<style>
+pre.ddl{margin:0;overflow-x:auto;font-size:.8rem;line-height:1.5;background:var(--ink);color:var(--paper);border-radius:10px;padding:14px}
+pre.ddl b{color:var(--yolk);font-weight:400}
+</style>
+<section>
+  <h2>The patient</h2>
+  <p>Lumber &amp; Cluck sells four million things, from joists to squishy chickens. Every one of them lives in <code>prodmast</code>, a table on a server named <code>ol_gertrude</code>. Nineteen applications read it. Nobody has added a column since 2009, so people reuse the old ones.</p>
+<pre class="ddl">CREATE TABLE prodmast (
+  prod_no   SERIAL,              <b>-- gaps where products were deleted</b>
+  sku       CHAR(18),            <b>-- padded with spaces to 18</b>
+  desc1     CHAR(40),
+  desc2     CHAR(40),            <b>-- overflow from desc1</b>
+  price     MONEY(16,2),
+  price_txt CHAR(12),            <b>-- "the real price", since 2009</b>
+  attr1     CHAR(30),            <b>-- colour. Or voltage. Or squish.</b>
+  <b>-- ... attr2 through attr30 ...</b>
+  disc_dt   DATE,                <b>-- 12/31/1899 means "never"</b>
+  upd_ts    DATETIME YEAR TO FRACTION(5),
+  lead_tm   INTERVAL DAY TO SECOND,
+  active    CHAR(1),             <b>-- Y, N, y, X, and blank</b>
+  notes     TEXT,
+  img       BYTE
+);</pre>
+  <p class="small">No primary key is declared. The order system joins on <code>prod_no</code> and trusts it.</p>
+</section>
+
+<style>
+.guards{display:grid;gap:10px}
+.hop{font:600 .78rem var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--soft);margin-top:6px}
+.guard{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:start;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;cursor:pointer}
+.guard input{appearance:none;width:44px;height:26px;border-radius:13px;background:var(--line);position:relative;margin:2px 0 0;cursor:pointer;transition:background .15s;flex:none}
+.guard input::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--panel);transition:left .15s}
+.guard input:checked{background:var(--pass)} .guard input:checked::after{left:21px}
+.guard strong{display:block} .guard span{display:block;font-size:.86rem;color:var(--soft)}
+.bar{display:flex;flex-wrap:wrap;gap:8px}
+.bar button{border:2px solid var(--ink);background:var(--panel);border-radius:8px;padding:8px 12px;font-weight:600}
+.bar button.primary{background:var(--ink);color:var(--paper)}
+</style>
+<section>
+  <h2>Run the migration</h2>
+  <p>Each switch is one piece of care. The cheap quote leaves them all off. Flip them and the rows and checks below update.</p>
+  <div class="bar">
+    <button type="button" class="primary" id="allOn">Turn every guard on</button>
+    <button type="button" id="allOff">The cheap quote (all off)</button>
+  </div>
+  <div class="guards">
+    <div class="hop">Hop 1 · Informix to SQL Server</div>
+    <label class="guard"><input type="checkbox" id="g-keys"><div><strong>Keep the original keys</strong><span>Load with <code>SET IDENTITY_INSERT ON</code> so <code>prod_no</code> 4 stays 4. Off: SQL Server renumbers 1 to 6.</span></div></label>
+    <label class="guard"><input type="checkbox" id="g-ts"><div><strong>Keep five decimal places of time</strong><span><code>DATETIME2(5)</code>. Off: old <code>DATETIME</code>, which rounds to 1/300 of a second.</span></div></label>
+    <label class="guard"><input type="checkbox" id="g-money"><div><strong>Keep money exact</strong><span><code>DECIMAL(16,2)</code>. Off: the load tool guesses <code>REAL</code>.</span></div></label>
+    <label class="guard"><input type="checkbox" id="g-sentinel"><div><strong>Translate the 1899 date</strong><span>12/31/1899 becomes <code>NULL</code>, by a written rule, with a count. Off: it travels as a real date.</span></div></label>
+    <label class="guard"><input type="checkbox" id="g-pad"><div><strong>Trim the padding</strong><span><code>RTRIM</code> every <code>CHAR</code> on the way in. Off: nine invisible spaces ride along.</span></div></label>
+    <div class="hop">Hop 2 · SQL Server to Postgres</div>
+    <label class="guard"><input type="checkbox" id="g-ci"><div><strong>Keep SKU lookups case-blind</strong><span><code>citext</code> for <code>sku</code>. Off: plain <code>text</code>, which tells <code>a</code> from <code>A</code>.</span></div></label>
+    <label class="guard"><input type="checkbox" id="g-enc"><div><strong>Declare the encoding</strong><span>Export as Windows-1252, load as UTF-8, on purpose. Off: whatever the defaults do.</span></div></label>
+    <label class="guard"><input type="checkbox" id="g-seq"><div><strong>Advance the sequence</strong><span><code>setval</code> to the highest key after loading. Off: the next new product gets key 1.</span></div></label>
+  </div>
+</section>
+
+<style>
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tabs button{border:2px solid var(--ink);background:var(--panel);border-radius:8px 8px 0 0;padding:8px 12px;font:600 .85rem var(--mono)}
+.tabs button[aria-selected="true"]{background:var(--ink);color:var(--paper)}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:0 10px 10px 10px;background:var(--panel)}
+table{border-collapse:collapse;font:.78rem/1.4 var(--mono);width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:7px 10px;text-align:left;white-space:nowrap;border-bottom:1px solid var(--line)}
+th{font-weight:600} th small{display:block;font-weight:400;color:var(--soft)}
+td.bad{background:var(--badbg)} td.warn{background:var(--warnbg)} td.ok{background:var(--okbg)}
+.sp{color:var(--comb)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.8rem;color:var(--soft)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:5px;border:1px solid var(--line)}
+</style>
+<section>
+  <h2>Six products, three databases</h2>
+  <div>
+    <div class="tabs" role="tablist" aria-label="Database">
+      <button type="button" role="tab" id="t-ifx" aria-selected="false">Informix</button>
+      <button type="button" role="tab" id="t-mss" aria-selected="false">SQL Server</button>
+      <button type="button" role="tab" id="t-pg" aria-selected="true">Postgres</button>
+    </div>
+    <div class="scroll"><table id="rows" aria-live="polite"></table></div>
+  </div>
+  <div class="legend"><span><i style="background:var(--badbg)"></i>changed by accident</span><span><i style="background:var(--warnbg)"></i>carried over, will bite</span><span><i style="background:var(--okbg)"></i>changed on purpose</span><span><span class="sp">·</span> a trailing space</span></div>
+</section>
+
+<style>
+.verdict{border-radius:10px;padding:16px;border:2px solid var(--comb);background:var(--panel);display:flex;flex-direction:column;gap:6px}
+.verdict.clear{border-color:var(--pass)}
+.verdict h3{font-size:1.35rem}
+.checks{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.checks li{background:var(--panel);border:1px solid var(--line);border-left:6px solid var(--pass);border-radius:8px;padding:10px 12px;display:grid;gap:4px}
+.checks li.fail{border-left-color:var(--comb)}
+.top{display:flex;gap:10px;align-items:baseline;justify-content:space-between}
+.pill{font:600 .72rem var(--mono);padding:2px 8px;border-radius:99px;background:var(--okbg);color:var(--pass);flex:none}
+.fail .pill{background:var(--badbg);color:var(--comb)}
+.num{font:.82rem var(--mono)} .jag{font-style:italic;font-size:.9rem;border-top:1px dashed var(--line);padding-top:6px}
+.jag b{font-style:normal;font-family:var(--mono);font-size:.72rem;letter-spacing:.06em;color:var(--comb)}
+</style>
+<section>
+  <h2>Verification</h2>
+  <p>Every check compares against the Informix original, never against the previous hop. Otherwise a hop 1 mistake becomes hop 2's source of truth.</p>
+  <div class="verdict" id="verdict"><h3>&nbsp;</h3><p class="small">&nbsp;</p></div>
+  <div class="hop">After hop 1 · SQL Server</div>
+  <ul class="checks" id="c1"></ul>
+  <div class="hop">After hop 2 · Postgres</div>
+  <ul class="checks" id="c2"></ul>
+</section>
+
+<style>
+.map th,.map td{white-space:normal;vertical-align:top}
+ol.steps{margin:0;padding-left:1.2em;display:grid;gap:8px;max-width:65ch}
+</style>
+<section>
+  <h2>The type map we would sign</h2>
+  <div class="scroll" style="border-radius:10px"><table class="map">
+    <tr><th>Informix</th><th>SQL Server</th><th>Postgres</th></tr>
+    <tr><td>SERIAL</td><td>INT IDENTITY, loaded with IDENTITY_INSERT</td><td>integer identity, then setval</td></tr>
+    <tr><td>CHAR(n)</td><td>VARCHAR(n), trimmed</td><td>text, or citext where lookups ignore case</td></tr>
+    <tr><td>MONEY(16,2)</td><td>DECIMAL(16,2)</td><td>numeric(16,2)</td></tr>
+    <tr><td>DATETIME YEAR TO FRACTION(5)</td><td>DATETIME2(5)</td><td>timestamp(5)</td></tr>
+    <tr><td>DATE, with 12/31/1899 for "never"</td><td>DATE NULL</td><td>date</td></tr>
+    <tr><td>INTERVAL DAY TO SECOND</td><td>no such type: BIGINT seconds</td><td>interval</td></tr>
+    <tr><td>TEXT / BYTE</td><td>VARCHAR(MAX) / VARBINARY(MAX)</td><td>text / bytea</td></tr>
+    <tr><td>BOOLEAN ('t', 'f')</td><td>BIT</td><td>boolean</td></tr>
+  </table></div>
+</section>
+
+<section>
+  <h2>How the real job runs</h2>
+  <ol class="steps">
+    <li><strong>Profile before touching anything.</strong> Every column: null count, distinct count, min, max, longest value, odd characters. This is where 1899 and <code>active = 'X'</code> are found.</li>
+    <li><strong>Write the contract.</strong> One row per column, like the table above, plus every rule that changes a value. The client signs it.</li>
+    <li><strong>Load, then reconcile in three layers.</strong> Counts and sums per column, a hash per row matched by key, and probes that ask the questions the applications ask.</li>
+    <li><strong>Run both in parallel.</strong> The old database stays in charge. The new one answers the same reads in shadow and every difference is logged.</li>
+    <li><strong>Cut over with a way back.</strong> A rehearsed rollback, and the old database kept read-only until the checks have stayed green through a month-end.</li>
+  </ol>
+</section>
+
+<section>
+  <h2>Standing objection from El Jaguar</h2>
+  <div class="card"><p><em>"Two hops is two migrations, each with its own type map, its own rewrite of the stored procedures, and its own chance to lose a penny. If SQL Server is only a rest stop, go direct. If you insist on the scenic route, I bill for both."</em></p></div>
+  <p>He is right. We would ask why SQL Server is in the plan before quoting. A good answer is that a vendor application needs it for two more years.</p>
+  <p class="small"><strong>What this page does not prove.</strong> Six invented rows exercise eight known traps. A real catalog also has stored procedures in Informix SPL, triggers, locking behavior the applications lean on, and performance to match. None of that is simulated here. QA sign-off by Kevin: "Bark."</p>
+</section>
+
+<footer class="small">A service of <a href="../" style="color:inherit">Cranky Chickens Consulting</a> &middot; part of Hatch</footer>
+</main>
+<script>
+const SENT='1899-12-31', TODAY='2026-12-23';
+const ORIGIN=[
+ {id:1,sku:'LBR-2X4-8',   name:'Stud 2x4x8, Kiln-Dried',            cents:398, day:'2019-03-04',sec:8*3600+15*60+22, f:12345,disc:SENT},
+ {id:2,sku:'SQ-CHK-001',  name:'Squishy Chicken, Regular',          cents:649, day:'2024-11-29',sec:14*3600+2*60+7,  f:50000,disc:SENT},
+ {id:4,sku:'SQ-CHK-XL',   name:'Squishy Chicken, Regrettably Large',cents:2499,day:'2022-12-31',sec:86399,           f:99999,disc:SENT},
+ {id:5,sku:'PNT-DECK-CB', name:'Crème Brûlée Deck Stain, 1 gal',    cents:3897,day:'2025-05-12',sec:9*3600+30*60,    f:0,    disc:SENT},
+ {id:7,sku:'TLT-SEAT-RND',name:'Toilet Seat, Round, Opinionated',   cents:1999,day:'2021-06-30',sec:16*3600+45*60+10,f:667,  disc:'2021-06-30'},
+ {id:8,sku:'GNM-GRDN-JAG',name:'Garden Gnome, Jaguar Edition',      cents:4410,day:'2023-08-08',sec:11*3600+11*60+11,f:11111,disc:SENT}
+];
+const ORDERS=[2,4,5,8];
+const G=['keys','ts','money','sentinel','pad','ci','enc','seq'];
+let state={g:{},stage:'pg'};
+
+const p2=n=>String(n).padStart(2,'0');
+const hms=s=>p2(Math.floor(s/3600))+':'+p2(Math.floor(s%3600/60))+':'+p2(s%60);
+function nextDay(d){const t=new Date(d+'T00:00:00Z');t.setUTCDate(t.getUTCDate()+1);return t.toISOString().slice(0,10)}
+function base(){return ORIGIN.map(r=>({oid:r.id,id:r.id,sku:r.sku.padEnd(18),name:r.name,price:r.cents/100,real:false,
+  ts:r.day+' '+hms(r.sec)+'.'+String(r.f).padStart(5,'0'),tsMoved:false,disc:r.disc}))}
+function hop1(g){
+  return ORIGIN.map((r,i)=>{
+    const o={oid:r.id,id:g.keys?r.id:i+1,sku:g.pad?r.sku:r.sku.padEnd(18),name:r.name};
+    o.real=!g.money; o.price=g.money?r.cents/100:Math.fround(r.cents/100);
+    const exact=r.sec+r.f/1e5;
+    if(g.ts){o.ts=r.day+' '+hms(r.sec)+'.'+String(r.f).padStart(5,'0');o.tsMoved=false}
+    else{const t=Math.round(exact*300)/300;let s=Math.floor(t+1e-9),ms=Math.round((t-s)*1000),d=r.day;
+      if(s>=86400){s-=86400;d=nextDay(d)}
+      o.ts=d+' '+hms(s)+'.'+String(ms).padStart(3,'0');o.tsMoved=Math.abs(t-exact)>1e-7}
+    o.disc=(g.sentinel&&r.disc===SENT)?null:r.disc;
+    return o});
+}
+function hop2(rows,g){
+  const out=rows.map(r=>({...r,ci:!!g.ci,name:g.enc?r.name:unescape(encodeURIComponent(r.name))}));
+  out.next=g.seq?Math.max(...out.map(r=>r.id))+1:1;
+  return out;
+}
+function checks1(rows){
+  const src=ORIGIN, c=[];
+  c.push({t:'Row count',ok:true,n:'6 in, 6 out',note:'Always green. This is where most migrations stop checking.'});
+  const res=ORDERS.filter(p=>{const r=rows.find(x=>x.id===p);return r&&r.oid===p}).length;
+  c.push({t:'Open orders still point at the same product',ok:res===4,n:res+' of 4 order lines',
+    why:'prod_no was renumbered, so order lines written against the old keys now land on a neighbor or on nothing.',
+    jag:'A customer orders deck stain and receives a toilet seat. I have won cases with less.'});
+  const sum=rows.reduce((a,r)=>a+r.price,0), want=src.reduce((a,r)=>a+r.cents,0)/100;
+  const drift=rows.some(r=>r.real);
+  c.push({t:'Sum of price matches to the cent',ok:!drift,n:'source '+want.toFixed(2)+' · target '+(drift?sum.toPrecision(12):sum.toFixed(2)),
+    why:'REAL holds about seven digits. Each price looks right alone and the totals wander. Multiply by four million products.',
+    jag:'The pennies have wandered. I, too, wander. But I am not your ledger.'});
+  const moved=rows.filter(r=>r.tsMoved).length, jumped=rows.some(r=>r.ts.startsWith('2023-01-01'));
+  c.push({t:'Update times identical',ok:moved===0,n:(6-moved)+' of 6 unchanged',
+    why:'DATETIME rounds to 1/300 s.'+(jumped?' One row stamped 23:59:59.99999 on New Year\u2019s Eve rounded into the next year.':''),
+    jag:'Your chicken has travelled one year into the future. I move that time itself be struck from the record.'});
+  const padded=rows.filter(r=>r.sku!==r.sku.trimEnd()).length;
+  c.push({t:'SKU stored length equals visible length',ok:padded===0,n:(6-padded)+' of 6 clean',
+    why:'DATALENGTH(sku) is 18, LEN(sku) is shorter. SQL Server ignores trailing spaces when comparing, so every lookup still works here. Postgres will not be so kind.',
+    jag:'Invisible spaces. SQL Server forgives them. Postgres does not. Neither do I.'});
+  const legacy=src.filter(r=>r.disc===SENT||r.disc>TODAY).length;
+  const now=rows.filter(r=>r.disc===null||r.disc>TODAY).length;
+  c.push({t:'Sellable products, asked the new storefront\u2019s way',ok:now===legacy,n:'legacy app '+legacy+' · new query '+now,
+    why:'Every value copied perfectly, so a row-by-row compare passes. But only the old code knew 1899 meant "never". The new query sees five products discontinued 127 years ago.',
+    jag:'According to this database, nearly everything you sell was discontinued in 1899. I rest.'});
+  return c;
+}
+function checks2(rows,c1){
+  const c=[];
+  c.push({t:'Row count',ok:true,n:'6 in, 6 out',note:'Still green. Still proves very little.'});
+  const f1=c1.filter(x=>!x.ok).length;
+  c.push({t:'Hop 1 checks, re-run against Informix',ok:f1===0,n:(c1.length-f1)+' of '+c1.length+' pass',
+    why:'Nothing in hop 2 repairs hop 1. Errors compound, they do not expire.',
+    jag:'You have moved the same mistakes to a second building. This is called laundering.'});
+  const hits=ORIGIN.filter(o=>{const q=o.sku.toLowerCase();return rows.some(r=>(r.ci?r.sku.toLowerCase():r.sku)===q)}).length;
+  const pad=rows.some(r=>r.sku!==r.sku.trimEnd()), ci=rows[0].ci;
+  c.push({t:'Storefront finds each product by its URL',ok:hits===6,n:hits+' of 6 found (the site sends lowercase SKUs)',
+    why:(!ci?'SQL Server\u2019s default collation ignored case. Postgres text does not, so sq-chk-001 no longer matches SQ-CHK-001. ':'')+(pad?'The padding from hop 1 now counts: Postgres compares the trailing spaces.':''),
+    jag:'The website asks in lowercase. The database answers only to capitals. I respect the pride. Your storefront is empty.'});
+  const bad=rows.filter((r,i)=>r.name!==ORIGIN[i].name).length;
+  c.push({t:'Product names identical, byte for byte',ok:bad===0,n:(6-bad)+' of 6 identical',
+    why:'Accented letters were written in one encoding and read in another. Only rows with non-ASCII characters break, which is why a spot check of the first hundred rows misses it.',
+    jag:'Cr\u00e8me Br\u00fbl\u00e9e has become a crime scene.'});
+  const clash=rows.find(r=>r.id===rows.next);
+  c.push({t:'Canary insert: add one new product',ok:!clash,n:clash?'ERROR: duplicate key, prod_no '+rows.next+' is '+clash.name.split(',')[0]:'inserted as prod_no '+rows.next,
+    why:'The rows were loaded with their keys, but the sequence behind the column still starts at 1.',
+    jag:'You cannot add a product. As opposing counsel, I am delighted.'});
+  return c;
+}
+const esc=s=>String(s).replace(/[&<>]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[m]));
+const skuCell=s=>esc(s.trimEnd())+'<span class="sp">'+'·'.repeat(s.length-s.trimEnd().length)+'</span>';
+function table(stage,rows){
+  const g=state.g, T={
+    ifx:['SERIAL','CHAR(18)','CHAR(40)','MONEY(16,2)','DATETIME…FRACTION(5)','DATE'],
+    mss:['INT IDENTITY',g.pad?'VARCHAR(18)':'VARCHAR(18), untrimmed','VARCHAR(40)',g.money?'DECIMAL(16,2)':'REAL',g.ts?'DATETIME2(5)':'DATETIME','DATE'],
+    pg:['integer identity',g.ci?'citext':'text','text',g.money?'numeric(16,2)':'real',g.ts?'timestamp(5)':'timestamp(3)','date']}[stage];
+  const H=['prod_no','sku','name','price','upd_ts','disc_dt'];
+  let h='<tr>'+H.map((x,i)=>'<th>'+x+'<small>'+T[i]+'</small></th>').join('')+'</tr>';
+  rows.forEach((r,i)=>{const o=ORIGIN[i], live=stage!=='ifx';
+    const cls=[live&&r.id!==r.oid?'bad':'', live&&r.sku!==r.sku.trimEnd()?'warn':'', r.name!==o.name?'bad':'', r.real?'bad':'', r.tsMoved?'bad':'',
+      r.disc===SENT?'warn':(r.disc===null?'ok':'')];
+    const v=[r.id,skuCell(r.sku),esc(r.name),(o.cents/100).toFixed(2),r.ts,r.disc===null?'NULL':r.disc];
+    h+='<tr>'+v.map((x,k)=>'<td class="'+cls[k]+'">'+x+'</td>').join('')+'</tr>'});
+  document.getElementById('rows').innerHTML=h;
+}
+function list(id,cs){
+  document.getElementById(id).innerHTML=cs.map(c=>'<li class="'+(c.ok?'':'fail')+'"><div class="top"><strong>'+esc(c.t)+'</strong><span class="pill">'+(c.ok?'PASS':'FAIL')+'</span></div><div class="num">'+esc(c.n)+'</div>'+
+    (c.ok?(c.note?'<div class="small">'+esc(c.note)+'</div>':''):'<div class="small">'+esc(c.why)+'</div><div class="jag"><b>EL JAGUAR</b> '+esc(c.jag)+'</div>')+'</li>').join('');
+}
+function render(){
+  const g=state.g, r1=hop1(g), r2=hop2(r1,g), c1=checks1(r1), c2=checks2(r2,c1);
+  table(state.stage,{ifx:base(),mss:r1,pg:r2}[state.stage]);
+  list('c1',c1); list('c2',c2);
+  const fails=c1.filter(c=>!c.ok).length+c2.filter(c=>!c.ok&&!c.t.startsWith('Hop 1')).length;
+  const on=G.filter(k=>g[k]).length, v=document.getElementById('verdict');
+  v.className='verdict'+(fails?'':' clear');
+  v.innerHTML=fails?'<h3>Cutover blocked: '+fails+' of 8 real checks fail</h3><p class="small">'+on+' of 8 guards on. Both row counts are green, which is the whole problem with row counts.</p>'
+    :'<h3>Cleared for cutover</h3><p class="jag" style="border:0;padding:0"><b>EL JAGUAR</b> I have examined every row and I object to nothing. Do not speak to me.</p>';
+  G.forEach(k=>document.getElementById('g-'+k).checked=!!g[k]);
+  ['ifx','mss','pg'].forEach(s=>document.getElementById('t-'+s).setAttribute('aria-selected',s===state.stage));
+}
+function start(d){
+  if(d&&d.g)state={g:d.g,stage:d.stage||'pg'};
+  G.forEach(k=>document.getElementById('g-'+k).addEventListener('change',e=>{state.g[k]=e.target.checked;render()}));
+  ['ifx','mss','pg'].forEach(s=>document.getElementById('t-'+s).addEventListener('click',()=>{state.stage=s;render()}));
+  document.getElementById('allOn').addEventListener('click',()=>{G.forEach(k=>state.g[k]=true);render()});
+  document.getElementById('allOff').addEventListener('click',()=>{state.g={};render()});
+  window.claude?.hot?.snapshot?.(()=>state);
+  render();
+}
+if(typeof document!=='undefined'){window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{})}
+</script>
+</body>
+</html>
