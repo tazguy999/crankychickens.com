@@ -92,7 +92,7 @@ table.ls td,table.ls th{text-align:center;}table.ls td:first-child{text-align:le
 </div>
 <script>
 'use strict';
-const BUILD_STAMP='xbawks-2026-12-23h';
+const BUILD_STAMP='xbawks-2026-12-23i';
 function dChicken(x,y,fr,fc=1,talk=false,walk=false){
   ctx.save();ctx.translate(x,y);if(fc<0)ctx.scale(-1,1);
   ctx.globalAlpha=0.18;ctx.fillStyle='#000';ctx.beginPath();ctx.ellipse(0,2,15,4,0,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
@@ -131,6 +131,56 @@ function dHen(x,y,fr,fc=1,talk=false,walk=false){
   ctx.fillStyle='#ffaa33';ctx.fillRect(-6+ls,-2,3,3);ctx.fillRect(3-ls,-2,3,3);
   ctx.restore();
 }
+function dJaguar(x,y,fr,fc=1,talk=false){
+  ctx.save();ctx.translate(x,y);if(fc<0)ctx.scale(-1,1);
+  ctx.globalAlpha=0.18;ctx.fillStyle='#000';ctx.beginPath();ctx.ellipse(0,2,18,5,0,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
+  ctx.translate(0,-Math.sin(fr*0.05)*1.5);
+  ctx.fillStyle='#f4a261';ctx.beginPath();ctx.ellipse(0,-16,18,14,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#8b4513';[[-7,-10],[9,-13],[-2,-24],[12,-22],[3,-15]].forEach(([sx,sy])=>{ctx.beginPath();ctx.arc(sx,sy,3.2,0,Math.PI*2);ctx.fill();});
+  ctx.strokeStyle='#e07840';ctx.lineWidth=4;ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(-14,-12);ctx.quadraticCurveTo(-26,-6+Math.sin(fr*0.08)*8,-32,-14+Math.sin(fr*0.06)*10);ctx.stroke();
+  ctx.fillStyle='#f4a261';ctx.beginPath();ctx.arc(2,-34,12,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.moveTo(-6,-42);ctx.lineTo(-11,-52);ctx.lineTo(-1,-44);ctx.fill();
+  ctx.beginPath();ctx.moveTo(10,-42);ctx.lineTo(15,-52);ctx.lineTo(5,-44);ctx.fill();
+  ctx.fillStyle='white';ctx.beginPath();ctx.arc(-3,-34,6,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.arc(8,-34,6,0,Math.PI*2);ctx.fill();
+  const px=Math.cos(fr*0.1)*1.5,py=Math.sin(fr*0.1)*1.5;
+  ctx.fillStyle='#1a1a2e';ctx.beginPath();ctx.arc(-3+px,-35+py,3,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.arc(8-px,-35-py,3,0,Math.PI*2);ctx.fill();
+  const mo=talk?Math.abs(Math.sin(fr*0.35))*2:0;
+  ctx.strokeStyle='#5c3317';ctx.lineWidth=1.8;ctx.beginPath();ctx.arc(2,-28+mo,4,0.2,Math.PI-0.2);ctx.stroke();
+  ctx.fillStyle='#f4a261';ctx.fillRect(-11,-4,7,5);ctx.fillRect(5,-4,7,5);
+  ctx.restore();
+}
+function dBarb(x,y,fr,fc=1,talk=false){
+  ctx.save();ctx.translate(x,y);if(fc<0)ctx.scale(-1,1);
+  ctx.globalAlpha=0.18;ctx.fillStyle='#000';ctx.beginPath();ctx.ellipse(0,2,13,4,0,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
+  ctx.fillStyle='#7799cc';ctx.beginPath();ctx.moveTo(-12,0);ctx.lineTo(-8,-28);ctx.lineTo(8,-28);ctx.lineTo(12,0);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#ffddbb';ctx.beginPath();ctx.arc(0,-36,9,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#ddd8d0';ctx.beginPath();ctx.arc(0,-43,6,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.arc(0,-38,9,Math.PI,0);ctx.fill();
+  ctx.fillStyle='#1a1a2e';ctx.beginPath();ctx.arc(-3,-37,1.5,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.arc(3,-37,1.5,0,Math.PI*2);ctx.fill();
+  const sm=talk?Math.abs(Math.sin(fr*0.3))*1.5:0;
+  ctx.strokeStyle='#cc6666';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(0,-33+sm,3,0.2,Math.PI-0.2);ctx.stroke();
+  ctx.fillStyle='#ffddbb';ctx.fillRect(-14,-24,4,12);ctx.fillRect(10,-24,4,12);
+  ctx.fillStyle='#556688';ctx.fillRect(-8,0,6,3);ctx.fillRect(2,0,6,3);
+  ctx.restore();
+}
+function dKevin(x,y,fr,fc=1,excited=false){
+  ctx.save();ctx.translate(x,y);if(fc<0)ctx.scale(-1,1);
+  ctx.globalAlpha=0.18;ctx.fillStyle='#000';ctx.beginPath();ctx.ellipse(0,2,13,4,0,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
+  const wig=excited?Math.sin(fr*0.4)*4:Math.sin(fr*0.08)*1;
+  ctx.fillStyle='#a0714a';ctx.beginPath();ctx.ellipse(0,-9,13,8,0,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle='#a0714a';ctx.lineWidth=4;ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(-11,-11);ctx.quadraticCurveTo(-18,-16+wig,-20,-10+wig);ctx.stroke();
+  ctx.fillStyle='#a0714a';ctx.beginPath();ctx.arc(9,-16,8,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#7a5030';ctx.beginPath();ctx.ellipse(4,-22,3,5,0.5,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.ellipse(13,-22,3,5,-0.5,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#1a1a2e';ctx.beginPath();ctx.arc(8,-17,2,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.arc(13,-17,2,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#332211';ctx.beginPath();ctx.arc(16,-14,2.5,0,Math.PI*2);ctx.fill();
+  if(excited){ctx.fillStyle='#ff8888';ctx.beginPath();ctx.ellipse(15,-10,2,3.5,0.3,0,Math.PI*2);ctx.fill();}
+  ctx.fillStyle='#cc3333';ctx.fillRect(2,-13,12,3);
+  ctx.fillStyle='#8a5f3d';ctx.fillRect(-8,-2,3,4);ctx.fillRect(-2,-2,3,4);ctx.fillRect(4,-2,3,4);ctx.fillRect(9,-2,3,4);
+  ctx.restore();
+}
+// ══ NEW: SQUIRRELS ══
 // ══════════════════════════════════════════════════════════════
 // X's AND BAWKS — the engine. Pure and seeded: no drawing, no DOM.
 // Everything (coached, watched, simulated) runs through playDown().
@@ -1613,7 +1663,9 @@ function planScreen(){
 
 // ── the draft, by ranked boards ──
 function boardScreen(){
- SH.view='hub';const D=L.draft,key=weekKey(L),me=SH.mine,start=!!D.startup;
+ const D=L.draft,key=weekKey(L),me=SH.mine,start=!!D.startup;
+ if(start&&!dmSeen())return demoStart();   // first time here: Aunt Barb's orientation film
+ SH.view='hub';
  if(me.draftKey!==key){me.draftKey=key;me.board=[];me.combine={};me.proday={};me.cg={};me.tp={};delete me.scout;delete me.boardReady;}
  if(!me.combine)me.combine={};if(!me.proday)me.proday={};
  me.board=me.board.filter(id=>L.P[id]&&L.P[id].tid===-1);
@@ -1627,6 +1679,7 @@ function boardScreen(){
  h+='<div class="dim">Your picks: <b>'+picks.slice(0,5).map(x=>'#'+x).join(', ')+(picks.length>5?'</b> and '+(picks.length-5)+' more':'</b>')+' of '+D.total+(start?' (the order snakes back and forth)':'')+'. On your turn you get the highest player on your board who is still there'+(start?' and whose position you still have room for':'')+'. When your board runs out, your coach picks. Tryouts left: <b>'+left+'</b> of '+limit+' (one tryout covers a player\'s combine and his pro day; tapes are free).</div>';
  h+='<div class="row">'+(ready?'<button class="big alt" data-a="shboardun">✓ BOARD IS READY (tap to keep editing)</button>':'<button class="big go" data-a="shboardok">✓ MY BOARD IS READY</button>')+'</div>';
  if(w.length)h+='<div class="line">⏳ Not ready yet: <b>'+w.map(t=>esc(hname(t)||T(t).ab)+(t===L.user?' (you)':'')).join(', ')+'</b></div>';
+ if(start)h+='<div class="row"><button class="big alt" data-a="dmplay">🎬 WATCH THE DRAFT DAY FILM</button></div>';
  if(start)h+=iAmCommish()?'<div class="row"><button class="big bad" data-a="shforce">🏈 RUN THE STARTUP DRAFT NOW</button></div><div class="note">You started this league, so you start the draft. Wait until everybody has joined and is ready. Anyone who joins later takes over a team the computer drafted.</div>':'<div class="line">The draft runs when <b>'+esc(hname(boss)||'the commissioner')+'</b> 👑 starts it.</div>';
  else if(w.length&&iAmCommish())h+='<div class="row"><button class="big bad" data-a="shforce">⏩ RUN THE DRAFT WITHOUT THEM</button></div>';
  h+='</div><div class="card"><div class="lbl">MY BOARD ('+me.board.length+')</div>'+(me.board.length?'<table>'+me.board.map((id,i)=>{const p=L.P[id];return'<tr><td>'+(i+1)+'. <span class="tap" data-a="prospect" data-v="'+id+'">'+SPEMO[p.sp]+' '+esc(p.n)+'</span></td><td>'+p.pos+'</td><td>'+view(p).txt+'</td><td class="nw">'+(ready?'':(i?'<button class="sm" data-a="shup" data-v="'+id+'">▲</button>':'')+'<button class="sm bad" data-a="shdel" data-v="'+id+'">✕</button>')+'</td></tr>';}).join('')+'</table>':'<div class="dim">Empty. Tap ＋ on a player below. An empty board means your coach makes every pick.</div>')+'</div>';
@@ -1669,6 +1722,7 @@ function filmStep(){
 
 // ── buttons ──
 function sharedAct(a,v,el){
+ if(demoAct(a))return;
  if(scoutAct(a,v))return;
  if(SH&&combineAct(a,v))return;
  if(a==='family')familyHome();
@@ -2031,6 +2085,118 @@ function scoutAct(a,v){
  else if(a==='pdghost')pdStart(+v,true);
  else if(a==='pdcall')pdCall(v);
  else if(a==='pdquit'){if(PD){if(GM.anim)GM.anim.dead=true;pdReport();}}
+ else return false;
+ return true;
+}
+
+// ══════════════════════════════════════════════════════════════
+// THE DRAFT DAY FILM. A mandatory orientation tape from Aunt Barb, shown the first time a coach
+// lands on the startup draft. Same spirit as the Picklebawk training tapes. It can be skipped,
+// and watched again from the draft screen.
+// ══════════════════════════════════════════════════════════════
+let DM=null;
+const DMK='cc_xbawks_film';
+const dmSeen=()=>{try{return localStorage.getItem(DMK)==='1';}catch(e){return true;}};
+const DEMO=[
+ {k:'title',t:'SO YOU HAVE A FOOTBALL TEAM',c:'Welcome, coach. This is a short film from the Hollowbeak Department of Scouting. Attendance is mandatory. Snacks are still not provided.'},
+ {k:'empty',t:'YOUR TEAM IS EMPTY',c:'You picked a team. Congratulations. It has no players on it. Not one. All 256 players are in one big pool, and a draft decides who gets them.'},
+ {k:'dark',t:'YOU KNOW NOTHING',c:'Every player\'s ratings are a secret. Yes, even Scratchy\'s. You see nothing about a player until you scout him. Tap the magnifying glass 🔎 next to his name to start.'},
+ {k:'tape',t:'STEP 1: WATCH HIS OLD TAPES',c:'High school and college. The tapes are free, and every coach sees the same ones. A small school makes a player look better than he is. Watch whether he got better every year.'},
+ {k:'combine',t:'STEP 2: THE COMBINE',c:'You run the drills yourself. Tap fast for the dash. Time the sled. Catch the balls. A fast player is easy to run fast. A sloppy coach gets a sloppy number. The player does not get slower. Your clipboard gets wronger.'},
+ {k:'proday',t:'STEP 3: THE PRO DAY',c:'He takes the field against the scout team and YOU call twelve plays. Scout a second player at the same position, and the first one comes back as a ghost on the same plays.'},
+ {k:'window',t:'THE WINDOW',c:'Everything you do squeezes the window around his real ratings. Do all of it, perfectly, and you see the truth. You get 16 tryouts. One tryout covers a player\'s combine and his pro day.'},
+ {k:'board',t:'STEP 4: RANK YOUR BOARD',c:'Tap ＋ to put a player on your board. Best one on top. On your turn you get the highest player still there. When your board runs out, your coach picks. Your coach has opinions.'},
+ {k:'ready',t:'STEP 5: SAY YOU ARE READY',c:'Tap MY BOARD IS READY. The commissioner (the one with the crown 👑) starts the draft when everybody is in. Then all 32 rounds happen at once.'},
+ {k:'slogan',t:'SCOUT FIRST. DRAFT SECOND.',c:'Guessing is not a strategy. It is a hobby. This concludes the film. You may now be nervous.'}
+];
+function wrapT(t,x,y,max,size,col,align,lh){ctx.font=size+'px '+FF;ctx.fillStyle=col;ctx.textAlign=align||'left';const words=t.split(' ');let line='',n=0;for(const w of words){const tt=line?line+' '+w:w;if(ctx.measureText(tt).width>max&&line){ctx.fillText(line,x,y+n*(lh||size*1.25));line=w;n++;}else line=tt;}if(line){ctx.fillText(line,x,y+n*(lh||size*1.25));n++;}ctx.textAlign='left';return n;}
+function demoStart(){
+ const m=$('modal');if(m)m.remove();try{localStorage.setItem(DMK,'1');}catch(e){}
+ DM={i:0,st:0,t:0,last:0};if(SH)SH.view='demo';
+ page('<canvas id="c" width="640" height="360"></canvas><div id="say"></div><div id="panel"></div>');
+ C=$('c');ctx=C.getContext('2d');C.addEventListener('pointerdown',()=>{if(DM)demoNext();});
+ demoSlide();requestAnimationFrame(demoLoop);
+}
+function demoSlide(){
+ const s=DEMO[DM.i],last=DM.i===DEMO.length-1;DM.st=0;
+ say('AUNT BARB',esc(s.c));
+ $('panel').innerHTML='<div class="row"><button class="big go" data-a="dmnext">'+(last?'🏈 TO THE DRAFT':'NEXT ▶')+'</button>'+(DM.i?'<button class="big alt" data-a="dmback">◀ BACK</button>':'')+(last?'':'<button class="big alt" data-a="dmskip">SKIP THE FILM</button>')+'</div>';
+ sfx('tap');
+}
+function demoNext(){if(!DM)return;if(DM.i>=DEMO.length-1)return demoEnd();DM.i++;demoSlide();}
+function demoEnd(){DM=null;if(SH)SH.view='hub';hub();}
+function dmBarb(x,y,k,talk){
+ ctx.save();ctx.translate(x,y);ctx.scale(k,k);dBarb(0,0,fr,1,talk);ctx.restore();
+ ctx.fillStyle='#6a4526';ctx.beginPath();ctx.moveTo(x-36,y+6);ctx.lineTo(x-30,y-16*k);ctx.lineTo(x+30,y-16*k);ctx.lineTo(x+36,y+6);ctx.fill();
+ ctx.fillStyle='#ffcc02';ctx.beginPath();ctx.roundRect(x-27,y-8*k-5,54,15,3);ctx.fill();ctx.fillStyle='#6a4526';ctx.font='10px '+FF;ctx.textAlign='center';ctx.fillText('SCOUTING',x,y-8*k+6);ctx.textAlign='left';
+}
+function dmChar(fn,x,y,k,a,b){ctx.save();ctx.translate(x,y);ctx.scale(k,k);fn(0,0,fr,1,a,b);ctx.restore();}
+function demoLoop(ts){
+ if(!DM||!$('c'))return;const dt=Math.min(.05,(ts-DM.last)/1000||.016);DM.last=ts;DM.st+=dt;DM.t+=dt;fr++;
+ const s=DEMO[DM.i],g=ctx,st=DM.st,W=640,H=360;
+ const bg=g.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#2a4560');bg.addColorStop(1,'#101a26');g.fillStyle=bg;g.fillRect(0,0,W,H);
+ g.fillStyle='#0b1220';g.fillRect(0,0,W,30);g.fillRect(0,H-28,W,28);
+ g.font='12px '+FF;g.textAlign='left';g.fillStyle='#ffcc02';g.fillText('HOLLOWBEAK DEPARTMENT OF SCOUTING',12,20);
+ g.textAlign='right';g.fillStyle='#9fb4c8';g.fillText('MANDATORY ORIENTATION · PART '+(DM.i+1)+' OF '+DEMO.length,W-12,20);
+ g.textAlign='left';g.fillStyle='#fff';g.fillText('▶ '+s.t,s.k==='title'||s.k==='slogan'?12:84,H-10);
+ const sec=Math.floor(DM.t);g.textAlign='right';g.fillStyle='#9fb4c8';g.fillText('00:'+String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0'),W-12,H-10);g.textAlign='left';
+ g.fillStyle='rgba(255,204,2,.8)';g.fillRect(0,H-30,W*(DM.i+1)/DEMO.length,2);
+ const head=()=>wrapT(s.t,320,84,580,26,'#ffcc02','center',30);
+ if(s.k==='title'){
+  dmBarb(120,318,3.6,true);g.font='16px '+FF;g.fillStyle='#9fb4c8';g.textAlign='center';g.fillText('AN ORIENTATION FILM',410,86);g.textAlign='left';
+  const n=wrapT(s.t,410,136,380,36,'#ffcc02','center',42);wrapT('What to do before the draft, in ten short parts.',410,150+n*42,340,15,'#fff','center');
+  g.font='12px '+FF;g.fillStyle='#9fb4c8';g.textAlign='center';g.fillText('Running time: too long.  Tap the screen to move along.',410,292);g.textAlign='left';
+ }else if(s.k==='empty'){
+  head();g.fillStyle='#fffdf2';g.beginPath();g.roundRect(60,110,250,200,6);g.fill();g.font='15px '+FF;g.fillStyle='#c02020';g.fillText('ROSTER',76,136);g.fillStyle='#ccd';
+  for(let i=0;i<8;i++){g.fillRect(76,152+i*19,218,2);}g.font='12px '+FF;g.fillStyle='#99a';for(let i=0;i<8;i++)g.fillText((i+1)+'.',78,148+i*19+14);
+  if(st>1){g.save();g.translate(190,220);g.rotate(-.15);g.strokeStyle='#e02a2a';g.lineWidth=4;g.strokeRect(-70,-20,140,40);g.font='26px '+FF;g.fillStyle='#e02a2a';g.textAlign='center';g.fillText('0 OF 32',0,10);g.restore();g.textAlign='left';}
+  dmChar(dChicken,470,290,3.6,false,false);g.font='13px '+FF;g.fillStyle='#fff';g.textAlign='center';g.fillText('Scratchy. Also not on your team. Yet.',470,318);g.textAlign='left';
+ }else if(s.k==='dark'){
+  head();for(let i=0;i<18;i++){const x=70+(i%6)*88,y=118+Math.floor(i/6)*64,on=i===8&&st>2.2;g.fillStyle=on?'#fff3a6':'#1a2636';g.strokeStyle=on?'#ffcc02':'#40566e';g.lineWidth=2;g.beginPath();g.roundRect(x,y,74,52,6);g.fill();g.stroke();
+   g.font='26px '+FF;g.textAlign='center';g.fillStyle=on?'#1a1230':'#5a7088';g.fillText(on?'🔎':'?',x+37,y+36+(on?0:Math.sin(fr*.08+i)*2));}
+  g.textAlign='left';
+ }else if(s.k==='tape'){
+  head();g.fillStyle='#16291e';g.fillRect(70,112,300,190);g.fillStyle='rgba(150,105,40,.22)';g.fillRect(70,112,300,190);g.strokeStyle='rgba(255,255,255,.4)';g.lineWidth=1.5;for(let i=1;i<5;i++){g.beginPath();g.moveTo(70+i*60,112);g.lineTo(70+i*60,302);g.stroke();}
+  const u=(st%3)/3,rx=100+u*230;[[-30,-20],[-30,0],[-30,20],[60,-40],[90,30]].forEach((d,i)=>{g.strokeStyle='#aab2c4';g.lineWidth=3;const X=250+d[0],Y=206+d[1];g.beginPath();g.moveTo(X-6,Y-6);g.lineTo(X+6,Y+6);g.moveTo(X+6,Y-6);g.lineTo(X-6,Y+6);g.stroke();});
+  g.strokeStyle='#ffe14a';g.lineWidth=3;g.beginPath();g.arc(rx,206-Math.sin(u*3.14)*50,10,0,7);g.stroke();g.fillStyle='#b5651d';g.beginPath();g.ellipse(rx+3,206-Math.sin(u*3.14)*50,5,3,0,0,7);g.fill();
+  g.fillStyle='rgba(0,0,0,.12)';for(let y=112+(fr%4);y<302;y+=4)g.fillRect(70,y,300,1);g.font='13px '+FF;g.fillStyle='#fff';g.fillText('▶ PLAY',80,132);g.textAlign='right';g.fillText('HIGH SCHOOL · SENIOR YEAR',362,132);g.textAlign='left';
+  g.fillStyle='#fffdf2';g.beginPath();g.roundRect(400,120,200,150,6);g.fill();wrapT('Eggville High (small school)',412,146,180,14,'#c02020');wrapT('Sophomore: 402 yards',412,190,180,13,'#1a1230');wrapT('Senior: 1,140 yards',412,212,180,13,'#1a1230');if(st>1.5)wrapT('Getting better. Hmm.',412,246,180,14,'#1f9d4d');
+ }else if(s.k==='combine'){
+  head();g.fillStyle='#1d3a2a';g.fillRect(60,112,520,180);for(let i=0;i<=4;i++){const x=90+i*115;g.strokeStyle='rgba(255,255,255,.5)';g.lineWidth=2;g.beginPath();g.moveTo(x,122);g.lineTo(x,282);g.stroke();g.font='13px '+FF;g.fillStyle='rgba(255,255,255,.6)';g.textAlign='center';g.fillText(i*10,x,278);}
+  const u=(st%3.2)/3.2,fx=90+Math.min(1,u*1.25)*460,sx=90+Math.min(1,u*.8)*460;
+  g.globalAlpha=.75;g.fillStyle='#7fd8ff';g.beginPath();g.arc(sx,150,7,0,7);g.fill();g.font='11px '+FF;g.textAlign='left';g.fillText('👻 the last one you timed',sx+12,154);g.globalAlpha=1;
+  dmChar(dKevin,fx,236,2.4,true);g.textAlign='center';g.font='22px '+FF;g.fillStyle='#59d07a';g.fillText(Math.floor(st*3)%2?'TAP!':'TAP! TAP!',320,140);g.textAlign='left';
+ }else if(s.k==='proday'){
+  head();g.fillStyle='#1d3a2a';g.fillRect(60,112,520,180);g.fillStyle='#6fb6ff';g.fillRect(200,112,3,180);g.fillStyle='#ffe14a';g.fillRect(330,112,3,180);
+  for(let i=0;i<5;i++){g.strokeStyle='#ffcc02';g.lineWidth=3;g.fillStyle='#16291e';g.beginPath();g.arc(192,170+i*16,7,0,7);g.fill();g.stroke();}
+  [[214,176],[214,198],[214,220],[270,160],[270,240],[360,150],[390,250]].forEach(d=>{g.strokeStyle='#aab2c4';g.lineWidth=3;g.beginPath();g.moveTo(d[0]-6,d[1]-6);g.lineTo(d[0]+6,d[1]+6);g.moveTo(d[0]+6,d[1]-6);g.lineTo(d[0]-6,d[1]+6);g.stroke();});
+  const u=(st%3)/3,px=192+u*240,py=134+Math.min(1,u*2)*40;g.strokeStyle='#ffe14a';g.lineWidth=3;g.beginPath();g.arc(px,py,11,0,7);g.stroke();g.font='11px '+FF;g.textAlign='center';g.fillStyle='#ffe14a';g.fillText('HIM',px,py-16);
+  const gx=192+u*170,gy2=134+Math.min(1,u*2)*52;g.globalAlpha=.7;g.setLineDash([4,3]);g.strokeStyle='#ff9de0';g.beginPath();g.arc(gx,gy2,11,0,7);g.stroke();g.setLineDash([]);g.fillStyle='#ff9de0';g.fillText('👻 GHOST',gx,gy2+26);g.globalAlpha=1;g.textAlign='left';
+ }else if(s.k==='window'){
+  head();const steps=[['Nothing',null],['Tapes',10],['Pro day',7],['Combine, perfect',0]],k=Math.min(3,Math.floor(st/1.6)%5);
+  ['Speed','Hands','Skill'].forEach((nm2,i)=>{const y=140+i*44,truth=[72,86,83][i],hw=steps[k][1];g.font='15px '+FF;g.fillStyle='#fff';g.textAlign='left';g.fillText(nm2,90,y+12);g.fillStyle='#1a2636';g.fillRect(170,y,330,16);
+   if(hw===null){g.fillStyle='#5a7088';g.textAlign='center';g.fillText('? ? ?',335,y+13);}else{const off=[3,-4,2][i]*(hw/10),lo=truth+off-hw,hi=truth+off+hw;g.fillStyle='#59d07a';g.fillRect(170+lo*3.3,y,Math.max(5,(hi-lo)*3.3),16);g.fillStyle='#fff';g.textAlign='left';g.fillText(hw?Math.round(lo)+'–'+Math.round(hi):''+truth,512,y+13);}});
+  g.textAlign='center';g.font='16px '+FF;g.fillStyle='#ffcc02';g.fillText('You have done: '+steps[k][0],335,292);g.textAlign='left';
+ }else if(s.k==='board'){
+  head();g.fillStyle='#fffdf2';g.beginPath();g.roundRect(150,108,340,190,6);g.fill();g.font='14px '+FF;g.fillStyle='#c02020';g.fillText('MY BOARD',166,132);
+  [['🐔 Scratchy','QB','78'],['🐶 Kevin','RB','70–84'],['🦆 Dolly Combs','WR','66–87']].forEach((r,i)=>{if(st<.5+i*.7)return;const y=160+i*40;g.fillStyle='#eef';g.fillRect(166,y-20,308,32);g.font='15px '+FF;g.fillStyle='#1a1230';g.fillText((i+1)+'. '+r[0],176,y);g.fillStyle='#667';g.fillText(r[1],340,y);g.fillStyle='#1f9d4d';g.fillText(r[2],390,y);});
+  if(st>2.6){g.font='13px '+FF;g.fillStyle='#667';g.fillText('...and then your coach picks.',176,282);}
+ }else if(s.k==='ready'){
+  head();const p=1+Math.sin(fr*.12)*.03;g.save();g.translate(320,190);g.scale(p,p);g.fillStyle='#59d07a';g.strokeStyle='#1a1230';g.lineWidth=3;g.beginPath();g.roundRect(-190,-28,380,56,12);g.fill();g.stroke();g.font='22px '+FF;g.fillStyle='#1a1230';g.textAlign='center';g.fillText('✓ MY BOARD IS READY',0,8);g.restore();
+  g.font='40px serif';g.textAlign='center';g.fillText('👑',320,270);g.font='13px '+FF;g.fillStyle='#fff';g.fillText('The commissioner starts the draft.',320,296);g.textAlign='left';
+ }else{
+  dmBarb(120,318,3.6,true);g.font='18px '+FF;g.fillStyle='#9fb4c8';g.textAlign='center';g.fillText('REMEMBER:',410,96);g.textAlign='left';
+  const p=1+Math.sin(fr*.12)*.02;g.save();g.translate(410,150);g.scale(p,p);const n=wrapT(s.t,0,0,400,34,'#ffcc02','center',38);g.restore();wrapT('Guessing is not a strategy. It is a hobby.',410,160+n*38,360,17,'#fff','center');
+ }
+ if(s.k!=='title'&&s.k!=='slogan'){dmBarb(40,352,1.5,true);}
+ g.fillStyle='rgba(0,0,0,.07)';for(let y=0;y<H;y+=3)g.fillRect(0,y,W,1);g.fillStyle='rgba(255,255,255,.05)';g.fillRect(0,(fr*3)%(H+200)-100,W,6);
+ requestAnimationFrame(demoLoop);
+}
+function demoAct(a){
+ if(a==='dmnext')demoNext();
+ else if(a==='dmback'){if(DM&&DM.i>0){DM.i--;demoSlide();}}
+ else if(a==='dmskip')demoEnd();
+ else if(a==='dmplay')demoStart();
  else return false;
  return true;
 }
