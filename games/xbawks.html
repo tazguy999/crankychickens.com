@@ -92,7 +92,7 @@ table.ls td,table.ls th{text-align:center;}table.ls td:first-child{text-align:le
 </div>
 <script>
 'use strict';
-const BUILD_STAMP='xbawks-2026-12-23i';
+const BUILD_STAMP='xbawks-2026-12-23j';
 function dChicken(x,y,fr,fc=1,talk=false,walk=false){
   ctx.save();ctx.translate(x,y);if(fc<0)ctx.scale(-1,1);
   ctx.globalAlpha=0.18;ctx.fillStyle='#000';ctx.beginPath();ctx.ellipse(0,2,15,4,0,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
@@ -1453,7 +1453,11 @@ function animate(ev,pre,done){
   drawField(cam,los,pre.ball+pre.dist,G.tid[o],G.tid[d]);
   for(const e of S.ents){if(e.off)continue;const p=at(e.k,tt);drawX(fx(los+p[1],cam),fy(p[2]),T(G.tid[d]).c1,e.spy);}
   for(const e of S.ents){if(!e.off)continue;const p=at(e.k,tt);drawO(fx(los+p[1],cam),fy(p[2]),T(G.tid[o]).c1,e.l,false);}
-  if(GM.ghosts)GM.ghosts.forEach((gh,i)=>{if(!gh.e)return;const gp=at(gh.e.k,Math.min(t,gh.S.T)),gx=fx(los+gp[1],cam),gyy=fy(gp[2]);ctx.globalAlpha=.75;ctx.lineWidth=3;ctx.setLineDash([4,3]);ctx.strokeStyle=gh.col;ctx.beginPath();ctx.arc(gx,gyy,12,0,7);ctx.stroke();ctx.setLineDash([]);ctx.font='11px '+FF;ctx.textAlign='center';ctx.fillStyle=gh.col;ctx.fillText('👻'+gh.lab,gx,gyy-28-i*12);ctx.textAlign='left';ctx.globalAlpha=1;});
+  if(GM.ghosts)GM.ghosts.forEach((gh,i)=>{if(!gh.e)return;const gp=at(gh.e.k,Math.min(t,gh.S.T)),gx=fx(los+gp[1],cam),gyy=fy(gp[2]);ctx.globalAlpha=.75;ctx.lineWidth=3;ctx.setLineDash([4,3]);ctx.strokeStyle=gh.col;ctx.beginPath();ctx.arc(gx,gyy,12,0,7);ctx.stroke();ctx.setLineDash([]);ctx.font='11px '+FF;ctx.textAlign='center';ctx.fillStyle=gh.col;ctx.fillText('👻'+gh.lab,gx,gyy-28-i*12);
+   // a passer's ghost brings his receiver and the ball, so the whole play can be compared
+   for(const x of gh.ex||[]){const xp=at(x.k,Math.min(t,gh.S.T)),xx=fx(los+xp[1],cam),xy=fy(xp[2]);ctx.lineWidth=2.5;ctx.setLineDash([3,3]);ctx.beginPath();ctx.arc(xx,xy,9,0,7);ctx.stroke();ctx.setLineDash([]);ctx.fillText(x.l||'',xx,xy+4);}
+   if(gh.ball){const bb=at4(gh.S.ball,Math.min(t,gh.S.T)),bx=fx(los+bb[1],cam),by=fy(bb[2])-(bb[3]||0);ctx.fillStyle=gh.col;ctx.beginPath();ctx.ellipse(bx,by,6,3.5,0,0,7);ctx.fill();ctx.strokeStyle='#0b1220';ctx.lineWidth=1;ctx.stroke();}
+   ctx.textAlign='left';ctx.globalAlpha=1;});
   if(HL&&HL.e){const hp=at(HL.e.k,tt),hx=fx(los+hp[1],cam),hy=fy(hp[2]);ctx.lineWidth=3;ctx.strokeStyle='#ffe14a';ctx.beginPath();ctx.arc(hx,hy,13,0,7);ctx.stroke();ctx.font='12px '+FF;ctx.textAlign='center';ctx.lineWidth=4;ctx.strokeStyle='#0b1220';ctx.strokeText(HL.lab,hx,hy-17);ctx.fillStyle='#ffe14a';ctx.fillText(HL.lab,hx,hy-17);ctx.textAlign='left';}
   drawBall(fx(los+b[1],cam),fy(b[2]),b[3]||0);
   if(S.flag&&tt>=S.flag.t){ctx.fillStyle='#ffe14a';ctx.save();ctx.translate(fx(los+S.flag.x,cam),fy(S.flag.y)-Math.max(0,20-(tt-S.flag.t)*60));ctx.rotate(tt*6);ctx.fillRect(-6,-6,12,12);ctx.restore();}
@@ -1989,7 +1993,7 @@ function pdNext(){
  let h='';
  if(sc){pdHead();drawSet();const kk=OFF[sc.off].k==='fg'?(100-sc.start+17)+'-yard field goal':OFF[sc.off].n;
   $('panel').innerHTML='<div class="row"><button class="big go" data-a="pdcall" data-v="@">▶ RUN IT: '+kk+(K?'':' vs '+defName(sc.def))+'</button><button class="big alt" data-a="pdquit">✕ END THE PRO DAY</button></div>';
-  say(PD.n?'SNAP '+(PD.n+1):'PRO DAY VS GHOSTS',(PD.last?PD.last+'<br>':'')+(PD.n?'':'Same plays, same defense, fresh luck. He is the yellow ring. The dotted rings are the other '+POSNAME[p.pos].toLowerCase()+'s you scouted, on this same play. '));return;}
+  say(PD.n?'SNAP '+(PD.n+1):'PRO DAY VS GHOSTS',(PD.last?PD.last+'<br>':'')+(PD.n?'':'Same plays, same defense, fresh luck. He is the yellow ring. The dotted rings are the other '+POSNAME[p.pos].toLowerCase()+'s you scouted, on this same play'+(p.pos==='QB'?', each with his own receiver and his own ball':p.pos==='WR'||p.pos==='TE'?', each with the ball thrown to him':'')+'. '));return;}
  if(K){h='<div class="pl">KICKS</div><div class="pg">'+[25,35,45,55].map(d=>b('fg',{n:d+'-yard field goal',d:d<=30?'A short one.':d<=40?'He should make these.':d<=50?'A long one.':'From way out.',k:'fg'},'fg:'+d)).join('')+b('punt',OFF.punt)+'</div>';}
  else if(G.isDef)h='<div class="pl">YOUR DEFENSE</div><div class="pg">'+DEFKEYS.map(k=>b(k,DEF[k])).join('')+'</div>';
  else{const pl=SCOUTPLAYS[p.pos],r=pl.filter(k=>OFF[k].k==='run'),ps=pl.filter(k=>OFF[k].k==='pass');h=(r.length?'<div class="pl">RUN</div><div class="pg">'+r.map(k=>b(k,OFF[k])).join('')+'</div>':'')+(ps.length?'<div class="pl">PASS</div><div class="pg">'+ps.map(k=>b(k,OFF[k])).join('')+'</div>':'');}
@@ -2008,7 +2012,7 @@ function pdCall(v){
  if(!OFF[off]||(def&&!DEF[def]&&!STD[def]))return;
  const pre={ball:ball,poss:G.isDef?1:0,dist:Math.min(10,100-ball)};
  const ev=scoutSnap(G,off,def,ball,force);
- GM.ghosts=sc&&ev.grade!=null?PD.ghosts.filter(g=>g.s[PD.n]).map(g=>{const S2=buildScript(g.s[PD.n]);return{S:S2,e:scoutEnt(S2,g.s[PD.n],p.pos),col:g.col,lab:short(g.p.n)};}):null;
+ GM.ghosts=sc&&ev.grade!=null?PD.ghosts.filter(g=>g.s[PD.n]).map(g=>{const S2=buildScript(g.s[PD.n]);const gev=g.s[PD.n],pass=p.pos==='QB'||p.pos==='WR'||p.pos==='TE',tg=p.pos==='QB'&&gev.slot?S2.ents.filter(e=>e.off&&e.r===gev.slot):[];return{S:S2,e:scoutEnt(S2,gev,p.pos),ex:tg,ball:pass,col:g.col,lab:short(g.p.n)};}):null;
  GM.busy=true;$('panel').innerHTML='<div class="note">Offense: <b>'+OFF[off].n+'</b> &nbsp;·&nbsp; Defense: <b>'+defName(ev.def||def)+'</b> &nbsp;<span class="dim">(tap the field to skip)</span></div>';
  say('','…');sfx('snap');
  animate(ev,pre,()=>{
