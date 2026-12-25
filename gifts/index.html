@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Cranky Chickens Delivery Service</title>
+<link rel="icon" href="/brand/cranky-chickens-favicon.png">
+<style>
+  /* One world: the coop at night, lit for Christmas. Gold for money and actions, pine for done, berry for trouble. */
+  :root{color-scheme:dark;--bg:#1a1024;--card:#2a1d3a;--card2:#34254a;--ink:#f6ead6;--gold:#ffb703;--gold-ink:#2a1800;--dim:rgba(255,255,255,.72);--pine:#8fd694;--berry:#ff8a7a;--line:rgba(255,255,255,.14);--hand:"Patrick Hand","Comic Sans MS","Chalkboard SE",system-ui,sans-serif}
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:18px;line-height:1.4}
+  .wrap{max-width:640px;margin:0 auto;padding:16px 16px 120px}
+  h1{font-family:var(--hand);font-weight:400;font-size:1.9em;line-height:1.05;margin:0;color:var(--gold);text-wrap:balance}
+  h2{font-family:var(--hand);font-weight:400;font-size:1.45em;line-height:1.1;margin:0 0 6px;text-wrap:balance}
+  p{margin:0 0 8px}
+  .sub{color:var(--dim);font-size:.9em}
+  .logo{display:block;width:190px;max-width:60%;height:auto;margin:0 0 10px}
+  .card{background:var(--card);border-radius:16px;padding:16px;margin:14px 0 0}
+  button{font:inherit;min-height:52px;padding:10px 16px;border-radius:14px;border:2px solid #000;background:#5a4330;color:var(--ink);cursor:pointer}
+  button.go{background:var(--gold);color:var(--gold-ink);font-weight:700;width:100%}
+  button.ghost{background:transparent;border-color:rgba(255,255,255,.4)}
+  button[disabled]{opacity:.4;cursor:default}
+  button:focus-visible,textarea:focus-visible{outline:3px solid #fff;outline-offset:2px}
+  [hidden]{display:none!important}
+  #msg{position:sticky;top:0;z-index:6;background:#5c1f1f;color:#fff;padding:10px 14px;border-radius:0 0 12px 12px;font-size:.9em}
+  .lights{display:flex;gap:10px;margin:0 0 12px;font-size:.8em;letter-spacing:6px;color:var(--gold)}
+  /* who are you */
+  .who{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+  .who button{display:flex;align-items:center;gap:10px;text-align:left;font-family:var(--hand);font-size:1.25em;min-height:64px}
+  .who .bird{font-size:1.3em;line-height:1}
+  /* budget bar */
+  .bar{position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 0 8px;margin-top:6px}
+  .bar .nums{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+  .bar .left{font-family:var(--hand);font-size:1.5em;color:var(--gold);font-variant-numeric:tabular-nums}
+  .bar .track{height:12px;border-radius:6px;background:rgba(255,255,255,.15);overflow:hidden;margin-top:6px}
+  .bar .track i{display:block;height:100%;width:0;background:var(--gold);transition:width .3s}
+  /* menu */
+  ul.menu{list-style:none;margin:0;padding:0}
+  ul.menu>li{display:flex;gap:12px;align-items:center;padding:14px 0;border-top:1px solid var(--line)}
+  ul.menu>li:first-child{border-top:0}
+  .menu .face{font-size:1.7em;line-height:1;flex:none;width:1.3em;text-align:center}
+  .menu .what{flex:1;min-width:0}
+  .menu .what b{display:block;font-family:var(--hand);font-weight:400;font-size:1.2em;line-height:1.15}
+  .menu .what span{display:block;color:var(--dim);font-size:.8em;line-height:1.3}
+  .menu li.on .what b{color:var(--gold)}
+  .step{display:flex;align-items:center;gap:6px;flex:none}
+  .step button{min-height:44px;width:44px;padding:0;font-size:1.3em;line-height:1;border-radius:12px}
+  .step output{min-width:2.9em;text-align:center;font-variant-numeric:tabular-nums;font-weight:700}
+  .tag{display:inline-block;white-space:nowrap;font-size:.62em;letter-spacing:.6px;text-transform:uppercase;color:var(--gold-ink);background:var(--gold);border-radius:999px;padding:2px 10px;margin-bottom:8px}
+  label{display:block;font-weight:700;margin:0 0 6px}
+  textarea{width:100%;min-height:5em;font:inherit;padding:10px;border-radius:12px;border:2px solid rgba(255,255,255,.35);background:#120a1a;color:var(--ink)}
+  .send{position:fixed;left:0;right:0;bottom:0;z-index:5;background:linear-gradient(transparent,var(--bg) 30%);padding:26px 16px 16px}
+  .send .in{max-width:608px;margin:0 auto}
+  /* receipt and list */
+  ul.lines{list-style:none;margin:8px 0 0;padding:0}
+  ul.lines li{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px dashed var(--line)}
+  ul.lines li:first-child{border-top:0}
+  ul.lines .amt{font-variant-numeric:tabular-nums;font-weight:700;flex:none}
+  .total{display:flex;justify-content:space-between;border-top:2px solid var(--gold);margin-top:6px;padding-top:8px;font-weight:700}
+  .note{background:var(--card2);border-radius:12px;padding:10px 12px;margin-top:10px;font-family:var(--hand);font-size:1.1em;overflow-wrap:anywhere}
+  .pill{display:inline-block;font-size:.72em;padding:3px 10px;border-radius:999px;background:rgba(255,255,255,.1);vertical-align:middle;margin-left:6px;font-family:system-ui,sans-serif}
+  .pill.ok{background:rgba(143,214,148,.22);color:var(--pine)}
+  .pill.wait{background:rgba(255,138,122,.2);color:var(--berry)}
+  .rowbtn{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .rowbtn button{flex:1 1 140px}
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="msg" hidden role="alert"></div>
+<div class="wrap" id="app"><p class="sub">Waking the chickens&hellip;</p></div>
+<script>
+(function(){
+'use strict';
+var API='/.netlify/functions/gifts';
+var BUDGET=100, STEP=25;
+var FROM='Nick and Cecily';
+
+var PEOPLE=[
+  {id:'dejon',name:'Dejon',bird:'🐔'},
+  {id:'melvin',name:'Melvin',bird:'🐓'},
+  {id:'mike',name:'Mike',bird:'🦃'},
+  {id:'corey',name:'Corey',bird:'🐤'},
+  {id:'jeannette',name:'Jeannette',bird:'🐣'},
+  {id:'farrah',name:'Farrah',bird:'🐥'}
+];
+
+// The menu everyone sees.
+var MENU=[
+  {id:'doordash',face:'🍔',name:'Dinner delivered',about:'DoorDash gift card. Nobody cooks tonight.'},
+  {id:'restaurant',face:'🍝',name:'Night out',about:'Gift card to a restaurant you pick. Name it in the note.'},
+  {id:'amazon',face:'📦',name:'Amazon',about:'Gift card for whatever you have been eyeing.'},
+  {id:'coffee',face:'☕',name:'Coffee run',about:'Starbucks, Dunkin or your local spot.'},
+  {id:'movies',face:'🍿',name:'Movie night',about:'Theater gift card, popcorn money included.'},
+  {id:'streaming',face:'📺',name:'Streaming',about:'Netflix, Disney+, Audible or similar. Name it in the note.'},
+  {id:'spa',face:'💆',name:'Spa or massage',about:'Gift card to a spa near you.'},
+  {id:'hardware',face:'🔨',name:'Hardware store',about:'Home Depot, Menards or Lowe\u2019s.'},
+  {id:'books',face:'📚',name:'Books',about:'Bookstore or Kindle gift card.'},
+  {id:'target',face:'🎯',name:'Target',about:'Gift card, good for almost anything.'},
+  {id:'cash',face:'🌽',name:'Cold hard corn',about:'Cash by Venmo, Zelle or Apple Cash. Spend it on anything.'},
+  {id:'surprise',face:'🎁',name:'Chicken\u2019s choice',about:'Let the chickens surprise you.'}
+];
+// Extra items that only one person sees, at the top of their menu. "hide" drops a general item they replace.
+var EXTRA={
+  jeannette:{hide:['spa'],items:[
+    {id:'slush',face:'💸',name:'Mama slush fund',about:'Cash for you only. Not for diapers, not for groceries, not for the kids. No receipts.'},
+    {id:'spa-day',face:'💆',name:'Spa day near home',about:'Massage, facial or nails at a spa close to you. Use it whenever you are ready.'},
+    {id:'cleaning',face:'🧹',name:'House cleaning visit',about:'Money toward a cleaning service. Someone else scrubs.'}
+  ]}
+};
+
+var app=document.getElementById('app'), msgEl=document.getElementById('msg');
+var S={me:null,cart:{},note:'',order:null,view:'who',busy:false,key:'',orders:null};
+
+// ── small helpers ───────────────────────────────────────────
+function h(tag,attrs){
+  var el=document.createElement(tag),i,k;
+  if(attrs) for(k in attrs){ if(attrs[k]==null||attrs[k]===false) continue;
+    if(k==='class') el.className=attrs[k]; else if(k==='text') el.textContent=attrs[k];
+    else if(k.slice(0,2)==='on') el.addEventListener(k.slice(2),attrs[k]);
+    else el.setAttribute(k,attrs[k]===true?'':attrs[k]); }
+  for(i=2;i<arguments.length;i++){ var c=arguments[i]; if(c==null||c===false) continue;
+    if(Array.isArray(c)) c.forEach(function(x){ if(x) el.appendChild(x); });
+    else el.appendChild(typeof c==='string'?document.createTextNode(c):c); }
+  return el;
+}
+function say(text){ if(!text){ msgEl.hidden=true; return; } msgEl.textContent=text; msgEl.hidden=false; }
+function money(n){ return '$'+n; }
+function person(id){ for(var i=0;i<PEOPLE.length;i++) if(PEOPLE[i].id===id) return PEOPLE[i]; return null; }
+function menuFor(id){
+  var x=EXTRA[id], out=[], i;
+  if(x) for(i=0;i<x.items.length;i++){ var e=Object.assign({},x.items[i]); e.mine=true; out.push(e); }
+  for(i=0;i<MENU.length;i++) if(!x||x.hide.indexOf(MENU[i].id)<0) out.push(MENU[i]);
+  return out;
+}
+function spent(){ var t=0,k; for(k in S.cart) t+=S.cart[k]; return t; }
+function remember(id){ try{ if(id) localStorage.setItem('cc_gift_me',id); else localStorage.removeItem('cc_gift_me'); }catch(e){} }
+function recall(){ try{ return localStorage.getItem('cc_gift_me')||''; }catch(e){ return ''; } }
+function when(t){ try{ return new Date(t).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}); }catch(e){ return ''; } }
+
+function call(body){
+  return fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
+    .then(function(r){ return r.json().then(function(j){ j.status=r.status; return j; }); })
+    .catch(function(){ return {error:'The chickens could not reach the coop. Check your signal and try again.'}; });
+}
+
+// ── screens ─────────────────────────────────────────────────
+function header(line){
+  return h('header',null,
+    h('img',{class:'logo',src:'/brand/cranky-chickens-logo.png',alt:'Cranky Chickens',width:'1133',height:'402'}),
+    h('div',{class:'lights','aria-hidden':'true',text:'● ● ● ● ● ● ●'}),
+    h('h1',{text:'Delivery Service'}),
+    line?h('p',{class:'sub',text:line,style:'margin-top:8px'}):null);
+}
+
+function viewWho(){
+  return [header('Merry Christmas from '+FROM+'. You get '+money(BUDGET)+' to spend. Pick what you want and the chickens deliver it.'),
+    h('section',{class:'card'},
+      h('h2',{text:'Who are you?'}),
+      h('div',{class:'who'},PEOPLE.map(function(p){
+        return h('button',{type:'button',onclick:function(){ choose(p.id); }},h('span',{class:'bird','aria-hidden':'true',text:p.bird}),p.name);
+      })))];
+}
+
+function viewMenu(){
+  var p=S.me, left=BUDGET-spent(), items=menuFor(p.id), firstMine=true;
+  var list=h('ul',{class:'menu'},items.map(function(it){
+    var amt=S.cart[it.id]||0;
+    var tag=it.mine&&firstMine?h('span',{class:'tag',text:'Just for '+p.name}):null; if(it.mine) firstMine=false;
+    return h('li',{class:amt?'on':''},
+      h('span',{class:'face','aria-hidden':'true',text:it.face}),
+      h('div',{class:'what'},tag,h('b',{text:it.name}),h('span',{text:it.about})),
+      h('div',{class:'step'},
+        h('button',{type:'button','aria-label':'Take '+money(STEP)+' off '+it.name,disabled:!amt,onclick:function(){ bump(it.id,-STEP); },text:'\u2212'}),
+        h('output',{'aria-label':it.name+' amount',text:money(amt)}),
+        h('button',{type:'button','aria-label':'Add '+money(STEP)+' to '+it.name,disabled:left<STEP,onclick:function(){ bump(it.id,STEP); },text:'+'})));
+  }));
+  var note=h('textarea',{id:'note',maxlength:'240',placeholder:'Which restaurant? Which store? Anything else?',oninput:function(e){ S.note=e.target.value; }});
+  note.value=S.note;
+  return [header(null),
+    h('p',{style:'margin-top:10px'},'Hi '+p.name+'. Tap + to put money on anything you like. Split it or spend it all in one place. ',
+      h('a',{href:'#',style:'color:#8ecae6',onclick:function(e){ e.preventDefault(); S.me=null; remember(''); S.view='who'; draw(); },text:'Not '+p.name+'?'})),
+    h('div',{class:'bar'},
+      h('div',{class:'nums'},h('span',{class:'left','aria-live':'polite',text:money(left)+' left'}),h('span',{class:'sub',text:'of '+money(BUDGET)})),
+      h('div',{class:'track'},h('i',{style:'width:'+Math.round(spent()/BUDGET*100)+'%'}))),
+    h('section',{class:'card'},list),
+    h('section',{class:'card'},h('label',{for:'note',text:'Note for the chickens'}),note),
+    h('div',{class:'send'},h('div',{class:'in'},
+      h('button',{type:'button',class:'go',disabled:!spent()||S.busy,onclick:send,
+        text:S.busy?'Sending\u2026':(spent()?'Send my '+money(spent())+' order to the chickens':'Pick something first')})))];
+}
+
+function receipt(o){
+  return [h('ul',{class:'lines'},o.items.map(function(it){ return h('li',null,h('span',{text:it.name}),h('span',{class:'amt',text:money(it.amount)})); })),
+    h('div',{class:'total'},h('span',{text:'Total'}),h('span',{text:money(o.total)})),
+    o.note?h('div',{class:'note',text:'\u201C'+o.note+'\u201D'}):null];
+}
+
+function viewDone(){
+  var o=S.order, p=S.me;
+  return [header(null),
+    h('section',{class:'card'},
+      h('h2',{text:o.bought?'Your gift is on its way, '+p.name+'!':'Order received, '+p.name+'!'}),
+      h('p',{class:'sub',text:o.bought?'The chickens have picked it up. Watch your texts and email.':'The chickens have it. '+FROM+' will send your gift by text or email.'}),
+      receipt(o),
+      o.bought?null:h('div',{class:'rowbtn'},h('button',{type:'button',class:'ghost',onclick:function(){ edit(); },text:'Change my order'})))];
+}
+
+function viewList(){
+  var by={}, total=0, bought=0, n=0;
+  (S.orders||[]).forEach(function(o){ by[o.person]=o; });
+  var cards=PEOPLE.map(function(p){
+    var o=by[p.id];
+    if(o){ n++; total+=o.total; if(o.bought) bought++; }
+    return h('section',{class:'card'},
+      h('h2',null,p.bird+' '+p.name,
+        h('span',{class:'pill '+(o?(o.bought?'ok':'wait'):''),text:o?(o.bought?'Bought':'To buy'):'No order yet'})),
+      o?h('p',{class:'sub',text:'Ordered '+when(o.at)}):null,
+      o?receipt(o):null,
+      o?h('div',{class:'rowbtn'},h('button',{type:'button',class:o.bought?'ghost':'go',onclick:function(){ mark(p.id,!o.bought); },text:o.bought?'Undo bought':'Mark as bought'})):null);
+  });
+  return [header('The order book. Only this link can see it.'),
+    h('section',{class:'card'},
+      h('h2',{text:n+' of '+PEOPLE.length+' orders in'}),
+      h('p',{class:'sub',text:money(total)+' ordered so far. '+bought+' bought. Marking an order as bought locks it.'}),
+      h('div',{class:'rowbtn'},
+        h('button',{type:'button',class:'ghost',onclick:loadList,text:'Refresh'}),
+        h('button',{type:'button',class:'ghost',onclick:copyList,text:'Copy the list'}))),
+    cards];
+}
+
+function draw(){
+  var v=S.view==='list'?viewList():S.view==='menu'?viewMenu():S.view==='done'?viewDone():viewWho();
+  app.textContent='';
+  (function add(x){ if(Array.isArray(x)) x.forEach(add); else if(x) app.appendChild(x); })(v);
+}
+
+// ── actions ─────────────────────────────────────────────────
+function choose(id){
+  S.me=person(id); if(!S.me){ S.view='who'; draw(); return; }
+  remember(id); S.cart={}; S.note=''; say('');
+  app.textContent=''; app.appendChild(h('p',{class:'sub',text:'Checking the order book\u2026'}));
+  call({action:'mine',person:id}).then(function(r){
+    S.order=r.order||null;
+    S.view=S.order?'done':'menu';
+    if(r.error) say(r.error);
+    draw(); window.scrollTo(0,0);
+  });
+}
+function bump(id,by){
+  var cur=S.cart[id]||0, next=cur+by;
+  if(next<0||spent()+by>BUDGET) return;
+  if(next) S.cart[id]=next; else delete S.cart[id];
+  var y=window.scrollY; draw(); window.scrollTo(0,y);
+}
+function edit(){
+  S.cart={}; S.order.items.forEach(function(it){ S.cart[it.id]=it.amount; });
+  S.note=S.order.note||''; S.view='menu'; draw(); window.scrollTo(0,0);
+}
+function send(){
+  if(S.busy||!spent()) return;
+  var items=menuFor(S.me.id).filter(function(it){ return S.cart[it.id]; }).map(function(it){ return {id:it.id,name:it.name,amount:S.cart[it.id]}; });
+  S.busy=true; say(''); draw();
+  call({action:'order',person:S.me.id,name:S.me.name,items:items,note:S.note}).then(function(r){
+    S.busy=false;
+    if(r.order&&!r.error){ S.order=r.order; S.view='done'; }
+    else { say(r.error||'That did not save. Try again.'); if(r.order){ S.order=r.order; S.view='done'; } }
+    draw(); window.scrollTo(0,0);
+  });
+}
+function loadList(){
+  say('');
+  call({action:'list',key:S.key}).then(function(r){
+    if(r.error){ say(r.error); S.orders=[]; } else S.orders=r.orders||[];
+    draw();
+  });
+}
+function mark(id,on){
+  call({action:'bought',key:S.key,person:id,bought:on}).then(function(r){ if(r.error) say(r.error); loadList(); });
+}
+function copyList(){
+  var by={}; (S.orders||[]).forEach(function(o){ by[o.person]=o; });
+  var text=PEOPLE.map(function(p){
+    var o=by[p.id]; if(!o) return p.name+': no order yet';
+    return p.name+(o.bought?' (bought)':'')+': '+o.items.map(function(it){ return it.name+' '+money(it.amount); }).join(', ')+(o.note?' \u2014 note: '+o.note:'');
+  }).join('\n');
+  if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function(){ say('Copied.'); setTimeout(function(){ say(''); },1500); },function(){ say('Could not copy. Take a screenshot.'); });
+  else say('Could not copy. Take a screenshot.');
+}
+
+// ── start ───────────────────────────────────────────────────
+function start(){
+  var m=/^#list-([A-Za-z0-9]{8,40})$/.exec(location.hash||'');
+  if(m){ S.key=m[1]; S.view='list'; S.orders=[]; draw(); loadList(); return; }
+  var id=recall();
+  if(id&&person(id)) choose(id); else { S.view='who'; draw(); }
+}
+window.addEventListener('hashchange',start);
+start();
+})();
+</script>
+</body>
+</html>

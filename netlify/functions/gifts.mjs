@@ -1,0 +1,132 @@
+// ─────────────────────────────────────────────────────────────
+//  gifts.mjs  —  Netlify function (v2) + Netlify Blobs
+//  Cranky Chickens Delivery Service: each person on the gift page picks what they want, inside a budget.
+//  Their order is kept here so the gift-giver can read the list and buy the gifts.
+//
+//  Anyone who has the page can place or change an order for a name on it. Only the list code can read
+//  every order or mark one as bought. The list code is not in this repo: only its SHA-256 is.
+//  Once an order is marked bought it is locked, so nobody changes it after the gift is on its way.
+//
+//  POST /.netlify/functions/gifts   (same-origin JSON)
+//    {action:'mine', person}                         → {order|null}
+//    {action:'order', person, name, items, note}     → {order}
+//    {action:'list', key}                            → {orders}            list code only
+//    {action:'bought', key, person, bought}          → {order}             list code only
+//  GET  /.netlify/functions/gifts                    → {ok:true, storage:true}   health check
+// ─────────────────────────────────────────────────────────────
+import { getStore } from '@netlify/blobs';
+import { createHash, timingSafeEqual } from 'node:crypto';
+
+const STORE = 'gift-orders';
+export const BUDGET = 100;
+const STEP = 5;
+const MAX_PEOPLE = 12;
+const MAX_BODY = 6000;
+const LIST_KEY_SHA256 = '3993dee27cd1c994238dab020b9b956ebacd6bdade47f6d4bed8ae387a0dc746';
+
+const json = (o, status = 200) => new Response(JSON.stringify(o), {
+  status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
+});
+
+// In-memory rate limit: a speed bump, not a wall (it resets with the function instance).
+const hits = new Map();
+function limited(ip, bucket, max) {
+  const k = bucket + ':' + ip, now = Date.now();
+  const a = (hits.get(k) || []).filter(t => now - t < 60000);
+  if (a.length >= max) { hits.set(k, a); return true; }
+  a.push(now); hits.set(k, a);
+  if (hits.size > 5000) hits.clear();
+  return false;
+}
+
+const str = (v, max) => typeof v === 'string' ? v.replace(/[\x00-\x1F\x7F<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max) : '';
+const personOk = v => typeof v === 'string' && /^[a-z]{2,12}$/.test(v);
+
+function keyOk(key) {
+  if (typeof key !== 'string' || key.length > 40) return false;
+  const got = createHash('sha256').update(key.toUpperCase().replace(/[^A-Z0-9]/g, '')).digest();
+  return timingSafeEqual(got, Buffer.from(LIST_KEY_SHA256, 'hex'));
+}
+
+// Turn whatever the page sent into a clean list of items. Returns a string (the problem) if it is not usable.
+export function cleanItems(items) {
+  if (!Array.isArray(items) || !items.length) return 'Pick at least one thing.';
+  if (items.length > 8) return 'That is too many things.';
+  const seen = new Set(), out = [];
+  let total = 0;
+  for (const it of items) {
+    const id = it && typeof it.id === 'string' && /^[a-z][a-z0-9-]{1,23}$/.test(it.id) ? it.id : '';
+    const name = str(it && it.name, 60), amount = it && it.amount;
+    if (!id || !name || seen.has(id)) return 'That order did not look right. Reload the page and try again.';
+    if (!Number.isInteger(amount) || amount < STEP || amount > BUDGET || amount % STEP) return 'That amount did not look right.';
+    seen.add(id); total += amount; out.push({ id, name, amount });
+  }
+  if (total > BUDGET) return 'That is over the $' + BUDGET + ' budget.';
+  return { items: out, total };
+}
+
+export async function handle(method, origin, host, text, store, ip) {
+  if (method === 'GET') {
+    await store.setJSON('_health', { t: Date.now() });
+    return json({ ok: true, storage: !!(await store.get('_health', { type: 'json' })) });
+  }
+  if (method !== 'POST') return json({ error: 'Method not allowed' }, 405);
+  if (origin) { let h = ''; try { h = new URL(origin).host; } catch {} if (h !== host) return json({ error: 'Wrong origin' }, 403); }
+  if (limited(ip, 'all', 60)) return json({ error: 'Too many requests. Slow down!' }, 429);
+  if (text.length > MAX_BODY) return json({ error: 'That is too big.' }, 413);
+  let body; try { body = JSON.parse(text); } catch { return json({ error: 'Invalid JSON' }, 400); }
+  if (!body || typeof body !== 'object') return json({ error: 'Invalid JSON' }, 400);
+  const { action } = body;
+
+  if (action === 'list' || action === 'bought') {
+    if (!keyOk(body.key)) {
+      if (limited(ip, 'badkey', 8)) return json({ error: 'Too many tries. Wait a minute.' }, 429);
+      return json({ error: 'That list link is not right.' }, 403);
+    }
+    if (action === 'list') {
+      const { blobs } = await store.list({ prefix: 'order/' });
+      const orders = [];
+      for (const b of blobs.slice(0, MAX_PEOPLE)) { const o = await store.get(b.key, { type: 'json' }); if (o) orders.push(o); }
+      return json({ orders });
+    }
+    if (!personOk(body.person)) return json({ error: 'Who?' }, 400);
+    const order = await store.get('order/' + body.person, { type: 'json' });
+    if (!order) return json({ error: 'No order from them yet.' }, 404);
+    order.bought = !!body.bought; order.boughtAt = order.bought ? Date.now() : 0;
+    await store.setJSON('order/' + body.person, order);
+    return json({ order });
+  }
+
+  if (!personOk(body.person)) return json({ error: 'Pick your name again.' }, 400);
+  const name = 'order/' + body.person;
+  const old = await store.get(name, { type: 'json' });
+
+  if (action === 'mine') return json({ order: old || null });
+
+  if (action === 'order') {
+    if (limited(ip, 'order', 12)) return json({ error: 'Too many orders. Wait a minute.' }, 429);
+    if (old && old.bought) return json({ error: 'Your gift is already on its way, so the order is locked. Ask Nick if you need a change.', order: old }, 409);
+    const clean = cleanItems(body.items);
+    if (typeof clean === 'string') return json({ error: clean }, 400);
+    if (!old) { const { blobs } = await store.list({ prefix: 'order/' }); if (blobs.length >= MAX_PEOPLE) return json({ error: 'The order book is full.' }, 429); }
+    const order = { person: body.person, name: str(body.name, 24) || body.person, items: clean.items, total: clean.total, note: str(body.note, 240), at: Date.now(), bought: false, boughtAt: 0 };
+    await store.setJSON(name, order);
+    return json({ order });
+  }
+  return json({ error: 'Unknown action' }, 400);
+}
+
+export default async (req, context) => {
+  const url = new URL(req.url), origin = req.headers.get('origin') || '', ip = (context && context.ip) || 'unknown';
+  const text = req.method === 'POST' ? await req.text() : '';
+  try {
+    return await handle(req.method, origin, url.host, text, getStore({ name: STORE, consistency: 'strong' }), ip);
+  } catch (e) {
+    if (e && e.name === 'BlobsConsistencyError') {
+      try { return await handle(req.method, origin, url.host, text, getStore(STORE), ip); }
+      catch (e2) { console.error('gifts', e2); return json({ error: 'Server error' }, 500); }
+    }
+    console.error('gifts', e);
+    return json({ error: 'Server error' }, 500);
+  }
+};
