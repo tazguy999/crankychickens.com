@@ -17,6 +17,8 @@
   h2{font-family:var(--hand);font-weight:400;font-size:1.45em;line-height:1.1;margin:0 0 6px;text-wrap:balance}
   p{margin:0 0 8px}
   .sub{color:var(--dim);font-size:.9em}
+  button.back{display:block;width:100%;margin:0 0 14px;background:var(--card2);border-color:var(--gold);color:var(--gold);font-weight:700;text-align:left}
+  .logolink{display:block}
   .logo{display:block;width:190px;max-width:60%;height:auto;margin:0 0 10px}
   .card{background:var(--card);border-radius:16px;padding:16px;margin:14px 0 0}
   button{font:inherit;min-height:52px;padding:10px 16px;border-radius:14px;border:2px solid #000;background:#5a4330;color:var(--ink);cursor:pointer}
@@ -295,9 +297,13 @@ function toon(id){
 }
 
 // ── screens ─────────────────────────────────────────────────
-function header(line){
+function home(){ S.me=null; S.order=null; S.cart={}; S.note=''; S.key=''; remember(''); say(''); S.view='who'; if(location.hash) history.replaceState(null,'',location.pathname); draw(); window.scrollTo(0,0); }
+function backBtn(){ return h('button',{type:'button',class:'back',onclick:home,text:'\u2190 Back to all names'}); }
+function header(line,back){
   return h('header',null,
-    h('img',{class:'logo',src:'/brand/cranky-chickens-logo.png',alt:'Cranky Chickens',width:'1133',height:'402'}),
+    back?backBtn():null,
+    h('a',{href:'#',class:'logolink','aria-label':'Cranky Chickens Delivery Service, back to all names',onclick:function(e){ e.preventDefault(); home(); }},
+      h('img',{class:'logo',src:'/brand/cranky-chickens-logo.png',alt:'Cranky Chickens',width:'1133',height:'402'})),
     h('div',{class:'lights','aria-hidden':'true',text:'● ● ● ● ● ● ●'}),
     h('h1',{text:'Delivery Service'}),
     line?h('p',{class:'sub',text:line,style:'margin-top:8px'}):null);
@@ -327,9 +333,8 @@ function viewMenu(){
   }));
   var note=h('textarea',{id:'note',maxlength:'240',placeholder:'Which restaurant? Which store? Anything else?',oninput:function(e){ S.note=e.target.value; }});
   note.value=S.note;
-  return [header(null),
-    h('p',{style:'margin-top:10px'},'Hi '+p.name+'. Tap + to put money on anything you like. Split it or spend it all in one place. ',
-      h('a',{href:'#',style:'color:#8ecae6',onclick:function(e){ e.preventDefault(); S.me=null; remember(''); S.view='who'; draw(); },text:'Not '+p.name+'?'})),
+  return [header(null,true),
+    h('p',{style:'margin-top:10px',text:'Hi '+p.name+'. Tap + to put money on anything you like. Split it or spend it all in one place.'}),
     toon(p.id),
     h('div',{class:'bar'},
       h('div',{class:'nums'},h('span',{class:'left','aria-live':'polite',text:money(left)+' left'}),h('span',{class:'sub',text:'of '+money(BUDGET)})),
@@ -349,13 +354,15 @@ function receipt(o){
 
 function viewDone(){
   var o=S.order, p=S.me;
-  return [header(null),
+  return [header(null,true),
     toon(p.id),
     h('section',{class:'card'},
       h('h2',{text:o.bought?'Your gift is on its way, '+p.name+'!':'Order received, '+p.name+'!'}),
       h('p',{class:'sub',text:o.bought?'The chickens have picked it up. Watch your texts and email.':'The chickens have it. '+FROM+' will send your gift by text or email.'}),
       receipt(o),
-      o.bought?null:h('div',{class:'rowbtn'},h('button',{type:'button',class:'ghost',onclick:function(){ edit(); },text:'Change my order'})))];
+      h('div',{class:'rowbtn'},
+        o.bought?null:h('button',{type:'button',class:'ghost',onclick:function(){ edit(); },text:'Change my order'}),
+        h('button',{type:'button',class:'go',onclick:home,text:'Done. Back to all names'})))];
 }
 
 function viewList(){
@@ -371,7 +378,7 @@ function viewList(){
       o?receipt(o):null,
       o?h('div',{class:'rowbtn'},h('button',{type:'button',class:o.bought?'ghost':'go',onclick:function(){ mark(p.id,!o.bought); },text:o.bought?'Undo bought':'Mark as bought'})):null);
   });
-  return [header('The order book. Only this link can see it.'),
+  return [header('The order book. Only this link can see it.',true),
     h('section',{class:'card'},
       h('h2',{text:n+' of '+PEOPLE.length+' orders in'}),
       h('p',{class:'sub',text:money(total)+' ordered so far. '+bought+' bought. Marking an order as bought locks it.'}),
@@ -444,8 +451,7 @@ function copyList(){
 function start(){
   var m=/^#list-([A-Za-z0-9]{8,40})$/.exec(location.hash||'');
   if(m){ S.key=m[1]; S.view='list'; S.orders=[]; draw(); loadList(); return; }
-  var id=recall();
-  if(id&&person(id)) choose(id); else { S.view='who'; draw(); }
+  S.view='who'; draw();
 }
 window.addEventListener('hashchange',start);
 start();
