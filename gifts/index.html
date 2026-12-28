@@ -6,72 +6,99 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <title>Cranky Chickens Delivery Service</title>
+<meta name="claude:search" content="A guided gift-picking page. A cartoon chicken walks each person through choosing a gift inside a set budget, one question per screen, with large buttons and a clear finished screen. Dark purple and gold, phone-first. A family gift registry or wish-list wizard.">
 <link rel="icon" href="/brand/cranky-chickens-favicon.png">
 <style>
-  /* One world: the coop at night, lit for Christmas. Gold for money and actions, pine for done, berry for trouble. */
-  :root{color-scheme:dark;--bg:#1a1024;--card:#2a1d3a;--card2:#34254a;--ink:#f6ead6;--gold:#ffb703;--gold-ink:#2a1800;--dim:rgba(255,255,255,.72);--pine:#8fd694;--berry:#ff8a7a;--line:rgba(255,255,255,.14);--hand:"Patrick Hand","Comic Sans MS","Chalkboard SE",system-ui,sans-serif}
+  /* One world: the coop at night, lit for Christmas. Gold for money and the next step, pine for done, berry for trouble.
+     Layout idea: one question per screen, the chicken talks at the top, the next step is always the big gold button at the bottom. */
+  :root{color-scheme:dark;--bg:#1a1024;--card:#2a1d3a;--card2:#34254a;--ink:#f6ead6;--gold:#ffb703;--gold-ink:#2a1800;--dim:rgba(255,255,255,.76);--pine:#8fd694;--pine-ink:#0f2a14;--berry:#ff8a7a;--line:rgba(255,255,255,.14);--hand:"Patrick Hand","Comic Sans MS","Chalkboard SE",system-ui,sans-serif}
   *{box-sizing:border-box}
-  html,body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:18px;line-height:1.4}
-  .wrap{max-width:640px;margin:0 auto;padding:16px 16px 120px}
-  h1{font-family:var(--hand);font-weight:400;font-size:1.9em;line-height:1.05;margin:0;color:var(--gold);text-wrap:balance}
-  h2{font-family:var(--hand);font-weight:400;font-size:1.45em;line-height:1.1;margin:0 0 6px;text-wrap:balance}
+  html,body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:20px;line-height:1.4}
+  .wrap{max-width:640px;margin:0 auto;padding:14px 16px 190px}
+  h1{font-family:var(--hand);font-weight:400;font-size:1.5em;line-height:1.05;margin:0;color:var(--gold);text-wrap:balance}
+  h2{font-family:var(--hand);font-weight:400;font-size:1.45em;line-height:1.12;margin:0 0 6px;text-wrap:balance}
   p{margin:0 0 8px}
-  .sub{color:var(--dim);font-size:.9em}
-  button.back{display:block;width:100%;margin:0 0 14px;background:var(--card2);border-color:var(--gold);color:var(--gold);font-weight:700;text-align:left}
-  .logolink{display:block}
-  .logo{display:block;width:190px;max-width:60%;height:auto;margin:0 0 10px}
+  .sub{color:var(--dim);font-size:.85em}
+  .top{display:flex;align-items:center;gap:10px;margin:0 0 10px}
+  .top .logo{display:block;height:44px;width:auto}
+  .top button{margin-left:auto;min-height:48px;font-size:.8em;padding:6px 12px;background:var(--card2);border-color:var(--gold);color:var(--gold);font-weight:700}
   .card{background:var(--card);border-radius:16px;padding:16px;margin:14px 0 0}
-  button{font:inherit;min-height:52px;padding:10px 16px;border-radius:14px;border:2px solid #000;background:#5a4330;color:var(--ink);cursor:pointer}
-  button.go{background:var(--gold);color:var(--gold-ink);font-weight:700;width:100%}
-  button.ghost{background:transparent;border-color:rgba(255,255,255,.4)}
+  button{font:inherit;min-height:64px;padding:12px 18px;border-radius:16px;border:2px solid #000;background:#5a4330;color:var(--ink);cursor:pointer}
+  button.go{background:var(--gold);color:var(--gold-ink);font-weight:700;width:100%;font-size:1.1em}
+  button.ghost{background:transparent;border-color:rgba(255,255,255,.45);width:100%}
   button[disabled]{opacity:.4;cursor:default}
-  button:focus-visible,textarea:focus-visible{outline:3px solid #fff;outline-offset:2px}
+  button:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2px}
   [hidden]{display:none!important}
-  #msg{position:sticky;top:0;z-index:6;background:#5c1f1f;color:#fff;padding:10px 14px;border-radius:0 0 12px 12px;font-size:.9em}
-  .lights{display:flex;gap:10px;margin:0 0 12px;font-size:.8em;letter-spacing:6px;color:var(--gold)}
-  /* who are you */
+  #msg{position:sticky;top:0;z-index:7;background:#5c1f1f;color:#fff;padding:12px 14px;border-radius:0 0 12px 12px}
+  #demo{background:var(--gold);color:var(--gold-ink);font-size:.75em;font-weight:700;padding:8px 14px;text-align:center}
+  /* the chicken talks */
+  .guide{display:flex;gap:10px;align-items:flex-end;margin:6px 0 0}
+  .guide canvas{flex:none;width:84px;height:96px}
+  .guide .say{position:relative;flex:1;min-width:0;background:#fff;color:#1a1024;border-radius:18px;padding:12px 14px;font-family:var(--hand);font-size:1.2em;line-height:1.25}
+  .guide .say::before{content:"";position:absolute;left:-10px;bottom:22px;border:10px solid transparent;border-right-color:#fff;border-left:0}
+  .guide .say button{display:block;margin:8px 0 0;min-height:44px;padding:4px 12px;font-family:system-ui,sans-serif;font-size:.62em;border-radius:12px;background:#eee4f5;color:#1a1024;border-color:#1a1024}
+  /* progress */
+  .steps{display:flex;align-items:center;gap:8px;margin:12px 0 0;color:var(--dim);font-size:.8em}
+  .steps .dots{display:flex;gap:6px;flex:1}
+  .steps .dots i{flex:1;height:8px;border-radius:4px;background:rgba(255,255,255,.16)}
+  .steps .dots i.on{background:var(--gold)}
+  /* names */
   .who{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
-  .who button{display:flex;align-items:center;gap:10px;text-align:left;font-family:var(--hand);font-size:1.25em;min-height:64px}
-  .who .bird{font-size:1.3em;line-height:1}
-  /* budget bar */
-  .bar{position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 0 8px;margin-top:6px}
-  .bar .nums{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
-  .bar .left{font-family:var(--hand);font-size:1.5em;color:var(--gold);font-variant-numeric:tabular-nums}
-  .bar .track{height:12px;border-radius:6px;background:rgba(255,255,255,.15);overflow:hidden;margin-top:6px}
-  .bar .track i{display:block;height:100%;width:0;background:var(--gold);transition:width .3s}
-  /* menu */
+  .who button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;font-family:var(--hand);font-size:1.15em;padding:12px;min-height:84px}
+  .who button small{font-family:system-ui,sans-serif;font-size:.5em;color:var(--dim)}
+  .who button.done{background:#243a2a;border-color:var(--pine)}
+  .who button.done small{color:var(--pine);font-weight:700}
+  /* big choices */
+  .choices{display:grid;gap:10px;margin-top:12px}
+  .choices button{display:flex;gap:12px;align-items:center;text-align:left;width:100%}
+  .choices .face{font-size:1.7em;line-height:1;flex:none;width:1.3em;text-align:center}
+  .choices b{display:block;font-family:var(--hand);font-weight:400;font-size:1.25em;line-height:1.15}
+  .choices span.about{display:block;color:var(--dim);font-size:.75em;line-height:1.3}
+  .choices button.on{background:#6b4a12;border-color:var(--gold);outline:3px solid var(--gold)}
+  .choices button.on b::after{content:"  \2713"}
+  .tag{display:inline-block;white-space:nowrap;font-size:.6em;letter-spacing:.6px;text-transform:uppercase;color:var(--gold-ink);background:var(--gold);border-radius:999px;padding:2px 10px;margin-bottom:6px;font-family:system-ui,sans-serif}
+  /* split the money */
+  .left{font-family:var(--hand);font-size:1.6em;color:var(--gold);font-variant-numeric:tabular-nums}
+  .track{height:12px;border-radius:6px;background:rgba(255,255,255,.15);overflow:hidden;margin-top:6px}
+  .track i{display:block;height:100%;width:0;background:var(--gold);transition:width .3s}
   ul.menu{list-style:none;margin:0;padding:0}
-  ul.menu>li{display:flex;gap:12px;align-items:center;padding:14px 0;border-top:1px solid var(--line)}
+  ul.menu>li{display:flex;gap:10px;align-items:center;padding:14px 0;border-top:1px solid var(--line)}
   ul.menu>li:first-child{border-top:0}
-  .menu .face{font-size:1.7em;line-height:1;flex:none;width:1.3em;text-align:center}
+  .menu .face{font-size:1.6em;line-height:1;flex:none;width:1.3em;text-align:center}
   .menu .what{flex:1;min-width:0}
-  .menu .what b{display:block;font-family:var(--hand);font-weight:400;font-size:1.2em;line-height:1.15}
-  .menu .what span{display:block;color:var(--dim);font-size:.8em;line-height:1.3}
+  .menu .what b{display:block;font-family:var(--hand);font-weight:400;font-size:1.15em;line-height:1.15}
   .menu li.on .what b{color:var(--gold)}
-  .step{display:flex;align-items:center;gap:6px;flex:none}
-  .step button{min-height:44px;width:44px;padding:0;font-size:1.3em;line-height:1;border-radius:12px}
-  .step output{min-width:2.9em;text-align:center;font-variant-numeric:tabular-nums;font-weight:700}
-  .tag{display:inline-block;white-space:nowrap;font-size:.62em;letter-spacing:.6px;text-transform:uppercase;color:var(--gold-ink);background:var(--gold);border-radius:999px;padding:2px 10px;margin-bottom:8px}
+  .step{display:flex;align-items:center;gap:4px;flex:none}
+  .step button{min-height:52px;width:52px;padding:0;font-size:1.4em;line-height:1;border-radius:14px}
+  .step output{min-width:2.8em;text-align:center;font-variant-numeric:tabular-nums;font-weight:700}
   label{display:block;font-weight:700;margin:0 0 6px}
-  textarea{width:100%;min-height:5em;font:inherit;padding:10px;border-radius:12px;border:2px solid rgba(255,255,255,.35);background:#120a1a;color:var(--ink)}
-  .send{position:fixed;left:0;right:0;bottom:0;z-index:5;background:linear-gradient(transparent,var(--bg) 30%);padding:26px 16px 16px}
-  .send .in{max-width:608px;margin:0 auto}
-  /* receipt and list */
+  textarea,input[type=email]{width:100%;font:inherit;font-size:1.1em;padding:14px;border-radius:14px;border:2px solid rgba(255,255,255,.45);background:#120a1a;color:var(--ink)}
+  textarea{min-height:5.5em}
+  ul.asks{margin:0 0 10px;padding-left:1.1em}
+  /* the bottom bar: the next step is always here */
+  .nav{position:fixed;left:0;right:0;bottom:0;z-index:5;background:linear-gradient(transparent,var(--bg) 26%);padding:30px 16px 16px}
+  .nav .in{max-width:608px;margin:0 auto;display:grid;gap:8px}
+  .nav button.back{min-height:48px;font-size:.85em}
+  /* receipt, finished, list */
   ul.lines{list-style:none;margin:8px 0 0;padding:0}
   ul.lines li{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px dashed var(--line)}
   ul.lines li:first-child{border-top:0}
   ul.lines .amt{font-variant-numeric:tabular-nums;font-weight:700;flex:none}
   .total{display:flex;justify-content:space-between;border-top:2px solid var(--gold);margin-top:6px;padding-top:8px;font-weight:700}
   .note{background:var(--card2);border-radius:12px;padding:10px 12px;margin-top:10px;font-family:var(--hand);font-size:1.1em;overflow-wrap:anywhere}
-  .pill{display:inline-block;font-size:.72em;padding:3px 10px;border-radius:999px;background:rgba(255,255,255,.1);vertical-align:middle;margin-left:6px;font-family:system-ui,sans-serif}
+  .finished{background:#243a2a;border:3px solid var(--pine);border-radius:18px;padding:18px;margin-top:14px;text-align:center}
+  .finished .tick{display:inline-flex;align-items:center;justify-content:center;width:84px;height:84px;border-radius:50%;background:var(--pine);color:var(--pine-ink);font-size:2.6em;font-weight:700;line-height:1}
+  .finished h2{font-size:1.9em;color:var(--pine);margin-top:8px}
+  .pill{display:inline-block;font-size:.6em;padding:3px 10px;border-radius:999px;background:rgba(255,255,255,.1);vertical-align:middle;margin-left:6px;font-family:system-ui,sans-serif}
   .pill.ok{background:rgba(143,214,148,.22);color:var(--pine)}
   .pill.wait{background:rgba(255,138,122,.2);color:var(--berry)}
-  .rowbtn{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
-  .rowbtn button{flex:1 1 140px}
+  .rowbtn{display:grid;gap:8px;margin-top:12px}
+  canvas.toon{display:block;width:100%;height:auto;border-radius:12px;margin-top:10px}
   @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
+<div id="demo" hidden>PREVIEW. Nothing you do here is saved or sent.</div>
 <div id="msg" hidden role="alert"></div>
 <div class="wrap" id="app"><p class="sub">Waking the chickens&hellip;</p></div>
 <script>
@@ -80,6 +107,8 @@
 var API='/.netlify/functions/gifts';
 var BUDGET=100, STEP=25;
 var FROM='Nick and Cecily';
+// Anywhere but the real site, this page is a preview: orders live in memory and nothing is sent.
+var DEMO=!/(^|\.)crankychickens\.com$/.test(location.hostname);
 
 var PEOPLE=[
   {id:'dejon',name:'Dejon',bird:'🐔'},
@@ -90,32 +119,32 @@ var PEOPLE=[
   {id:'farrah',name:'Farrah',bird:'🐥'}
 ];
 
-// The menu everyone sees.
+// The menu everyone sees. "ask" is the follow-up question the chicken asks if they pick it.
 var MENU=[
   {id:'doordash',face:'🍔',name:'Dinner delivered',about:'DoorDash gift card. Nobody cooks tonight.'},
-  {id:'restaurant',face:'🍝',name:'Night out',about:'Gift card to a restaurant you pick. Name it in the note.'},
+  {id:'restaurant',face:'🍝',name:'Night out',about:'Gift card to a restaurant you pick.',ask:'Which restaurant?'},
   {id:'amazon',face:'📦',name:'Amazon',about:'Gift card for whatever you have been eyeing.'},
-  {id:'coffee',face:'☕',name:'Coffee run',about:'Starbucks, Dunkin or your local spot.'},
-  {id:'movies',face:'🍿',name:'Movie night',about:'Theater gift card, popcorn money included.'},
-  {id:'streaming',face:'📺',name:'Streaming',about:'Netflix, Disney+, Audible or similar. Name it in the note.'},
-  {id:'spa',face:'💆',name:'Spa or massage',about:'Gift card to a spa near you.'},
-  {id:'hardware',face:'🔨',name:'Hardware store',about:'Home Depot, Menards or Lowe\u2019s.'},
-  {id:'books',face:'📚',name:'Books',about:'Bookstore or Kindle gift card.'},
+  {id:'coffee',face:'☕',name:'Coffee run',about:'Starbucks, Dunkin or your local spot.',ask:'Which coffee shop?'},
+  {id:'movies',face:'🍿',name:'Movie night',about:'Theater gift card, popcorn money included.',ask:'Which movie theater?'},
+  {id:'streaming',face:'📺',name:'Streaming',about:'Netflix, Disney+, Audible or similar.',ask:'Which streaming service?'},
+  {id:'spa',face:'💆',name:'Spa or massage',about:'Gift card to a spa near you.',ask:'Is there a spa you like? If not, we will find one.'},
+  {id:'hardware',face:'🔨',name:'Hardware store',about:'Home Depot, Menards or Lowe\u2019s.',ask:'Which hardware store?'},
+  {id:'books',face:'📚',name:'Books',about:'Bookstore or Kindle gift card.',ask:'Which bookstore, or Kindle?'},
   {id:'target',face:'🎯',name:'Target',about:'Gift card, good for almost anything.'},
-  {id:'cash',face:'🌽',name:'Cold hard corn',about:'Cash by Venmo, Zelle or Apple Cash. Spend it on anything.'},
+  {id:'cash',face:'🌽',name:'Cold hard corn',about:'Cash by Venmo, Zelle or Apple Cash. Spend it on anything.',ask:'Venmo, Zelle or Apple Cash? Add the name or phone number you use for it.'},
   {id:'surprise',face:'🎁',name:'Chicken\u2019s choice',about:'Let the chickens surprise you.'}
 ];
 // Extra items that only one person sees, at the top of their menu. "hide" drops a general item they replace.
 var EXTRA={
   jeannette:{hide:['spa'],items:[
-    {id:'slush',face:'💸',name:'Mama slush fund',about:'Cash for you only. Not for diapers, not for groceries, not for the kids. No receipts.'},
-    {id:'spa-day',face:'💆',name:'Spa day near home',about:'Massage, facial or nails at a spa close to you. Use it whenever you are ready.'},
+    {id:'slush',face:'💸',name:'Mama slush fund',about:'Cash for you only. Not for diapers, not for groceries, not for the kids. No receipts.',ask:'Venmo, Zelle or Apple Cash? Add the name or phone number you use for it.'},
+    {id:'spa-day',face:'💆',name:'Spa day near home',about:'Massage, facial or nails at a spa close to you. Use it whenever you are ready.',ask:'Is there a spa you like? If not, we will find one.'},
     {id:'cleaning',face:'🧹',name:'House cleaning visit',about:'Money toward a cleaning service. Someone else scrubs.'}
   ]}
 };
 
 var app=document.getElementById('app'), msgEl=document.getElementById('msg');
-var S={me:null,cart:{},note:'',order:null,view:'who',busy:false,key:'',orders:null};
+var S={view:'who',me:null,step:'hello',mode:'',cart:{},note:'',email:'',hasEmail:false,order:null,done:{},busy:false,key:'',orders:null};
 
 // ── small helpers ───────────────────────────────────────────
 function h(tag,attrs){
@@ -138,15 +167,32 @@ function menuFor(id){
   for(i=0;i<MENU.length;i++) if(!x||x.hide.indexOf(MENU[i].id)<0) out.push(MENU[i]);
   return out;
 }
+function picked(){ return menuFor(S.me.id).filter(function(it){ return S.cart[it.id]; }); }
 function spent(){ var t=0,k; for(k in S.cart) t+=S.cart[k]; return t; }
-function remember(id){ try{ if(id) localStorage.setItem('cc_gift_me',id); else localStorage.removeItem('cc_gift_me'); }catch(e){} }
-function recall(){ try{ return localStorage.getItem('cc_gift_me')||''; }catch(e){ return ''; } }
 function when(t){ try{ return new Date(t).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}); }catch(e){ return ''; } }
+function emailOk(v){ return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v); }
 
+// The preview's stand-in for the server: same answers, kept in memory only.
+var mem={corey:{person:'corey',name:'Corey',items:[{id:'doordash',name:'Dinner delivered',amount:100}],total:100,note:'',email:'corey@example.com',at:Date.now()-3600000,bought:false}};
+function pub(o){ if(!o) return null; var r=Object.assign({},o); r.hasEmail=!!r.email; delete r.email; return r; }
+function demoCall(b){
+  if(b.action==='status') return {done:Object.keys(mem).map(function(k){ return {person:k,bought:mem[k].bought}; })};
+  if(b.action==='mine') return {order:pub(mem[b.person])};
+  if(b.action==='list') return {orders:Object.keys(mem).map(function(k){ return mem[k]; })};
+  if(b.action==='bought'){ mem[b.person].bought=!!b.bought; return {order:mem[b.person]}; }
+  if(b.action==='order'){ var t=0; b.items.forEach(function(i){ t+=i.amount; });
+    mem[b.person]={person:b.person,name:b.name,items:b.items,total:t,note:b.note||'',email:b.email||(mem[b.person]&&mem[b.person].email)||'',at:Date.now(),bought:false};
+    return {order:pub(mem[b.person])}; }
+  return {error:'Unknown action'};
+}
 function call(body){
+  if(DEMO) return new Promise(function(res){ setTimeout(function(){ res(demoCall(body)); },250); });
   return fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
     .then(function(r){ return r.json().then(function(j){ j.status=r.status; return j; }); })
     .catch(function(){ return {error:'The chickens could not reach the coop. Check your signal and try again.'}; });
+}
+function speak(text){
+  try{ var sy=window.speechSynthesis; sy.cancel(); var u=new SpeechSynthesisUtterance(text); u.pitch=.7; u.rate=.9; sy.speak(u); }catch(e){}
 }
 
 // ── the cartoons: one Scratchy panel per person, drawn on a canvas ──
@@ -286,83 +332,148 @@ var SCENES={
     bubble('OW!',560,170,66,560,236);
   }
 };
-function toon(id){
+// ── pieces every screen uses ────────────────────────────────
+function top(back){
+  var img=h('img',{class:'logo',src:'/brand/cranky-chickens-logo.png',alt:'Cranky Chickens',onerror:function(){ img.remove(); }});
+  return h('header',{class:'top'},img,h('h1',{text:'Delivery Service'}),
+    back?h('button',{type:'button',onclick:home,text:'\u2190 All names'}):null);
+}
+// Scratchy says one thing at the top of every screen.
+function guide(text){
+  var cv=h('canvas',{width:168,height:192,'aria-hidden':'true'});
+  try{ c=cv.getContext('2d'); c.setTransform(2,0,0,2,0,0); c.lineCap='round'; c.lineJoin='round'; bird(42,90,2,1,{open:true}); }catch(e){}
+  var can=false; try{ can='speechSynthesis' in window&&typeof SpeechSynthesisUtterance==='function'; }catch(e){}
+  return h('div',{class:'guide'},cv,h('div',{class:'say'},h('span',{text:text}),
+    can?h('button',{type:'button',onclick:function(){ speak(text); },text:'\uD83D\uDD0A Read this to me'}):null));
+}
+function progress(n){
+  var dots=[]; for(var i=1;i<=5;i++) dots.push(h('i',{class:i<=n?'on':''}));
+  return h('div',{class:'steps'},h('span',{text:'Step '+n+' of 5'}),h('div',{class:'dots','aria-hidden':'true'},dots));
+}
+function nav(){ var kids=[].slice.call(arguments); return h('div',{class:'nav'},h('div',{class:'in'},kids)); }
+function goBtn(text,fn,off){ return h('button',{type:'button',class:'go',disabled:!!off,onclick:fn,text:text}); }
+function backBtn(text,fn){ return h('button',{type:'button',class:'ghost back',onclick:fn,text:text}); }
+function toonCard(id){
   if(!SCENES[id]) return null;
-  var cv=h('canvas',{width:TW*2,height:TH*2,role:'img','aria-label':'Cartoon: '+TOONS[id].title+'. '+TOONS[id].line,style:'display:block;width:100%;height:auto;border-radius:12px;margin-top:10px'});
+  var cv=h('canvas',{class:'toon',width:TW*2,height:TH*2,role:'img','aria-label':'Cartoon: '+TOONS[id].title+'. '+TOONS[id].line});
   try{ c=cv.getContext('2d'); c.setTransform(2,0,0,2,0,0); c.lineCap='round'; c.lineJoin='round'; SCENES[id](); }catch(e){}
-  return h('section',{class:'card'},
-    h('span',{class:'tag',text:'A Scratchy original for '+person(id).name}),
-    h('h2',{text:TOONS[id].title}),cv,
-    h('p',{class:'note',text:TOONS[id].line}));
+  return h('section',{class:'card'},h('span',{class:'tag',text:'A Scratchy original for '+person(id).name}),h('h2',{text:TOONS[id].title}),cv,h('p',{class:'note',text:TOONS[id].line}));
+}
+function receipt(o,email){
+  return [h('ul',{class:'lines'},o.items.map(function(it){ return h('li',null,h('span',{text:it.name}),h('span',{class:'amt',text:money(it.amount)})); })),
+    h('div',{class:'total'},h('span',{text:'Total'}),h('span',{text:money(o.total)})),
+    o.note?h('div',{class:'note',text:'\u201C'+o.note+'\u201D'}):null,
+    email?h('p',{class:'sub',style:'margin-top:10px;overflow-wrap:anywhere',text:'Send it to: '+email}):null];
 }
 
 // ── screens ─────────────────────────────────────────────────
-function home(){ S.me=null; S.order=null; S.cart={}; S.note=''; S.key=''; remember(''); say(''); S.view='who'; if(location.hash) history.replaceState(null,'',location.pathname); draw(); window.scrollTo(0,0); }
-function backBtn(){ return h('button',{type:'button',class:'back',onclick:home,text:'\u2190 Back to all names'}); }
-function header(line,back){
-  return h('header',null,
-    back?backBtn():null,
-    h('a',{href:'#',class:'logolink','aria-label':'Cranky Chickens Delivery Service, back to all names',onclick:function(e){ e.preventDefault(); home(); }},
-      h('img',{class:'logo',src:'/brand/cranky-chickens-logo.png',alt:'Cranky Chickens',width:'1133',height:'402'})),
-    h('div',{class:'lights','aria-hidden':'true',text:'● ● ● ● ● ● ●'}),
-    h('h1',{text:'Delivery Service'}),
-    line?h('p',{class:'sub',text:line,style:'margin-top:8px'}):null);
-}
-
 function viewWho(){
-  return [header('Merry Christmas from '+FROM+'. You get '+money(BUDGET)+' to spend. Pick what you want and the chickens deliver it.'),
+  return [top(false),
+    guide('Hi! I am Scratchy. Tap your name and I will walk you through picking your Christmas gift. A check mark means that person is already done.'),
     h('section',{class:'card'},
       h('h2',{text:'Who are you?'}),
       h('div',{class:'who'},PEOPLE.map(function(p){
-        return h('button',{type:'button',onclick:function(){ choose(p.id); }},h('span',{class:'bird','aria-hidden':'true',text:p.bird}),p.name);
+        var d=S.done[p.id];
+        return h('button',{type:'button',class:d?'done':'',onclick:function(){ choose(p.id); }},
+          h('span',null,p.bird+' '+p.name),h('small',{text:d?'\u2713 Done':'Tap to start'}));
       })))];
 }
 
-function viewMenu(){
-  var p=S.me, left=BUDGET-spent(), items=menuFor(p.id), firstMine=true;
-  var list=h('ul',{class:'menu'},items.map(function(it){
-    var amt=S.cart[it.id]||0;
-    var tag=it.mine&&firstMine?h('span',{class:'tag',text:'Just for '+p.name}):null; if(it.mine) firstMine=false;
-    return h('li',{class:amt?'on':''},
-      h('span',{class:'face','aria-hidden':'true',text:it.face}),
-      h('div',{class:'what'},tag,h('b',{text:it.name}),h('span',{text:it.about})),
-      h('div',{class:'step'},
-        h('button',{type:'button','aria-label':'Take '+money(STEP)+' off '+it.name,disabled:!amt,onclick:function(){ bump(it.id,-STEP); },text:'\u2212'}),
-        h('output',{'aria-label':it.name+' amount',text:money(amt)}),
-        h('button',{type:'button','aria-label':'Add '+money(STEP)+' to '+it.name,disabled:left<STEP,onclick:function(){ bump(it.id,STEP); },text:'+'})));
-  }));
-  var note=h('textarea',{id:'note',maxlength:'240',placeholder:'Which restaurant? Which store? Anything else?',oninput:function(e){ S.note=e.target.value; }});
-  note.value=S.note;
-  return [header(null,true),
-    h('p',{style:'margin-top:10px',text:'Hi '+p.name+'. Tap + to put money on anything you like. Split it or spend it all in one place.'}),
-    toon(p.id),
-    h('div',{class:'bar'},
-      h('div',{class:'nums'},h('span',{class:'left','aria-live':'polite',text:money(left)+' left'}),h('span',{class:'sub',text:'of '+money(BUDGET)})),
-      h('div',{class:'track'},h('i',{style:'width:'+Math.round(spent()/BUDGET*100)+'%'}))),
-    h('section',{class:'card'},list),
-    h('section',{class:'card'},h('label',{for:'note',text:'Note for the chickens'}),note),
-    h('div',{class:'send'},h('div',{class:'in'},
-      h('button',{type:'button',class:'go',disabled:!spent()||S.busy,onclick:send,
-        text:S.busy?'Sending\u2026':(spent()?'Send my '+money(spent())+' order to the chickens':'Pick something first')})))];
-}
+var BACK={how:'hello',pick:'how',note:'pick',email:'note',review:'email'};
+function go(step){ S.step=step; say(''); draw(); window.scrollTo(0,0); }
 
-function receipt(o){
-  return [h('ul',{class:'lines'},o.items.map(function(it){ return h('li',null,h('span',{text:it.name}),h('span',{class:'amt',text:money(it.amount)})); })),
-    h('div',{class:'total'},h('span',{text:'Total'}),h('span',{text:money(o.total)})),
-    o.note?h('div',{class:'note',text:'\u201C'+o.note+'\u201D'}):null];
-}
+function viewFlow(){
+  var p=S.me, st=S.step, items, left;
+  if(st==='hello') return [top(true),
+    guide('Hi '+p.name+'! '+FROM+' are giving you a '+money(BUDGET)+' Christmas gift, and you get to pick it. I will ask a few easy questions. It takes about a minute. First, I drew you something.'),
+    toonCard(p.id),
+    nav(goBtn('Start picking my gift',function(){ go('how'); }))];
 
-function viewDone(){
-  var o=S.order, p=S.me;
-  return [header(null,true),
-    toon(p.id),
-    h('section',{class:'card'},
-      h('h2',{text:o.bought?'Your gift is on its way, '+p.name+'!':'Order received, '+p.name+'!'}),
-      h('p',{class:'sub',text:o.bought?'The chickens have picked it up. Watch your texts and email.':'The chickens have it. '+FROM+' will send your gift by text or email.'}),
-      receipt(o),
-      h('div',{class:'rowbtn'},
-        o.bought?null:h('button',{type:'button',class:'ghost',onclick:function(){ edit(); },text:'Change my order'}),
-        h('button',{type:'button',class:'go',onclick:home,text:'Done. Back to all names'})))];
+  if(st==='how') return [top(true),progress(1),
+    guide('How do you want your '+money(BUDGET)+'? Tap one.'),
+    h('div',{class:'choices'},
+      h('button',{type:'button',class:S.mode==='one'?'on':'',onclick:function(){ setMode('one'); }},h('span',{class:'face','aria-hidden':'true',text:'🎁'}),
+        h('span',null,h('b',{text:'One gift'}),h('span',{class:'about',text:'All '+money(BUDGET)+' on one thing. The easy way.'}))),
+      h('button',{type:'button',class:S.mode==='split'?'on':'',onclick:function(){ setMode('split'); }},h('span',{class:'face','aria-hidden':'true',text:'🧺'}),
+        h('span',null,h('b',{text:'Split it up'}),h('span',{class:'about',text:'Spread the '+money(BUDGET)+' across a few things.'})))),
+    nav(backBtn('\u2190 Back',function(){ go('hello'); }))];
+
+  if(st==='pick'&&S.mode==='one'){
+    items=menuFor(p.id); var first=true;
+    return [top(true),progress(2),
+      guide('Tap the gift you want. Then tap the gold Next button at the bottom.'),
+      h('div',{class:'choices'},items.map(function(it){
+        var tag=it.mine&&first?h('span',{class:'tag',text:'Just for '+p.name}):null; if(it.mine) first=false;
+        return h('button',{type:'button',class:S.cart[it.id]?'on':'','aria-pressed':S.cart[it.id]?'true':'false',onclick:function(){ S.cart={}; S.cart[it.id]=BUDGET; redraw(); }},
+          h('span',{class:'face','aria-hidden':'true',text:it.face}),h('span',null,tag,h('b',{text:it.name}),h('span',{class:'about',text:it.about})));
+      })),
+      nav(goBtn(spent()?'Next':'Tap a gift first',function(){ go('note'); },!spent()),backBtn('\u2190 Back',function(){ go('how'); }))];
+  }
+
+  if(st==='pick'){
+    items=menuFor(p.id); left=BUDGET-spent();
+    return [top(true),progress(2),
+      guide('Tap + to put '+money(STEP)+' on a gift. Tap \u2212 to take it back. Then tap the gold Next button.'),
+      h('section',{class:'card'},
+        h('div',{class:'left','aria-live':'polite',text:money(left)+' left to spend'}),
+        h('div',{class:'track'},h('i',{style:'width:'+Math.round(spent()/BUDGET*100)+'%'}))),
+      h('section',{class:'card'},h('ul',{class:'menu'},items.map(function(it){
+        var amt=S.cart[it.id]||0;
+        return h('li',{class:amt?'on':''},
+          h('span',{class:'face','aria-hidden':'true',text:it.face}),
+          h('div',{class:'what'},h('b',{text:it.name})),
+          h('div',{class:'step'},
+            h('button',{type:'button','aria-label':'Take '+money(STEP)+' off '+it.name,disabled:!amt,onclick:function(){ bump(it.id,-STEP); },text:'\u2212'}),
+            h('output',{'aria-label':it.name+' amount',text:money(amt)}),
+            h('button',{type:'button','aria-label':'Add '+money(STEP)+' to '+it.name,disabled:left<STEP,onclick:function(){ bump(it.id,STEP); },text:'+'})));
+      }))),
+      nav(goBtn(!spent()?'Add to a gift first':left?'Next ('+money(left)+' not spent yet)':'Next',function(){ go('note'); },!spent()),backBtn('\u2190 Back',function(){ go('how'); }))];
+  }
+
+  if(st==='note'){
+    var asks=picked().filter(function(it){ return it.ask; });
+    var ta=h('textarea',{id:'note',maxlength:'240',placeholder:'Type your answer here',oninput:function(e){ S.note=e.target.value; }}); ta.value=S.note;
+    return [top(true),progress(3),
+      guide(asks.length?'One quick question, so we get your gift right. Type your answer in the box.':'Is there anything you want us to know? You can leave this empty.'),
+      h('section',{class:'card'},
+        asks.length?h('ul',{class:'asks'},asks.map(function(it){ return h('li',null,h('b',{text:it.name+': '}),it.ask); })):null,
+        h('label',{for:'note',text:asks.length?'Your answer':'Note (you can skip this)'}),ta),
+      nav(goBtn('Next',function(){ go('email'); }),backBtn('\u2190 Back',function(){ go('pick'); }))];
+  }
+
+  if(st==='email'){
+    var inp=h('input',{type:'email',id:'email',autocomplete:'email',inputmode:'email',autocapitalize:'off',spellcheck:'false',placeholder:'name@example.com',oninput:function(e){ S.email=e.target.value.trim(); }}); inp.value=S.email;
+    return [top(true),progress(4),
+      guide(S.hasEmail?'We already have your email address. Leave the box empty to keep it, or type a new one.':'Where should we send your gift? Type your email address in the box.'),
+      h('section',{class:'card'},h('label',{for:'email',text:'Your email address'}),inp,
+        h('p',{class:'sub',style:'margin-top:8px',text:'Only '+FROM+' will see it. It is used to send your gift.'})),
+      nav(goBtn('Next',function(){
+          if(!S.email&&!S.hasEmail){ say('Type your email address in the box. No email? Tap "I do not use email".'); return; }
+          if(S.email&&!emailOk(S.email)){ say('That email address does not look right. Check it for a typo.'); return; }
+          go('review'); }),
+        S.hasEmail?null:backBtn('I do not use email',function(){ S.email=''; S.noEmail=true; go('review'); }),
+        backBtn('\u2190 Back',function(){ go('note'); }))];
+  }
+
+  if(st==='review'){
+    var o={items:picked().map(function(it){ return {name:it.name,amount:S.cart[it.id]}; }),total:spent(),note:S.note.trim()}, un=BUDGET-spent();
+    return [top(true),progress(5),
+      guide('Last step. Here is your order. If it looks right, tap the gold button to send it.'+(un?' You still have '+money(un)+' you did not spend. That is fine, or tap Back to add it.':'')),
+      h('section',{class:'card'},h('h2',{text:'Your order'}),receipt(o,S.email||(S.hasEmail?'the email we already have':'(no email, '+FROM+' will text you)'))),
+      nav(goBtn(S.busy?'Sending\u2026':'Send my order',send,S.busy),backBtn('\u2190 Go back and change something',function(){ go('email'); }))];
+  }
+
+  // done
+  var od=S.order;
+  return [top(true),
+    h('section',{class:'finished',role:'status'},
+      h('div',{class:'tick','aria-hidden':'true',text:'\u2713'}),
+      h('h2',{text:'All done, '+p.name+'!'}),
+      h('p',{text:od.bought?'Your gift is on its way. Watch your email and texts.':'Your order is saved. There is nothing else you need to do.'}),
+      od.bought?null:h('p',{class:'sub',text:FROM+' will send your gift '+(od.hasEmail?'to your email.':'by text.')})),
+    nav(goBtn('Hand the phone to the next person',home),od.bought?null:backBtn('Change my order',edit)),
+    h('section',{class:'card'},h('h2',{text:'What you ordered'}),receipt(od)),
+    toonCard(p.id)];
 }
 
 function viewList(){
@@ -372,16 +483,15 @@ function viewList(){
     var o=by[p.id];
     if(o){ n++; total+=o.total; if(o.bought) bought++; }
     return h('section',{class:'card'},
-      h('h2',null,p.bird+' '+p.name,
-        h('span',{class:'pill '+(o?(o.bought?'ok':'wait'):''),text:o?(o.bought?'Bought':'To buy'):'No order yet'})),
+      h('h2',null,p.bird+' '+p.name,h('span',{class:'pill '+(o?(o.bought?'ok':'wait'):''),text:o?(o.bought?'Bought':'To buy'):'No order yet'})),
       o?h('p',{class:'sub',text:'Ordered '+when(o.at)}):null,
-      o?receipt(o):null,
+      o?receipt(o,o.email||'(no email given)'):null,
       o?h('div',{class:'rowbtn'},h('button',{type:'button',class:o.bought?'ghost':'go',onclick:function(){ mark(p.id,!o.bought); },text:o.bought?'Undo bought':'Mark as bought'})):null);
   });
-  return [header('The order book. Only this link can see it.',true),
+  return [top(true),
     h('section',{class:'card'},
-      h('h2',{text:n+' of '+PEOPLE.length+' orders in'}),
-      h('p',{class:'sub',text:money(total)+' ordered so far. '+bought+' bought. Marking an order as bought locks it.'}),
+      h('h2',{text:'Order book: '+n+' of '+PEOPLE.length+' in'}),
+      h('p',{class:'sub',text:money(total)+' ordered so far. '+bought+' bought. Marking an order as bought locks it. Only this link can see this page.'}),
       h('div',{class:'rowbtn'},
         h('button',{type:'button',class:'ghost',onclick:loadList,text:'Refresh'}),
         h('button',{type:'button',class:'ghost',onclick:copyList,text:'Copy the list'}))),
@@ -389,41 +499,56 @@ function viewList(){
 }
 
 function draw(){
-  var v=S.view==='list'?viewList():S.view==='menu'?viewMenu():S.view==='done'?viewDone():viewWho();
+  var v=S.view==='list'?viewList():S.view==='flow'?viewFlow():viewWho();
   app.textContent='';
   (function add(x){ if(Array.isArray(x)) x.forEach(add); else if(x) app.appendChild(x); })(v);
 }
+function redraw(){ var y=window.scrollY; draw(); window.scrollTo(0,y); }
 
 // ── actions ─────────────────────────────────────────────────
+function loadStatus(){
+  call({action:'status'}).then(function(r){ if(r.done){ S.done={}; r.done.forEach(function(d){ S.done[d.person]=true; }); if(S.view==='who') draw(); } });
+}
+function home(){
+  try{ window.speechSynthesis.cancel(); }catch(e){}
+  S.me=null; S.order=null; S.cart={}; S.note=''; S.email=''; S.hasEmail=false; S.noEmail=false; S.mode=''; S.key=''; say(''); S.view='who';
+  try{ if(location.hash) history.replaceState(null,'',location.pathname+location.search); }catch(e){}
+  draw(); window.scrollTo(0,0); loadStatus();
+}
 function choose(id){
-  S.me=person(id); if(!S.me){ S.view='who'; draw(); return; }
-  remember(id); S.cart={}; S.note=''; say('');
+  S.me=person(id); if(!S.me){ home(); return; }
+  S.cart={}; S.note=''; S.email=''; S.hasEmail=false; S.noEmail=false; S.mode=''; say('');
   app.textContent=''; app.appendChild(h('p',{class:'sub',text:'Checking the order book\u2026'}));
   call({action:'mine',person:id}).then(function(r){
-    S.order=r.order||null;
-    S.view=S.order?'done':'menu';
+    S.order=r.order||null; S.hasEmail=!!(S.order&&S.order.hasEmail);
+    S.view='flow'; S.step=S.order?'done':'hello';
     if(r.error) say(r.error);
     draw(); window.scrollTo(0,0);
   });
+}
+function setMode(m){
+  if(S.mode!==m){ if(m==='one'&&Object.keys(S.cart).length!==1) S.cart={}; if(m==='one') for(var k in S.cart) S.cart[k]=BUDGET; S.mode=m; }
+  go('pick');
 }
 function bump(id,by){
   var cur=S.cart[id]||0, next=cur+by;
   if(next<0||spent()+by>BUDGET) return;
   if(next) S.cart[id]=next; else delete S.cart[id];
-  var y=window.scrollY; draw(); window.scrollTo(0,y);
+  redraw();
 }
 function edit(){
   S.cart={}; S.order.items.forEach(function(it){ S.cart[it.id]=it.amount; });
-  S.note=S.order.note||''; S.view='menu'; draw(); window.scrollTo(0,0);
+  S.note=S.order.note||''; S.email=''; S.mode=S.order.items.length===1&&S.order.total===BUDGET?'one':'split';
+  go('how');
 }
 function send(){
   if(S.busy||!spent()) return;
-  var items=menuFor(S.me.id).filter(function(it){ return S.cart[it.id]; }).map(function(it){ return {id:it.id,name:it.name,amount:S.cart[it.id]}; });
-  S.busy=true; say(''); draw();
-  call({action:'order',person:S.me.id,name:S.me.name,items:items,note:S.note}).then(function(r){
+  var items=picked().map(function(it){ return {id:it.id,name:it.name,amount:S.cart[it.id]}; });
+  S.busy=true; say(''); redraw();
+  call({action:'order',person:S.me.id,name:S.me.name,items:items,note:S.note,email:S.email}).then(function(r){
     S.busy=false;
-    if(r.order&&!r.error){ S.order=r.order; S.view='done'; }
-    else { say(r.error||'That did not save. Try again.'); if(r.order){ S.order=r.order; S.view='done'; } }
+    if(r.order&&!r.error){ S.order=r.order; S.done[S.me.id]=true; S.step='done'; }
+    else { say(r.error||'That did not save. Tap the gold button to try again.'); if(r.order){ S.order=r.order; S.step='done'; } }
     draw(); window.scrollTo(0,0);
   });
 }
@@ -441,7 +566,7 @@ function copyList(){
   var by={}; (S.orders||[]).forEach(function(o){ by[o.person]=o; });
   var text=PEOPLE.map(function(p){
     var o=by[p.id]; if(!o) return p.name+': no order yet';
-    return p.name+(o.bought?' (bought)':'')+': '+o.items.map(function(it){ return it.name+' '+money(it.amount); }).join(', ')+(o.note?' \u2014 note: '+o.note:'');
+    return p.name+(o.bought?' (bought)':'')+': '+o.items.map(function(it){ return it.name+' '+money(it.amount); }).join(', ')+(o.email?' | '+o.email:'')+(o.note?' | note: '+o.note:'');
   }).join('\n');
   if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function(){ say('Copied.'); setTimeout(function(){ say(''); },1500); },function(){ say('Could not copy. Take a screenshot.'); });
   else say('Could not copy. Take a screenshot.');
@@ -449,9 +574,10 @@ function copyList(){
 
 // ── start ───────────────────────────────────────────────────
 function start(){
+  if(DEMO) document.getElementById('demo').hidden=false;
   var m=/^#list-([A-Za-z0-9]{8,40})$/.exec(location.hash||'');
   if(m){ S.key=m[1]; S.view='list'; S.orders=[]; draw(); loadList(); return; }
-  S.view='who'; draw();
+  S.view='who'; draw(); loadStatus();
 }
 window.addEventListener('hashchange',start);
 start();

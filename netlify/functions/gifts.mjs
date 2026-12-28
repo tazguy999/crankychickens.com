@@ -5,11 +5,13 @@
 //
 //  Anyone who has the page can place or change an order for a name on it. Only the list code can read
 //  every order or mark one as bought. The list code is not in this repo: only its SHA-256 is.
+//  An email address, once given, is only ever shown to the list code.
 //  Once an order is marked bought it is locked, so nobody changes it after the gift is on its way.
 //
 //  POST /.netlify/functions/gifts   (same-origin JSON)
-//    {action:'mine', person}                         → {order|null}
-//    {action:'order', person, name, items, note}     → {order}
+//    {action:'status'}                               → {done:[{person, bought}]}   who has ordered, nothing else
+//    {action:'mine', person}                         → {order|null}        without the email address
+//    {action:'order', person, name, items, note, email} → {order}          without the email address
 //    {action:'list', key}                            → {orders}            list code only
 //    {action:'bought', key, person, bought}          → {order}             list code only
 //  GET  /.netlify/functions/gifts                    → {ok:true, storage:true}   health check
@@ -41,6 +43,9 @@ function limited(ip, bucket, max) {
 
 const str = (v, max) => typeof v === 'string' ? v.replace(/[\x00-\x1F\x7F<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max) : '';
 const personOk = v => typeof v === 'string' && /^[a-z]{2,12}$/.test(v);
+const emailOk = v => typeof v === 'string' && v.length <= 120 && /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]{2,}$/.test(v);
+// What the gift page may see of an order: everything but the email address.
+const pub = o => { if (!o) return null; const { email, ...rest } = o; return { ...rest, hasEmail: !!email }; };
 
 function keyOk(key) {
   if (typeof key !== 'string' || key.length > 40) return false;
@@ -97,21 +102,30 @@ export async function handle(method, origin, host, text, store, ip) {
     return json({ order });
   }
 
+  if (action === 'status') {
+    const { blobs } = await store.list({ prefix: 'order/' });
+    const done = [];
+    for (const b of blobs.slice(0, MAX_PEOPLE)) { const o = await store.get(b.key, { type: 'json' }); if (o) done.push({ person: o.person, bought: !!o.bought }); }
+    return json({ done });
+  }
+
   if (!personOk(body.person)) return json({ error: 'Pick your name again.' }, 400);
   const name = 'order/' + body.person;
   const old = await store.get(name, { type: 'json' });
 
-  if (action === 'mine') return json({ order: old || null });
+  if (action === 'mine') return json({ order: pub(old) });
 
   if (action === 'order') {
     if (limited(ip, 'order', 12)) return json({ error: 'Too many orders. Wait a minute.' }, 429);
-    if (old && old.bought) return json({ error: 'Your gift is already on its way, so the order is locked. Ask Nick if you need a change.', order: old }, 409);
+    if (old && old.bought) return json({ error: 'Your gift is already on its way, so the order is locked. Ask Nick if you need a change.', order: pub(old) }, 409);
     const clean = cleanItems(body.items);
     if (typeof clean === 'string') return json({ error: clean }, 400);
     if (!old) { const { blobs } = await store.list({ prefix: 'order/' }); if (blobs.length >= MAX_PEOPLE) return json({ error: 'The order book is full.' }, 429); }
-    const order = { person: body.person, name: str(body.name, 24) || body.person, items: clean.items, total: clean.total, note: str(body.note, 240), at: Date.now(), bought: false, boughtAt: 0 };
+    const typed = typeof body.email === 'string' ? body.email.trim() : '';
+    if (typed && !emailOk(typed)) return json({ error: 'That email address does not look right. Check it for a typo.' }, 400);
+    const order = { person: body.person, name: str(body.name, 24) || body.person, items: clean.items, total: clean.total, note: str(body.note, 240), email: typed || (old && old.email) || '', at: Date.now(), bought: false, boughtAt: 0 };
     await store.setJSON(name, order);
-    return json({ order });
+    return json({ order: pub(order) });
   }
   return json({ error: 'Unknown action' }, 400);
 }
