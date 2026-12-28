@@ -43,6 +43,9 @@ export const PIC_ICONS = ['gear', 'photos', 'cloud', 'mail', 'message', 'phone',
 export const PIC_PLACES = ['top-left', 'top', 'top-right', 'middle', 'bottom-left', 'bottom', 'bottom-right'];
 export const JOB_MINUTES = 60;
 export const SHARE_HOURS = 48;
+export const LESSON_DAYS = 365;                 // a saved lesson is the person's own; it is kept a year
+export const MAX_LESSONS_PER_DAY = 100;
+export const TEACH_WORDS = 'Teach me why';
 
 // The sources. kind: maker = the company that makes the thing, gov = a government consumer or security
 // agency, tester = an independent tester or nonprofit. An entry may carry a path.
@@ -266,6 +269,21 @@ Add | computer at the end when it is a computer screen, not a phone. A row or a 
 Drawings you can use: ${PIC_ICONS.join(', ')}. Pick the nearest one. Never ask for a company's logo.
 Answers to tap can carry a drawing too: OPT: [phone] On my phone
 
+THE LESSON
+Only when the message says they tapped "Teach me why". Then write a lesson and nothing else. They want to understand it so they can handle it themselves next time.
+Use the five whys. Start from what they asked and the fix you gave, and ask "why" five times. Each why digs under the answer before it, until you reach the one idea they can reuse. Stay on their problem and their device. This is not a general lecture.
+Pearl asks. She loves everything and keeps asking "But why?". Scratchy answers, cranky and patient. The same plain-writing rules apply: one or two short sentences an answer, no unexplained technical words, and an everyday comparison where it helps (a storage room, a spare key, a mailbox).
+If you have not looked this topic up in this conversation, search first. Where something is only usually true, say "usually".
+The lesson's lines, in this order:
+TITLE: a name for the lesson, six words or fewer
+INTRO: one dry line from Reboot introducing it
+WHY: Pearl's question, starting with "Why" or "But why"
+BECAUSE: Scratchy's answer
+DRAW: one drawing name from the list above, for that answer. Optional.
+Five WHY and BECAUSE pairs.
+NEXT: one sentence. What to do by themselves the next time this comes up.
+OUTRO: Scratchy scores the lesson out of 47 and says in one dry line where the points went.
+
 FORMAT
 Plain text. Every line starts with one of these labels and holds one thing. Use only the lines you need, in this order.
 REBOOT: one dry line, then he hands over to Scratchy. First reply of a conversation only. No advice in it.
@@ -292,7 +310,8 @@ export function coopRequest(turn, model, list = TRUSTED) {
   }
   const pics = (turn.pictures || []).slice(0, MAX_PICTURES);
   const first = turn.first ? '\n\n(The page already shows this person hand-written first steps under the heading "' + turn.first.title + '". Do not repeat them. Say what comes after.)' : '';
-  const words = ((turn.history || []).length ? '' : note) + (turn.question || '(a picture, no words)') + picturesNote(pics.length, turn.video) + first;
+  const teach = turn.teach ? ' [They tapped "Teach me why". Write THE LESSON now, about their question and the fix above, in the lesson\'s lines and nothing else.]' : '';
+  const words = ((turn.history || []).length ? '' : note) + (turn.question || '(a picture, no words)') + picturesNote(pics.length, turn.video) + first + teach;
   messages.push({ role: 'user', content: pics.length ? [...pics.map(data => ({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data } })), { type: 'text', text: words }] : words });
   return {
     // Thinking is on by default for these models and counts against max_tokens. On the first live run it used the
@@ -329,7 +348,7 @@ export function readPic(text) {
 }
 const picAsText = (p) => [p.kind, p.icon, p.label, p.kind === 'switch' ? (p.on ? 'on' : 'off') : p.kind === 'icon' ? '' : p.place, p.device === 'computer' ? 'computer' : ''].filter(Boolean).join(' | ');
 
-const LABEL = /^\s*(?:\*\*)?(REBOOT|SCRATCHY|STEP|PIC|SEE|WRONG|ASK|OPT|DONE|SHRUG|WHO|WHY|SAY|BRING)(?:\s*\d+)?\s*:\s*(?:\*\*)?/i;
+const LABEL = /^\s*(?:\*\*)?(REBOOT|SCRATCHY|STEP|PIC|SEE|WRONG|ASK|OPT|DONE|SHRUG|WHO|WHY|SAY|BRING|TITLE|INTRO|BECAUSE|DRAW|NEXT|OUTRO)(?:\s*\d+)?\s*:\s*(?:\*\*)?/i;
 
 // Turns the model's reply into what the page may show. Everything shown is decided here.
 //   reboot    Reboot's one line (first turn only)
@@ -383,8 +402,11 @@ export function readReply(content, list = TRUSTED, opts = {}) {
   };
   const searched = lastResult >= 0;
   const maySteps = searched || !!opts.searchedBefore;
-  const out = { reboot: '', scratchy: '', steps: [], ask: '', options: [], optionIcons: [], wrong: '', done: '', shrug: '', handoff: null, held: 0, sources, searched };
+  const out = { reboot: '', scratchy: '', steps: [], ask: '', options: [], optionIcons: [], wrong: '', done: '', shrug: '', handoff: null, lesson: null, held: 0, sources, searched };
   const hand = { who: '', why: '', say: '', bring: [] };
+  // In a lesson, WHY is Pearl's question. Elsewhere WHY belongs to a hand-off. opts.teach says which this is.
+  const lesson = { title: '', intro: '', whys: [], next: '', outro: '' };
+  let lastWhy = null;
   let pos = 0, lastStep = null, talk = 0;
   for (const rawLine of text.split('\n')) {
     const from = pos, to = pos + rawLine.length; pos = to + 1;
@@ -414,12 +436,22 @@ export function readReply(content, list = TRUSTED, opts = {}) {
     else if (kind === 'DONE') { if (!out.done) out.done = body.slice(0, 260); }
     else if (kind === 'SHRUG') { if (!out.shrug) out.shrug = body.slice(0, 320); }
     else if (kind === 'WHO') { if (!hand.who) hand.who = body.replace(/[.]+$/, '').slice(0, 140); }
+    else if (kind === 'WHY' && opts.teach) { lastWhy = null; if (lesson.whys.length < 5) { lastWhy = { why: body.slice(0, 200), because: '', draw: '' }; lesson.whys.push(lastWhy); } }
     else if (kind === 'WHY') { if (!hand.why) hand.why = body.slice(0, 320); }
+    else if (kind === 'BECAUSE') { if (lastWhy && !lastWhy.because) lastWhy.because = body.slice(0, 360); }
+    else if (kind === 'DRAW') { const d = body.toLowerCase().replace(/[^a-z-]/g, ''); if (lastWhy && !lastWhy.draw && PIC_ICONS.includes(d)) lastWhy.draw = d; }
+    else if (kind === 'TITLE') { if (!lesson.title) lesson.title = body.replace(/[.]+$/, '').slice(0, 70); }
+    else if (kind === 'INTRO') { if (!lesson.intro) lesson.intro = body.slice(0, 220); }
+    else if (kind === 'NEXT') { if (!lesson.next) lesson.next = body.slice(0, 300); }
+    else if (kind === 'OUTRO') { if (!lesson.outro) lesson.outro = body.slice(0, 220); }
     else if (kind === 'SAY') { if (!hand.say) hand.say = body.replace(/^["\u201c]+|["\u201d]+$/g, '').slice(0, 600); }
     else if (kind === 'BRING') { const b = body.slice(0, 140); if (hand.bring.length < 3 && !hand.bring.includes(b)) hand.bring.push(b); }
   }
   // A hand-off needs someone to ask and the words to say. Half of one is not shown.
   if (hand.who && hand.say) out.handoff = hand;
+  // A lesson needs a title and at least three whys that each got an answer. Fewer is not a lesson.
+  lesson.whys = lesson.whys.filter(w => w.because);
+  out.lesson = opts.teach && lesson.title && lesson.whys.length >= 3 ? lesson : null;
   // A question he tucked into his talk, with no ASK line, would leave the person with nothing to tap. It is moved
   // to where a question belongs. There are no answers to offer, so the page offers "I'm not sure" and the box.
   if (!out.ask && !out.steps.length && !out.done && !out.shrug && /\?\s*$/.test(out.scratchy)) {
@@ -438,7 +470,7 @@ export function readReply(content, list = TRUSTED, opts = {}) {
   // The listed pages his search returned, for when no step could be tied to one: the reader can still see where he looked.
   out.looked = [];
   if (out.steps.length && !out.sources.length) for (const [url, title] of returned) { const src = trustedSource(url, list); if (src && out.looked.length < 4) out.looked.push({ url, title: tidy(title || src.who, 140), who: src.who, kind: src.kind }); }
-  out.empty = !(out.reboot || out.scratchy || out.steps.length || out.ask || out.done || out.shrug || out.handoff);
+  out.empty = !(out.reboot || out.scratchy || out.steps.length || out.ask || out.done || out.shrug || out.handoff || out.lesson);
   return out;
 }
 
@@ -454,6 +486,7 @@ export function replyAsText(r) {
   (r.options || []).forEach((o, i) => lines.push('OPT: ' + ((r.optionIcons || [])[i] ? '[' + r.optionIcons[i] + '] ' : '') + o));
   if (r.done) lines.push('DONE: ' + r.done);
   if (r.shrug) lines.push('SHRUG: ' + r.shrug);
+  if (r.lesson) lines.push('SCRATCHY: (I gave them a five-whys lesson called "' + r.lesson.title + '". Its last line was: ' + (r.lesson.next || r.lesson.whys[r.lesson.whys.length - 1].because) + ')');
   if (r.handoff) { lines.push('WHO: ' + r.handoff.who); if (r.handoff.why) lines.push('WHY: ' + r.handoff.why); lines.push('SAY: ' + r.handoff.say); for (const b of r.handoff.bring || []) lines.push('BRING: ' + b); }
   return lines.join('\n');
 }
@@ -505,7 +538,7 @@ export async function askCoop(turn, deps = {}) {
       if (more.ok && more.data && Array.isArray(more.data.content)) r = { ...more, data: { ...more.data, content: [...r.data.content, ...more.data.content] } };
     }
     if (r.ok && r.data && Array.isArray(r.data.content)) {
-      const reply = readReply(r.data.content, list, { firstTurn: !(turn.history || []).length, searchedBefore: !!turn.searchedBefore });
+      const reply = readReply(r.data.content, list, { firstTurn: !(turn.history || []).length, searchedBefore: !!turn.searchedBefore, teach: !!turn.teach });
       return { reply, model, usage: r.data.usage, cutOff: r.data.stop_reason === 'max_tokens' };
     }
     if (r.timeout) return { skipped: 'The chickens took too long. Reboot says the printer queue was involved.', code: 'timeout', model };
@@ -577,17 +610,19 @@ async function readJob(id, deps) {
 // deps: { store, now, key (secretKey()), hasModel }
 export async function openTicket(input, deps) {
   const inp = input && typeof input === 'object' ? input : { question: input };
-  const q = cleanQuestion(inp.question);
-  const pictures = cleanPictures(inp.pictures);
+  const teach = inp.teach === true;
+  const q = teach ? { text: TEACH_WORDS, removed: false } : cleanQuestion(inp.question);
+  const pictures = teach ? [] : cleanPictures(inp.pictures);
   let prev = null;
   if (inp.after != null) {
     prev = await readJob(inp.after, deps);
     if (!prev || prev.state !== 'done') return { ok: false, status: 409, error: 'That conversation has been cleared away. Start again from the top.' };
   }
+  if (teach && !prev) return { ok: false, status: 400, error: 'There is nothing to teach yet. Ask Reboot something first.' };
   if (!pictures.length && q.text.length < (prev ? 1 : 5)) return { ok: false, status: 400, error: prev ? 'Tap an answer, or tell Scratchy in your own words.' : 'Tell Reboot what is going on first. A whole sentence helps.' };
   const history = prev ? [...prev.history, { you: prev.question, pics: prev.pics || 0, video: !!prev.video, said: prev.said || '' }] : [];
   const shown = prev ? prev.firstShown || [] : [];
-  let first = firstStep(q.text);
+  let first = teach ? null : firstStep(q.text);
   if (first && shown.includes(first.id)) first = null;
   const turn = history.length + 1;
   const base = { ok: true, status: 200, question: q.text, removed: q.removed, first, pics: pictures.length, turn };
@@ -601,7 +636,7 @@ export async function openTicket(input, deps) {
   await deps.store.set('j:' + id, JSON.stringify({
     state: 'ticketed', at: deps.now(), question: q.text, removed: q.removed, first, pics: pictures.length, video: !!inp.video && pictures.length > 0,
     pictures, history, searchedBefore: !!(prev && prev.searched), firstShown: first ? [...shown, first.id] : shown,
-    device: prev ? prev.device || null : cleanDevice(inp.device),
+    device: prev ? prev.device || null : cleanDevice(inp.device), teach,
   }));
   return { ...base, id, ticket: ticketFor(id, deps.key) };
 }
@@ -615,14 +650,15 @@ export async function runJob(id, ticket, deps) {
   if (deps.now() - job.at > 5 * 60000) return { ok: false, why: 'stale ticket' };
   await deps.store.set('j:' + id, JSON.stringify({ ...job, state: 'working' }));
   let r;
-  try { r = await deps.ask({ question: job.question, first: job.first, history: job.history, pictures: job.pictures, video: job.video, searchedBefore: job.searchedBefore, device: job.device || null }); }
+  try { r = await deps.ask({ question: job.question, first: job.first, history: job.history, pictures: job.pictures, video: job.video, searchedBefore: job.searchedBefore, device: job.device || null, teach: !!job.teach }); }
   catch { r = { skipped: 'Scratchy fell off his perch mid-answer. That one is on the chickens.', code: 'fetch_failed' }; }
   const reply = r.reply && !r.reply.empty ? r.reply : null;
   const fallback = plainHandoff(job.history.length ? job.history[0].you : job.question, job.history.length + 1);
   // A shrug that stops there gets the plain hand-off. So does a turn the chickens failed to answer.
   if (reply && reply.shrug && !reply.handoff && !reply.steps.length && !reply.ask) reply.handoff = fallback;
-  const note = r.skipped || (r.reply && r.reply.empty ? 'The chickens answered, but not in a form this page can show. Ask again, in different words if you can.' : r.cutOff ? 'He was cut off before he finished.' : '');
-  const result = { ok: true, question: job.question, removed: job.removed, first: job.first, pics: job.pics, video: job.video, turn: job.history.length + 1, answeredAt: deps.now(), reply, handoff: reply ? null : fallback, note, detail: r.detail || '', model: r.model || '' };
+  const noLesson = job.teach && !(reply && reply.lesson);
+  const note = r.skipped || (noLesson ? 'Scratchy did not manage a proper lesson that time. Tap "Teach me why" again.' : r.reply && r.reply.empty ? 'The chickens answered, but not in a form this page can show. Ask again, in different words if you can.' : r.cutOff ? 'He was cut off before he finished.' : '');
+  const result = { ok: true, question: job.question, removed: job.removed, first: job.first, pics: job.pics, video: job.video, turn: job.history.length + 1, answeredAt: deps.now(), reply, topic: job.history.length ? job.history[0].you : job.question, handoff: reply || job.teach ? null : fallback, note, detail: r.detail || '', model: r.model || '' };
   // The pictures are dropped here. Only the count stays.
   const { pictures, ...kept } = job;
   await deps.store.set('j:' + id, JSON.stringify({ ...kept, state: 'done', said: replyAsText(reply), searched: !!(job.searchedBefore || (reply && reply.searched)), result }));
@@ -658,11 +694,31 @@ export async function loadShare(id, deps) {
   return { ok: true, status: 200, result: saved.result, sharedAt: saved.sharedAt, expiresAt };
 }
 
+// A saved lesson: the lesson and what it was about, and nothing else from the conversation. Kept a year.
+export async function saveLesson(id, deps) {
+  const job = await loadJob(id, deps);
+  const lesson = job.ok && job.state === 'done' && job.result.reply && job.result.reply.lesson;
+  if (!lesson) return { ok: false, status: 400, error: 'There is no lesson there to save. Tap "Teach me why" first.' };
+  if (!(await bump(deps.store, 'lessons', deps.now(), MAX_LESSONS_PER_DAY))) return { ok: false, status: 429, error: 'The coop has saved its fill of lessons for today. Try again tomorrow.' };
+  const lid = newId(deps.now());
+  await deps.store.set('l:' + lid, JSON.stringify({ savedAt: deps.now(), topic: String(job.result.topic || '').slice(0, MAX_QUESTION), lesson }));
+  return { ok: true, status: 200, id: lid, title: lesson.title };
+}
+export async function loadLesson(id, deps) {
+  const gone = { ok: false, status: 404, error: 'That lesson has expired or never existed. Saved lessons last a year.' };
+  if (!ID.test(String(id))) return gone;
+  let saved;
+  try { saved = JSON.parse(await deps.store.get('l:' + id) || 'null'); } catch { saved = null; }
+  if (!saved || !saved.lesson) return gone;
+  if (deps.now() > saved.savedAt + LESSON_DAYS * 86400000) { try { await deps.store.delete('l:' + id); } catch { /* gone either way */ } return gone; }
+  return { ok: true, status: 200, lesson: saved.lesson, topic: saved.topic, savedAt: saved.savedAt };
+}
+
 // Questions are kept an hour and shares 48 hours. The store has no timer of its own, so each shift sweeps a few old ones.
 export async function sweep(deps, max = 40) {
   let gone = 0;
   try {
-    for (const [prefix, ms] of [['j:', JOB_MINUTES * 60000], ['s:', SHARE_HOURS * 3600000]]) {
+    for (const [prefix, ms] of [['j:', JOB_MINUTES * 60000], ['s:', SHARE_HOURS * 3600000], ['l:', LESSON_DAYS * 86400000]]) {
       const { blobs } = await deps.store.list({ prefix });
       for (const b of blobs || []) {
         if (gone >= max) return gone;

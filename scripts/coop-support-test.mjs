@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import {
   TRUSTED, MODELS, MAX_TURNS_PER_DAY, MAX_TURNS, MAX_SEARCHES, MAX_PICTURES, MAX_STEPS, trustedSource, cleanQuestion, cleanPictures, firstStep, FIRST_STEPS, COOP_SYSTEM, coopRequest,
-  readReply, readPic, PIC_ICONS, cleanDevice, deviceNote, DEVICE_KINDS, replyAsText, plainHandoff, askCoop, openTicket, runJob, loadJob, shareJob, loadShare, sweep, ticketFor, ID,
+  readReply, readPic, PIC_ICONS, cleanDevice, deviceNote, DEVICE_KINDS, replyAsText, plainHandoff, askCoop, openTicket, runJob, loadJob, shareJob, loadShare, saveLesson, loadLesson, TEACH_WORDS, sweep, ticketFor, ID,
 } from '../netlify/functions/lib/coop.mjs';
 
 let passed = 0;
@@ -247,6 +247,58 @@ await t('The page can draw every drawing the chickens may ask for, and builds th
   for (const name of PIC_ICONS) assert.ok(COOP_SYSTEM.includes(name), name);
   assert.ok(COOP_SYSTEM.includes('SHOW, DO NOT TELL') && COOP_SYSTEM.includes("Never ask for a company's logo"));
   assert.match(page, /createElementNS/);
+});
+
+const LESSON = [said('TITLE: Why your photos need a second home.\nINTRO: Pearl has questions. Scratchy has regrets.\nWHY: Why do my photos need backing up?\nBECAUSE: Right now they live in one place, the phone. If the phone breaks, they go with it.\nDRAW: phone\nWHY: But why does iCloud fix that?\nBECAUSE: It keeps a second copy in a storage room that Apple runs. Like a spare key at a neighbour\'s.\nDRAW: cloud\nWHY: But why did I have to turn on a switch?\nBECAUSE: The phone does not copy anything until you say it may.\nDRAW: apple-logo\nWHY: But why does it want Wi-Fi?\nBECAUSE: Photos are big, and Wi-Fi usually does not use up your phone plan.\nDRAW: wifi\nWHY: But why should I care?\nBECAUSE: Because anything that lives in only one place can be lost.\nWHY: A sixth why?\nBECAUSE: Too many.\nNEXT: When something matters, ask where its second copy lives.\nOUTRO: Forty-four out of 47. Three points off because nobody offered me a sandwich.')];
+
+await t('The lesson: five whys about their own question, each with an answer, a rule for next time and a score out of 47', () => {
+  const r = readReply(LESSON, TRUSTED, { teach: true });
+  assert.equal(r.lesson.title, 'Why your photos need a second home');
+  assert.equal(r.lesson.whys.length, 5, 'five and no more');
+  assert.deepEqual(r.lesson.whys.map(w => w.draw), ['phone', 'cloud', '', 'wifi', ''], 'only the page\'s own drawings');
+  assert.match(r.lesson.whys[1].because, /spare key/);
+  assert.match(r.lesson.next, /second copy/); assert.match(r.lesson.outro, /47/); assert.match(r.lesson.intro, /regrets/);
+  assert.equal(r.handoff, null, 'a lesson\'s WHY is not a hand-off');
+  assert.equal(r.empty, false);
+  assert.equal(readReply(LESSON, TRUSTED, {}).lesson, null, 'no lesson unless one was asked for');
+  assert.equal(readReply([said('TITLE: Thin\nWHY: Why?\nBECAUSE: Because.\nWHY: Why?\nBECAUSE: So.')], TRUSTED, { teach: true }).lesson, null, 'two whys is not a lesson');
+  assert.equal(readReply([said('TITLE: x\nWHY: a?\nWHY: b?\nWHY: c?\nBECAUSE: only the last got an answer')], TRUSTED, { teach: true }).lesson, null);
+  assert.equal(readReply([said('TITLE: Go here\nWHY: Why?\nBECAUSE: See https://evil.example\nWHY: Why 2?\nBECAUSE: b\nWHY: Why 3?\nBECAUSE: c\nWHY: Why 4?\nBECAUSE: d')], TRUSTED, { teach: true }).lesson.whys.length, 3, 'an answer with a web address is dropped with its why');
+  assert.match(replyAsText(r), /five-whys lesson called "Why your photos need a second home"/);
+  for (const must of ['THE LESSON', 'Use the five whys', 'Pearl asks', 'out of 47', 'handle it themselves next time']) assert.ok(COOP_SYSTEM.includes(must), must);
+});
+
+await t('Teach me why: it follows a finished turn, asks for the lesson, and the lesson can be saved for a year', async () => {
+  const store = fakeStore();
+  const ask = asks(GUIDE, LESSON, [said('TITLE: Not really a lesson')]);
+  const d = deps(store, { ask: async (turn) => { const r = await ask(turn); r.reply = readReply(turn.teach ? (ask.seen.length === 2 ? LESSON : [said('TITLE: Not really a lesson')]) : GUIDE, TRUSTED, { teach: turn.teach, firstTurn: !turn.history.length }); return r; } });
+  assert.equal((await openTicket({ teach: true }, d)).status, 400, 'nothing to teach yet');
+  const t1 = await openTicket({ question: 'How do I back up my iPhone photos?' }, d);
+  await runJob(t1.id, t1.ticket, d);
+  assert.equal((await saveLesson(t1.id, d)).status, 400, 'a turn with no lesson cannot be saved as one');
+  const t2 = await openTicket({ teach: true, after: t1.id, question: 'ignored', pictures: [JPEG] }, d);
+  assert.equal(t2.question, TEACH_WORDS); assert.equal(t2.pics, 0); assert.equal(t2.first, null);
+  const r2 = (await runJob(t2.id, t2.ticket, d)).result;
+  assert.equal(ask.seen[1].teach, true); assert.equal(ask.seen[0].teach, false);
+  assert.equal(r2.reply.lesson.whys.length, 5); assert.equal(r2.topic, 'How do I back up my iPhone photos?'); assert.equal(r2.handoff, null);
+  assert.match(coopRequest({ question: TEACH_WORDS, teach: true, history: [{ you: 'q', said: 'STEP: x' }] }, MODELS[0]).messages[2].content, /They tapped "Teach me why"\. Write THE LESSON now/);
+  const saved = await saveLesson(t2.id, d);
+  assert.equal(saved.ok, true); assert.match(saved.id, ID); assert.equal(saved.title, 'Why your photos need a second home');
+  const kept = JSON.parse(store.m.get('l:' + saved.id));
+  assert.deepEqual(Object.keys(kept).sort(), ['lesson', 'savedAt', 'topic'], 'the lesson and its topic, nothing else from the conversation');
+  clock += 300 * 86400000;
+  const open = await loadLesson(saved.id, d);
+  assert.equal(open.ok, true); assert.equal(open.topic, 'How do I back up my iPhone photos?'); assert.equal(open.lesson.whys.length, 5);
+  assert.equal(await sweep(d), 2, 'the two hour-old turns go');
+  assert.ok(store.m.has('l:' + saved.id), 'the lesson stays');
+  clock += 66 * 86400000;
+  assert.equal((await loadLesson(saved.id, d)).status, 404, 'gone after a year');
+  assert.equal((await loadLesson('nope', d)).status, 404);
+  const t3 = await openTicket({ question: 'why is it slow?' }, d);
+  await runJob(t3.id, t3.ticket, d);
+  const t4 = await openTicket({ teach: true, after: t3.id }, d);
+  const r4 = (await runJob(t4.id, t4.ticket, d)).result;
+  assert.match(r4.note, /did not manage a proper lesson/); assert.equal(r4.handoff, null);
 });
 
 await t('A hand-off: who to ask, why, the exact words to say, and what to bring; half a hand-off is not shown', () => {

@@ -13,12 +13,15 @@
 //  GET  /.netlify/functions/coop-support?job=ID                   → {ok, state:'working'} or {ok, state:'done', result}
 //  POST /.netlify/functions/coop-support   {action:'share', job}  → {ok, id}
 //  GET  /.netlify/functions/coop-support?share=ID                 → {ok, result, sharedAt, expiresAt}
+//  POST /.netlify/functions/coop-support   {teach:true, after}    → as a question: the next turn is a five-whys lesson
+//  POST /.netlify/functions/coop-support   {action:'save-lesson', job} → {ok, id, title}   (kept a year)
+//  GET  /.netlify/functions/coop-support?lesson=ID                → {ok, lesson, topic, savedAt}
 //  GET  /.netlify/functions/coop-support                          → {ok:true}
 //
 //  What is kept: each turn and its reply for an hour, so the page can collect it and the next turn can follow
 //  it. Pictures only until the model has replied. A shared answer for 48 hours. Nothing else. The rules for what Reboot may say are in lib/coop.mjs.
 // ─────────────────────────────────────────────────────────────
-import { openTicket, loadJob, shareJob, loadShare, secretKey, coopStore, MAX_QUESTION, MAX_PICTURES, MAX_PICTURE_CHARS } from './lib/coop.mjs';
+import { openTicket, loadJob, shareJob, loadShare, saveLesson, loadLesson, secretKey, coopStore, MAX_QUESTION, MAX_PICTURES, MAX_PICTURE_CHARS } from './lib/coop.mjs';
 
 const ALLOWED_ORIGINS = new Set(['https://hatch.crankychickens.com', 'https://crankychickens.com', 'https://www.crankychickens.com']);
 const json = (o, status = 200, origin = '') => new Response(JSON.stringify(o), {
@@ -49,11 +52,11 @@ export default async (req, context) => {
   const deps = async () => ({ store: await coopStore(), now: Date.now, key: secretKey(), hasModel: !!process.env.ANTHROPIC_API_KEY });
   if (req.method === 'GET') {
     const params = new URL(req.url).searchParams;
-    const job = params.get('job'), share = params.get('share');
-    if (!job && !share) return json({ ok: true }, 200, origin);
+    const job = params.get('job'), share = params.get('share'), lessonId = params.get('lesson');
+    if (!job && !share && !lessonId) return json({ ok: true }, 200, origin);
     if (limited('get:' + ip, 90)) return json({ ok: false, error: 'Slow down a little.' }, 429, origin);
     try {
-      const r = job ? await loadJob(job, await deps()) : await loadShare(share, await deps());
+      const r = job ? await loadJob(job, await deps()) : share ? await loadShare(share, await deps()) : await loadLesson(lessonId, await deps());
       return json(r, r.status, origin);
     } catch { return json({ ok: false, error: 'The answer could not be fetched just now.' }, 500, origin); }
   }
@@ -67,7 +70,12 @@ export default async (req, context) => {
     try { const r = await shareJob(body.job, await deps()); return json(r, r.status, origin); }
     catch { return json({ ok: false, error: 'The answer could not be saved just now.' }, 500, origin); }
   }
+  if (body.action === 'save-lesson') {
+    if (limited('share:' + ip, 6)) return json({ ok: false, error: 'That is a lot of saving. Try again in a minute.' }, 429, origin);
+    try { const r = await saveLesson(body.job, await deps()); return json(r, r.status, origin); }
+    catch { return json({ ok: false, error: 'The lesson could not be saved just now.' }, 500, origin); }
+  }
   if (limited('ask:' + ip, 10)) return json({ ok: false, error: 'Slow down a little. Scratchy is one chicken. Try again in a minute.' }, 429, origin);
-  try { const r = await openTicket({ question: body.question, after: body.after, pictures: body.pictures, video: body.video === true, device: body.device }, await deps()); return json(r, r.status, origin); }
+  try { const r = await openTicket({ question: body.question, after: body.after, pictures: body.pictures, video: body.video === true, device: body.device, teach: body.teach === true }, await deps()); return json(r, r.status, origin); }
   catch { return json({ ok: false, error: 'The front desk dropped your question. That one is on the chickens.' }, 500, origin); }
 };

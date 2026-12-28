@@ -115,6 +115,30 @@
   .hand blockquote { background: var(--bg); border-left: 3px solid var(--accent); border-radius: 0 8px 8px 0; padding: 0.8rem 0.9rem; font-size: 1.12rem; line-height: 1.55; }
   .hand ul { margin: 0 0 0 1.2rem; font-weight: 300; font-size: 1.05rem; }
   .hand .share { margin-top: 0.7rem; }
+  .lesson { border: 1.5px solid var(--accent); border-radius: 12px; padding: 1rem; margin: 0 0 0.9rem; background: #10130a; overflow-wrap: anywhere; }
+  .lesson h3 { font-size: 1.35rem; font-weight: 700; margin: 0.2rem 0 0.7rem; line-height: 1.2; }
+  .lesson svg.stage { display: block; width: 100%; height: auto; background: #0b0d07; border-radius: 10px; }
+  .lesson .cap { min-height: 7.2rem; padding: 0.8rem 0.2rem 0.2rem; }
+  .lesson .cap .who { font-family: 'DM Mono', monospace; font-size: 0.68rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); display: block; margin-bottom: 0.2rem; }
+  .lesson .cap .who.pearl { color: #f0a0c8; }
+  .lesson .cap .who.reboot { color: var(--accent2); }
+  .lesson .cap p { font-size: 1.25rem; line-height: 1.45; font-weight: 400; }
+  .lesson .ctl { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; margin-top: 0.4rem; }
+  .lesson .ctl .count { font-family: 'DM Mono', monospace; font-size: 0.78rem; color: var(--text-dim); margin-left: auto; }
+  .lesson ol.whys { margin: 0.6rem 0 0 1.3rem; }
+  .lesson ol.whys li { margin-bottom: 0.7rem; font-weight: 300; }
+  .lesson ol.whys b { display: block; font-weight: 700; }
+  .lesson .next { margin-top: 0.8rem; padding: 0.7rem 0.8rem; border-left: 3px solid var(--accent); background: rgba(200,240,96,0.06); border-radius: 0 8px 8px 0; font-size: 1.1rem; }
+  .lesson .next b { font-family: 'DM Mono', monospace; font-size: 0.66rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); display: block; font-weight: 500; }
+  #mine { margin-bottom: 1rem; }
+  #mine .row { gap: 0.4rem; align-items: center; margin-top: 0.4rem; }
+  #mine .row .ghost { flex: 1 1 auto; text-align: left; font-family: 'Fraunces', Georgia, serif; font-size: 1.02rem; font-weight: 700; }
+  @media (prefers-reduced-motion: no-preference) {
+    svg.stage .bird { transition: transform 0.25s ease; transform-box: fill-box; transform-origin: center bottom; }
+    svg.stage .bird.on { transform: scale(1.08); }
+    svg.stage .bird.on.talking .jaw { animation: jaw 0.28s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: left top; }
+    @keyframes jaw { from { transform: rotate(0deg); } to { transform: rotate(14deg); } }
+  }
   .composer { border-top: 1px solid var(--border); padding-top: 1.1rem; margin-top: 0.4rem; }
   #out:empty { margin: 0; }
   #out:empty + .composer { border-top: 0; padding-top: 0; margin-top: 0; }
@@ -162,6 +186,7 @@
 
 <section>
   <div class="tool">
+    <div id="mine" hidden></div>
     <div id="out" aria-live="polite"></div>
     <form id="f" class="composer">
       <label for="q" id="qlabel">What is going on? Say it however you would say it out loud.</label>
@@ -192,6 +217,7 @@
     <li>Before he gives steps, he must look it up, and he can only search the sources listed below. Each step says which page it came from. A step tied to no page is marked &ldquo;Scratchy's own words&rdquo;.</li>
     <li>Questions about scams, lost money, hacked accounts or strangers in your computer get a first step that a person wrote by hand. You see it straight away.</li>
     <li>He does not pick products. If a tester has a pick, he says which tester.</li>
+    <li>After the steps you can tap &ldquo;Why? Teach me how this works&rdquo;. Pearl asks why five times, Scratchy answers, and you can play it, read it and save it. A saved lesson is kept for a year.</li>
     <li>When something needs another person, such as the owner of the account or your bank, he does not stop at &ldquo;ask them&rdquo;. He explains what is going on and writes out what to say.</li>
   </ul>
 </section>
@@ -224,7 +250,7 @@
 
 <section>
   <h2>The fine print, in normal-size print</h2>
-  <p>What you type, and any picture you add, is sent to Anthropic's model service to be answered. So is the kind of device you are typing on (for example &ldquo;iPhone, Safari&rdquo;), which this page reads from your browser so Scratchy can ask one question fewer. He checks it with you, because it is only a guess. Your words and the reply are kept here for one hour so the conversation can continue. Pictures are deleted here as soon as the chickens have replied to that message. A video never leaves your phone: this page takes three still pictures from it and sends those. If you press Share, that one reply is kept for 48 hours at a link only you have, without your pictures. No ads, no affiliate links, no sign-up.</p>
+  <p>What you type, and any picture you add, is sent to Anthropic's model service to be answered. So is the kind of device you are typing on (for example &ldquo;iPhone, Safari&rdquo;), which this page reads from your browser so Scratchy can ask one question fewer. He checks it with you, because it is only a guess. Your words and the reply are kept here for one hour so the conversation can continue. Pictures are deleted here as soon as the chickens have replied to that message. A video never leaves your phone: this page takes three still pictures from it and sends those. If you press Share, that one reply is kept for 48 hours at a link only you have, without your pictures. If you save a lesson, the lesson and the question it came from are kept for a year at a link only you have, and its name is remembered in this browser. No ads, no affiliate links, no sign-up.</p>
   <p>The chickens answer a limited number of messages a day, and a conversation stops after twelve rounds. When the leftovers run out, the hand-written first steps still work.</p>
 </section>
 
@@ -483,6 +509,139 @@
     return s;
   }
 
+  // ── The lesson: five whys, acted out by Pearl and Scratchy, with the device's own voices. ──
+  function bird(g, cx, base, face, who) {
+    // face: 1 looks right, -1 looks left
+    var b = sv('g', { 'class': 'bird', 'data-who': who });
+    var small = who === 'Pearl', k = small ? 0.82 : 1, hy = base - 78 * k, hx = cx + face * 4;
+    b.appendChild(sv('path', { d: 'M' + (cx - 8) + ' ' + (base - 6) + 'v10M' + (cx + 8) + ' ' + (base - 6) + 'v10', stroke: '#f0b860', 'stroke-width': 3, 'stroke-linecap': 'round' }));
+    b.appendChild(sv('ellipse', { cx: cx, cy: base - 34 * k, rx: 27 * k, ry: 31 * k, fill: '#f3efe2' }));
+    b.appendChild(sv('path', { d: 'M' + (cx - face * 12 * k) + ' ' + (base - 44 * k) + 'q' + (-face * 22 * k) + ' ' + (6 * k) + ' ' + (-face * 20 * k) + ' ' + (26 * k) + 'q' + (face * 14 * k) + ' ' + (-2 * k) + ' ' + (face * 22 * k) + ' ' + (-12 * k) + 'z', fill: '#e8e0c8' }));
+    if (small) b.appendChild(sv('path', { d: 'M' + (hx - 9) + ' ' + (hy - 15) + 'q4 -9 9 -1q5 -8 9 1z', fill: '#e0523a' }));
+    else b.appendChild(sv('path', { d: 'M' + (hx - 13) + ' ' + (hy - 13) + 'l3 -13l5 9l4 -14l5 13l6 -9l2 14z', fill: '#e0523a' }));
+    b.appendChild(sv('circle', { cx: hx, cy: hy, r: 18 * k, fill: '#f3efe2' }));
+    var bx = hx + face * 16 * k;
+    b.appendChild(sv('path', { d: 'M' + bx + ' ' + (hy - 3) + 'l' + (face * 13) + ' 4l' + (-face * 13) + ' 2z', fill: '#f0b860' }));
+    var jaw = sv('path', { d: 'M' + bx + ' ' + (hy + 3) + 'l' + (face * 10) + ' 1l' + (-face * 10) + ' 4z', fill: '#d99a3c', 'class': 'jaw' });
+    if (face < 0) jaw.setAttribute('style', 'transform-origin: right top');
+    b.appendChild(jaw);
+    b.appendChild(sv('path', { d: 'M' + (hx + face * 9 * k) + ' ' + (hy + 12 * k) + 'q' + (face * 5) + ' 9 -1 12q-4 -5 1 -12z', fill: '#e0523a' }));
+    b.appendChild(sv('circle', { cx: hx + face * 7 * k, cy: hy - 3, r: 3.4 * k, fill: '#111' }));
+    if (small) { for (var i = 0; i < 5; i++) b.appendChild(sv('circle', { cx: cx - 12 + i * 6 + face * 2, cy: base - 58 * k + Math.abs(i - 2) * -1.5 + 4, r: 2.6, fill: '#fff', stroke: '#c9c2ae', 'stroke-width': 0.6 })); b.appendChild(sv('path', { d: 'M' + (hx + face * 2) + ' ' + (hy - 9) + 'q' + (face * 6) + ' -3 ' + (face * 10) + ' 0', stroke: '#111', 'stroke-width': 1.6, fill: 'none', 'stroke-linecap': 'round' })); }
+    else b.appendChild(sv('path', { d: 'M' + (hx + face * 1) + ' ' + (hy - 11) + 'l' + (face * 12) + ' 4', stroke: '#111', 'stroke-width': 2.6, 'stroke-linecap': 'round' }));
+    g.appendChild(b);
+    return b;
+  }
+  var VOICE = { Scratchy: [0.7, 0.95], Pearl: [1.5, 1.15], Reboot: [0.9, 0.9] };
+  function usVoice() {
+    try { var v = speechSynthesis.getVoices().filter(function (x) { return /^en[-_]US/i.test(x.lang); }); return v[0] || null; } catch (e) { return null; }
+  }
+  function lessonCard(lesson, topic) {
+    var card = el('div', 'lesson');
+    card.appendChild(el('span', 'tag good', 'The five whys \u00b7 a Cranky Chickens lesson'));
+    card.appendChild(el('h3', '', lesson.title));
+    var scenes = [];
+    if (lesson.intro) scenes.push({ who: 'Reboot', text: lesson.intro, show: 'title' });
+    lesson.whys.forEach(function (w, i) { scenes.push({ who: 'Pearl', text: w.why, show: '?', n: i + 1 }); scenes.push({ who: 'Scratchy', text: w.because, show: w.draw || 'dot', n: i + 1 }); });
+    if (lesson.next) scenes.push({ who: 'Scratchy', text: lesson.next, show: 'check', label: 'Next time' });
+    if (lesson.outro) scenes.push({ who: 'Scratchy', text: lesson.outro, show: '47' });
+    var stage = sv('svg', { viewBox: '0 0 320 170', 'class': 'stage', role: 'img', 'aria-label': 'Pearl and Scratchy on a small stage' });
+    stage.appendChild(sv('rect', { x: 0, y: 140, width: 320, height: 30, fill: '#161a0e' }));
+    stage.appendChild(sv('path', { d: 'M0 0h320v14q-160 16 -320 0z', fill: '#3a1410' }));
+    var pearl = bird(stage, 58, 146, 1, 'Pearl'), scratchy = bird(stage, 262, 146, -1, 'Scratchy');
+    stage.appendChild(sv('text', { x: 58, y: 163, 'text-anchor': 'middle', 'font-size': 9, fill: '#f0a0c8', 'font-family': 'monospace' }, 'PEARL'));
+    stage.appendChild(sv('text', { x: 262, y: 163, 'text-anchor': 'middle', 'font-size': 9, fill: '#c8f060', 'font-family': 'monospace' }, 'SCRATCHY'));
+    var mid = sv('g', {}); stage.appendChild(mid);
+    card.appendChild(stage);
+    var cap = el('div', 'cap'), capWho = el('span', 'who'), capText = el('p'); cap.appendChild(capWho); cap.appendChild(capText); cap.setAttribute('aria-live', 'polite');
+    card.appendChild(cap);
+    var ctl = el('div', 'ctl'), play = el('button', '', '\u25b6 Play the lesson'), back = el('button', 'ghost', 'Back'), next = el('button', 'ghost', 'Next'), count = el('span', 'count');
+    [play, back, next].forEach(function (b) { b.type = 'button'; ctl.appendChild(b); }); ctl.appendChild(count);
+    card.appendChild(ctl);
+    var at = 0, playing = false, timer = null, token = 0;
+    function draw() {
+      var sc = scenes[at];
+      while (mid.firstChild) mid.removeChild(mid.firstChild);
+      if (sc.show === '?') mid.appendChild(sv('text', { x: 160, y: 98, 'text-anchor': 'middle', 'font-size': 64, 'font-weight': 700, fill: '#f0a0c8', 'font-family': 'Georgia, serif' }, '?'));
+      else if (sc.show === '47') { mid.appendChild(sv('rect', { x: 118, y: 44, width: 84, height: 62, rx: 8, fill: '#141414', stroke: '#c8f060', 'stroke-width': 2 })); mid.appendChild(sv('text', { x: 160, y: 86, 'text-anchor': 'middle', 'font-size': 22, fill: '#c8f060', 'font-family': 'monospace' }, '/ 47')); }
+      else if (sc.show === 'title') { mid.appendChild(sv('text', { x: 160, y: 40, 'text-anchor': 'middle', 'font-size': 10, fill: '#60c8f0', 'font-family': 'monospace' }, 'COOP SUPPORT PRESENTS')); mid.appendChild(sv('text', { x: 160, y: 60, 'text-anchor': 'middle', 'font-size': 15, 'font-weight': 700, fill: '#e8e8e0', 'font-family': 'Georgia, serif' }, 'The Five Whys')); }
+      else { mid.appendChild(sv('rect', { x: 122, y: 40, width: 76, height: 76, rx: 14, fill: '#1b1f12', stroke: '#c8f060', 'stroke-width': 2 })); var holder = sv('g', { color: '#c8f060' }); holder.appendChild(icon(ICONS[sc.show] ? sc.show : 'dots', 136, 54, 48)); mid.appendChild(holder); }
+      if (sc.n) mid.appendChild(sv('text', { x: 160, y: 32, 'text-anchor': 'middle', 'font-size': 10, fill: '#9a9a92', 'font-family': 'monospace' }, 'WHY ' + sc.n + ' OF ' + lesson.whys.length));
+      [pearl, scratchy].forEach(function (b) { b.setAttribute('class', 'bird' + (b.getAttribute('data-who') === sc.who ? ' on' + (playing ? ' talking' : '') : '')); });
+      capWho.textContent = sc.who === 'Reboot' ? 'Reboot, on the intercom' : sc.label ? sc.who + ' \u00b7 ' + sc.label : sc.who;
+      capWho.className = 'who ' + sc.who.toLowerCase();
+      capText.textContent = sc.text;
+      count.textContent = (at + 1) + ' of ' + scenes.length;
+      back.disabled = at === 0; next.disabled = at === scenes.length - 1;
+      play.textContent = playing ? '\u275a\u275a Pause' : at === scenes.length - 1 ? '\u21ba Play it again' : '\u25b6 Play the lesson';
+    }
+    function hush() { token++; clearTimeout(timer); try { speechSynthesis.cancel(); } catch (e) {} }
+    function stop() { playing = false; hush(); draw(); }
+    function speakScene() {
+      var sc = scenes[at], mine = ++token, done = false;
+      var onward = function () { if (done || mine !== token || !playing) return; done = true; clearTimeout(timer); if (at >= scenes.length - 1) { stop(); return; } at++; draw(); timer = setTimeout(speakScene, 350); };
+      timer = setTimeout(onward, sc.text.length * 95 + 3000);        // in case the voice never says it has finished
+      try {
+        if (!('speechSynthesis' in window)) throw 0;
+        var u = new SpeechSynthesisUtterance(sc.text), v = usVoice(), pr = VOICE[sc.who] || [1, 1];
+        u.lang = 'en-US'; if (v) u.voice = v; u.pitch = pr[0]; u.rate = pr[1];
+        u.onend = onward; u.onerror = function () { clearTimeout(timer); timer = setTimeout(onward, Math.min(9000, sc.text.length * 60 + 1500)); };
+        speechSynthesis.speak(u);
+      } catch (e) { clearTimeout(timer); timer = setTimeout(onward, Math.min(9000, sc.text.length * 60 + 1500)); }
+    }
+    play.addEventListener('click', function () {
+      if (playing) { stop(); return; }
+      if (at === scenes.length - 1) at = 0;
+      playing = true; hush(); draw(); speakScene();
+    });
+    back.addEventListener('click', function () { stop(); if (at > 0) at--; draw(); });
+    next.addEventListener('click', function () { stop(); if (at < scenes.length - 1) at++; draw(); });
+    draw();
+    var d = el('details', 'checked'); d.appendChild(el('summary', '', 'Read the whys as a list'));
+    var ol = el('ol', 'whys');
+    lesson.whys.forEach(function (w) { var li = el('li'); li.appendChild(el('b', '', w.why)); li.appendChild(document.createTextNode(w.because)); ol.appendChild(li); });
+    d.appendChild(ol); card.appendChild(d);
+    if (lesson.next) { var nx = el('div', 'next'); nx.appendChild(el('b', '', 'Next time')); nx.appendChild(document.createTextNode(lesson.next)); card.appendChild(nx); }
+    if (topic) card.appendChild(el('p', 'src', 'This lesson came from the question: \u201c' + topic + '\u201d'));
+    card.appendChild(el('p', 'src', 'Scratchy\u2019s explanation, written by an AI model. It is simplified on purpose, and nothing checked it line by line.'));
+    card.appendChild(el('div', 'share'));
+    return card;
+  }
+  // Saved lessons are remembered on this device too, so they can be found again without the link.
+  function myLessons() { try { var a = JSON.parse(localStorage.getItem('cc_coop_lessons') || '[]'); return Array.isArray(a) ? a.filter(function (x) { return x && typeof x.id === 'string' && typeof x.title === 'string'; }).slice(0, 30) : []; } catch (e) { return []; } }
+  function keepLessons(a) { try { localStorage.setItem('cc_coop_lessons', JSON.stringify(a.slice(0, 30))); } catch (e) {} }
+  function lessonUrl(id) { return location.origin + location.pathname + '?lesson=' + encodeURIComponent(id); }
+  function drawMine() {
+    var mine = $('mine'), a = myLessons();
+    mine.textContent = ''; mine.hidden = !a.length;
+    if (!a.length) return;
+    mine.appendChild(el('label', '', 'My lessons'));
+    a.forEach(function (x) {
+      var row = el('div', 'row'), open = el('button', 'ghost', x.title), rm = el('button', 'linkish', 'remove');
+      open.type = rm.type = 'button';
+      open.addEventListener('click', function () { location.href = lessonUrl(x.id); });
+      rm.addEventListener('click', function () { keepLessons(myLessons().filter(function (y) { return y.id !== x.id; })); drawMine(); });
+      row.appendChild(open); row.appendChild(rm); mine.appendChild(row);
+    });
+  }
+  function saveButton(card, job) {
+    var bar = card.querySelector('.share'), b = el('button', '', 'Save this lesson'); b.type = 'button'; bar.appendChild(b);
+    b.addEventListener('click', function () {
+      b.disabled = true;
+      post(API, { action: 'save-lesson', job: job }).then(function (r) {
+        if (!r.ok) { b.disabled = false; bar.appendChild(el('span', 'src', r.error || 'It could not be saved.')); return; }
+        keepLessons([{ id: r.id, title: r.title, at: Date.now() }].concat(myLessons().filter(function (y) { return y.id !== r.id; }))); drawMine();
+        var url = lessonUrl(r.id); b.remove();
+        var inp = el('input'); inp.type = 'text'; inp.readOnly = true; inp.value = url; inp.setAttribute('aria-label', 'Link to this lesson');
+        var cp = el('button', '', 'Copy the link'); cp.type = 'button';
+        cp.addEventListener('click', function () { inp.select(); (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(function () { cp.textContent = 'Copied'; }, function () { try { document.execCommand('copy'); cp.textContent = 'Copied'; } catch (e) {} }); });
+        bar.appendChild(inp); bar.appendChild(cp);
+        if (navigator.share) { var sh = el('button', 'ghost', 'Send it to someone'); sh.type = 'button'; sh.addEventListener('click', function () { navigator.share({ title: r.title, url: url }).catch(function () {}); }); bar.appendChild(sh); }
+        bar.appendChild(el('span', 'src', 'Saved for a year. It is also listed under \u201cMy lessons\u201d at the top of this page, on this device.'));
+      }, function () { b.disabled = false; bar.appendChild(el('span', 'src', 'It could not be saved just now.')); });
+    });
+  }
+
   // ── Showing a turn ──
   function firstCard(first) {
     var c = el('div', 'card first');
@@ -556,6 +715,7 @@
     }
     if (r.held) box0.appendChild(el('p', 'note', 'Scratchy tried to give ' + r.held + (r.held === 1 ? ' step' : ' steps') + ' without looking anything up, so the page held ' + (r.held === 1 ? 'it' : 'them') + ' back. Ask him again.'));
     if (r.shrug) box0.appendChild(bubble('Scratchy', r.shrug));
+    if (r.lesson) box0.appendChild(lessonCard(r.lesson, ''));
     if (r.handoff) box0.appendChild(handCard(r.handoff));
     if (r.done) box0.appendChild(bubble('Scratchy', r.done));
     if (res.note) box0.appendChild(el('p', 'note', res.note));
@@ -577,6 +737,11 @@
         try { speechSynthesis.cancel(); var u = new SpeechSynthesisUtterance(speak(r)); u.lang = 'en-US'; u.rate = 0.92; u.pitch = 0.8; speechSynthesis.speak(u); } catch (e) {}
       });
       foot.appendChild(say);
+    }
+    if (live && !r.lesson && ((r.steps || []).length || r.done)) {
+      var why = el('button', '', 'Why? Teach me how this works'); why.type = 'button';
+      why.addEventListener('click', function () { send('', true); });
+      foot.appendChild(why);
     }
     box0.appendChild(foot);
     if (r.ask) {
@@ -619,12 +784,14 @@
     $('qlabel').textContent = on ? 'Or tell Scratchy in your own words' : 'What is going on? Say it however you would say it out loud.';
     box.placeholder = on ? 'e.g. I don\u2019t see that button. It says something else.' : 'e.g. I want to make sure my photos are saved somewhere safe';
   }
+  drawMine();
   $('restart').addEventListener('click', function () { if (busy) return; lastJob = ''; out.textContent = ''; pics = []; fromVideo = false; drawTray(); talking(false); box.value = ''; box.focus(); try { speechSynthesis.cancel(); } catch (e) {} });
 
-  function send(text) {
+  function send(text, teach) {
     if (busy) return;
-    text = String(text || '').trim();
-    var sending = pics.slice(), video = fromVideo;
+    teach = teach === true && !!lastJob;
+    text = teach ? 'Teach me why' : String(text || '').trim();
+    var sending = teach ? [] : pics.slice(), video = teach ? false : fromVideo;
     if (!sending.length && text.length < (lastJob ? 1 : 5)) { var e0 = el('p', 'err', lastJob ? 'Tap an answer, or tell Scratchy in your own words.' : 'Tell Reboot what is going on first. A whole sentence helps.'); out.appendChild(e0); setTimeout(function () { e0.remove(); }, 4000); return; }
     busy = true; go.disabled = true; retire(); talking(true);
     var turn = el('div', 'turn'); out.appendChild(turn);
@@ -632,30 +799,30 @@
     if (sending.length) { var pr = el('div', 'pics'); sending.forEach(function (d) { var im = el('img'); im.src = d; im.alt = 'A picture you sent'; pr.appendChild(im); }); you.appendChild(pr); }
     turn.appendChild(you);
     var wait = el('p', 'wait', 'Taking that to the front desk.'); turn.appendChild(wait); bottom(wait);
-    box.value = ''; pics = []; fromVideo = false; drawTray();
+    if (!teach) { box.value = ''; pics = []; fromVideo = false; drawTray(); }
     var done = function () { busy = false; go.disabled = false; };
     var fail = function (msg) { wait.remove(); turn.appendChild(el('p', 'err', msg)); done(); };
-    var body = { question: text, pictures: sending, video: video };
+    var body = teach ? { teach: true } : { question: text, pictures: sending, video: video };
     if (lastJob) body.after = lastJob; else if (device.kind) body.device = device;
     post(API, body).then(function (t) {
       if (!t.ok) { fail(t.error || 'The front desk did not answer.'); if (/cleared away/.test(t.error || '')) lastJob = ''; return; }
       if (t.removed) turn.insertBefore(el('p', 'note', 'Something that looked like a password or an account number was removed from what you typed before it went anywhere.'), wait);
       if (t.first) turn.insertBefore(firstCard(t.first), wait);
       if (t.off || !t.id) { wait.remove(); turn.appendChild(replyNodes({ reply: null, note: t.off, first: t.first, handoff: t.handoff }, true)); done(); return; }
-      wait.textContent = WAITS[t.turn > 1 ? 1 : 0];
+      wait.textContent = teach ? 'Pearl is warming up her whys.' : WAITS[t.turn > 1 ? 1 : 0];
       // Start the shift. Sent as plain text so the browser needs no permission check; the reply is empty by design.
       fetch(SHIFT, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ id: t.id, ticket: t.ticket }) }).catch(function () {});
       var began = Date.now(), n = 0;
       (function poll() {
         if (Date.now() - began > 90000) { wait.remove(); turn.appendChild(replyNodes({ reply: null, note: 'The chickens took longer than a minute and a half, so the page stopped waiting. Send it again.', first: t.first }, true)); done(); return; }
         var k = Math.floor((Date.now() - began) / 6000) + (t.turn > 1 ? 1 : 0);
-        wait.textContent = WAITS[Math.min(WAITS.length - 1, k)];
+        wait.textContent = teach ? (k < 3 ? 'Pearl is warming up her whys.' : 'Scratchy is answering them. All five. Under protest.') : WAITS[Math.min(WAITS.length - 1, k)];
         setTimeout(function () {
           fetch(API + '?job=' + encodeURIComponent(t.id)).then(function (r) { return r.json(); }).then(function (j) {
             if (j.ok && j.state === 'done') {
               wait.remove();
               var nodes = replyNodes(j.result, true); turn.appendChild(nodes);
-              if (j.result.reply) { lastJob = t.id; if ((j.result.reply.steps || []).length || j.result.reply.handoff) shareButton(nodes, t.id); }
+              if (j.result.reply) { lastJob = t.id; if ((j.result.reply.steps || []).length || j.result.reply.handoff) shareButton(nodes, t.id); if (j.result.reply.lesson) saveButton(nodes.querySelector('.lesson'), t.id); }
               bottom(nodes.firstChild || nodes); done(); return;
             }
             if (!j.ok && ++n > 3) { fail(j.error || 'The reply went missing.'); return; }
@@ -669,6 +836,18 @@
   form.addEventListener('submit', function (e) { e.preventDefault(); send(box.value); });
   box.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(box.value); } });
 
+  var lessonId = new URLSearchParams(location.search).get('lesson');
+  if (lessonId) {
+    var rb = document.createElement('meta'); rb.name = 'robots'; rb.content = 'noindex'; document.head.appendChild(rb);
+    out.appendChild(el('p', 'wait', 'Fetching the lesson.'));
+    fetch(API + '?lesson=' + encodeURIComponent(lessonId)).then(function (r) { return r.json(); }).then(function (r) {
+      out.textContent = '';
+      if (!r.ok) { out.appendChild(el('p', 'err', r.error || 'That lesson could not be opened.')); return; }
+      var turn = el('div', 'turn');
+      turn.appendChild(el('div', 'shared', 'A saved lesson from ' + when(r.savedAt) + '. To ask about something else, type below.'));
+      turn.appendChild(lessonCard(r.lesson, r.topic)); out.appendChild(turn);
+    }, function () { out.textContent = ''; out.appendChild(el('p', 'err', 'That lesson could not be opened just now.')); });
+  }
   var sharedId = new URLSearchParams(location.search).get('a');
   if (sharedId) {
     var robots = document.createElement('meta'); robots.name = 'robots'; robots.content = 'noindex'; document.head.appendChild(robots);
