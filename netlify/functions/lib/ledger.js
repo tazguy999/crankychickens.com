@@ -22,10 +22,11 @@ const WRITE_TIMEOUT_MS = 1500;          // per attempt, for writes nobody is wai
 // github-proxy.js (claude_complete) and candle.mjs (the Candling review).
 const CALL_WRITE_LIMITS = { timeoutMs: 250, totalMs: 300 };
 
-const DOORS = ['portal:cannon-master', 'portal:dragon-scribe', 'nick', 'mission-control', 'candling', 'ci', 'unknown'];
+const DOORS = ['portal:cannon-master', 'portal:dragon-scribe', 'nick', 'mission-control', 'candling', 'coop-support', 'ci', 'unknown'];
 const STATUSES = ['ok', 'error', 'blocked_rate', 'blocked_budget'];
 // Skill and step names are fixed lists: the names the pages and the Candling checker really send
-// (games/cannon-master.html, games/dragon-scribe.html, nick.html, mission-control.html, candle.mjs),
+// (games/cannon-master.html, games/dragon-scribe.html, nick.html, mission-control.html, candle.mjs,
+// coop-support-background.mjs),
 // plus the two pipeline skills that make no model call. A name that is not listed is stored as `other`.
 // There is no pattern-matched label any more: a short tidy string can still be a child's name.
 const CALL_SKILLS = [
@@ -35,6 +36,7 @@ const CALL_SKILLS = [
   'scribe-brief', 'scribe-chat',                                                  // Dragon Scribe portal (it also uses write-spec)
   'config-gen',                                                                   // nick.html
   'jaguar-review',                                                                // Candling
+  'reboot-answer',                                                                // Coop Support
   'other',
 ];
 const CALL_STEPS = ['interpret', 'generate', 'generate-2', 'generate-new', 'repair', 'review', 'act', 'patch', 'brief', 'chat', 'other'];
