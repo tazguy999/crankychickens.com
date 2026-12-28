@@ -261,6 +261,8 @@ await t('The lesson: five whys about their own question, each with an answer, a 
   assert.equal(r.handoff, null, 'a lesson\'s WHY is not a hand-off');
   assert.equal(r.empty, false);
   assert.equal(readReply(LESSON, TRUSTED, {}).lesson, null, 'no lesson unless one was asked for');
+  const said3 = readReply([said('TITLE: T\nINTRO: Reboot says a tired computer is a busy one.\nWHY: Why?\nBECAUSE: Scratchy says each tab keeps some memory.\nWHY: Why 2?\nBECAUSE: b\nWHY: Why 3?\nBECAUSE: c')], TRUSTED, { teach: true }).lesson;
+  assert.equal(said3.intro, 'A tired computer is a busy one.'); assert.equal(said3.whys[0].because, 'Each tab keeps some memory.', 'the character is the one talking');
   assert.equal(readReply([said('TITLE: Thin\nWHY: Why?\nBECAUSE: Because.\nWHY: Why?\nBECAUSE: So.')], TRUSTED, { teach: true }).lesson, null, 'two whys is not a lesson');
   assert.equal(readReply([said('TITLE: x\nWHY: a?\nWHY: b?\nWHY: c?\nBECAUSE: only the last got an answer')], TRUSTED, { teach: true }).lesson, null);
   assert.equal(readReply([said('TITLE: Go here\nWHY: Why?\nBECAUSE: See https://evil.example\nWHY: Why 2?\nBECAUSE: b\nWHY: Why 3?\nBECAUSE: c\nWHY: Why 4?\nBECAUSE: d')], TRUSTED, { teach: true }).lesson.whys.length, 3, 'an answer with a web address is dropped with its why');

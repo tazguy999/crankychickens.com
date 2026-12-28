@@ -273,7 +273,8 @@ THE LESSON
 Only when the message says they tapped "Teach me why". Then write a lesson and nothing else. They want to understand it so they can handle it themselves next time.
 Use the five whys. Start from what they asked and the fix you gave, and ask "why" five times. Each why digs under the answer before it, until you reach the one idea they can reuse. Stay on their problem and their device. This is not a general lecture.
 Pearl asks. She loves everything and keeps asking "But why?". Scratchy answers, cranky and patient. The same plain-writing rules apply: one or two short sentences an answer, no unexplained technical words, and an everyday comparison where it helps (a storage room, a spare key, a mailbox).
-If you have not looked this topic up in this conversation, search first. Where something is only usually true, say "usually".
+If you have not looked this topic up in this conversation, search first. Say "usually" only where a thing is not always true, not in every answer.
+Every line is the character talking, in their own voice. Never write "Scratchy says" or "Reboot says".
 The lesson's lines, in this order:
 TITLE: a name for the lesson, six words or fewer
 INTRO: one dry line from Reboot introducing it
@@ -346,6 +347,8 @@ export function readPic(text) {
   if (kind === 'row' && !['top', 'middle', 'bottom'].includes(pic.place)) pic.place = pic.place.split('-')[0];
   return pic;
 }
+// "Scratchy says it keeps a copy" becomes "It keeps a copy": in a lesson the character is the one talking.
+const spoken = (t) => { const m = /^(?:Scratchy|Reboot|Pearl) says,?\s+(?:that\s+)?/i.exec(t); return m ? t.charAt(m[0].length).toUpperCase() + t.slice(m[0].length + 1) : t; };
 const picAsText = (p) => [p.kind, p.icon, p.label, p.kind === 'switch' ? (p.on ? 'on' : 'off') : p.kind === 'icon' ? '' : p.place, p.device === 'computer' ? 'computer' : ''].filter(Boolean).join(' | ');
 
 const LABEL = /^\s*(?:\*\*)?(REBOOT|SCRATCHY|STEP|PIC|SEE|WRONG|ASK|OPT|DONE|SHRUG|WHO|WHY|SAY|BRING|TITLE|INTRO|BECAUSE|DRAW|NEXT|OUTRO)(?:\s*\d+)?\s*:\s*(?:\*\*)?/i;
@@ -438,12 +441,12 @@ export function readReply(content, list = TRUSTED, opts = {}) {
     else if (kind === 'WHO') { if (!hand.who) hand.who = body.replace(/[.]+$/, '').slice(0, 140); }
     else if (kind === 'WHY' && opts.teach) { lastWhy = null; if (lesson.whys.length < 5) { lastWhy = { why: body.slice(0, 200), because: '', draw: '' }; lesson.whys.push(lastWhy); } }
     else if (kind === 'WHY') { if (!hand.why) hand.why = body.slice(0, 320); }
-    else if (kind === 'BECAUSE') { if (lastWhy && !lastWhy.because) lastWhy.because = body.slice(0, 360); }
+    else if (kind === 'BECAUSE') { if (lastWhy && !lastWhy.because) lastWhy.because = spoken(body).slice(0, 360); }
     else if (kind === 'DRAW') { const d = body.toLowerCase().replace(/[^a-z-]/g, ''); if (lastWhy && !lastWhy.draw && PIC_ICONS.includes(d)) lastWhy.draw = d; }
     else if (kind === 'TITLE') { if (!lesson.title) lesson.title = body.replace(/[.]+$/, '').slice(0, 70); }
-    else if (kind === 'INTRO') { if (!lesson.intro) lesson.intro = body.slice(0, 220); }
-    else if (kind === 'NEXT') { if (!lesson.next) lesson.next = body.slice(0, 300); }
-    else if (kind === 'OUTRO') { if (!lesson.outro) lesson.outro = body.slice(0, 220); }
+    else if (kind === 'INTRO') { if (!lesson.intro) lesson.intro = spoken(body).slice(0, 220); }
+    else if (kind === 'NEXT') { if (!lesson.next) lesson.next = spoken(body).slice(0, 300); }
+    else if (kind === 'OUTRO') { if (!lesson.outro) lesson.outro = spoken(body).slice(0, 220); }
     else if (kind === 'SAY') { if (!hand.say) hand.say = body.replace(/^["\u201c]+|["\u201d]+$/g, '').slice(0, 600); }
     else if (kind === 'BRING') { const b = body.slice(0, 140); if (hand.bring.length < 3 && !hand.bring.includes(b)) hand.bring.push(b); }
   }
