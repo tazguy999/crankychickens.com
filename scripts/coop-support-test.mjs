@@ -286,10 +286,13 @@ await t('The lesson: five whys about their own question, each with an answer, a 
 });
 
 await t('The middle of the lesson stage: seven kinds, about their own case, read strictly', () => {
-  assert.deepEqual(readMid('meter | Memory | 90'), { kind: 'meter', label: 'Memory', value: 90 });
-  assert.deepEqual(readMid('meter | Storage | 140%'), { kind: 'meter', label: 'Storage', value: 100 }, 'clamped');
-  assert.deepEqual(readMid('count | tabs | 14 | 3'), { kind: 'count', label: 'tabs', from: 14, to: 3 });
-  assert.deepEqual(readMid('count | photos | 9000 | 0'), { kind: 'count', label: 'photos', from: 24, to: 0 });
+  assert.deepEqual(readMid('meter | Memory | 90'), { kind: 'meter', label: 'Memory', value: 90, exact: false });
+  assert.equal(readMid('meter | Storage | 90', 'It says 90% used').exact, true, 'a number they gave is shown as a number');
+  assert.equal(readMid('meter | Storage | 9', 'It says 90% used').exact, false);
+  assert.deepEqual(readMid('meter | Storage | 140%'), { kind: 'meter', label: 'Storage', value: 100, exact: false }, 'clamped');
+  assert.deepEqual(readMid('count | tabs | 14 | 3'), { kind: 'count', label: 'tabs', from: 14, to: 3, exact: false });
+  assert.equal(readMid('count | tabs | 14 | 3', 'I had 14 tabs and closed all but 3').exact, true);
+  assert.deepEqual(readMid('count | photos | 9000 | 0'), { kind: 'count', label: 'photos', from: 24, to: 0, exact: false });
   assert.deepEqual(readMid('move | phone | cloud | photos'), { kind: 'move', from: 'phone', to: 'cloud', label: 'photos' });
   assert.equal(readMid('move | phone | apple-logo | photos'), null, 'both ends must be the page\'s own drawings');
   assert.deepEqual(readMid('switch | "Memory Saver" | on'), { kind: 'switch', label: 'Memory Saver', on: true });
@@ -302,7 +305,7 @@ await t('The middle of the lesson stage: seven kinds, about their own case, read
   const l = readReply([said('TITLE: T\nWHY: Why?\nBECAUSE: a\nMID: count | tabs | 14 | 3\nMID: icon | lock\nWHY: Why 2?\nBECAUSE: b\nMID: nonsense\nWHY: Why 3?\nBECAUSE: c\nDRAW: wifi')], TRUSTED, { teach: true }).lesson;
   assert.deepEqual(l.whys.map(w => w.mid && w.mid.kind), ['count', null, null], 'one per answer; a bad one is dropped and the answer is kept');
   assert.equal(l.whys[2].draw, 'wifi', 'the older single drawing still works');
-  for (const must of ['MID: meter', 'MID: count', 'MID: move', 'MID: switch', 'MID: row', 'MID: words', 'Make it about THEIR case']) assert.ok(COOP_SYSTEM.includes(must), must);
+  for (const must of ['MID: meter', 'MID: count', 'MID: move', 'MID: switch', 'MID: row', 'MID: words', 'A number goes in a MID only if they told you that number', 'If no MID fits an answer, use words']) assert.ok(COOP_SYSTEM.includes(must), must);
 });
 
 await t('Teach me why: it follows a finished turn, asks for the lesson, and the lesson can be saved for a year', async () => {

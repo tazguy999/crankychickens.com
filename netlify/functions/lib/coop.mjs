@@ -286,15 +286,17 @@ TITLE: a name for the lesson, six words or fewer
 INTRO: one dry line from Reboot introducing it
 WHY: Pearl's question, starting with "Why" or "But why"
 BECAUSE: Scratchy's answer
-MID: what the stage shows in the middle while Scratchy gives that answer. Make it about THEIR case: their device, the exact names on their screen, their own numbers from this conversation. One of:
-  MID: meter | Memory | 90               (a bar filling to a percentage: storage, memory, battery)
-  MID: count | tabs | 14 | 3             (a pile of things going from one number to another)
-  MID: move | phone | cloud | photos     (something travelling from one drawing to another: a copy, a message, a backup)
-  MID: switch | Memory Saver | on        (the switch they flipped, by its real name, ending on or off)
-  MID: row | cloud | iCloud              (the line in the list they tapped, by its real name)
-  MID: words | Two copies                (two or three words that are the whole point)
-  MID: icon | lock                       (one drawing from the list above)
-Use a different MID for each answer where you can. Prefer the ones that move.
+MID: what the stage shows in the middle while Scratchy gives that answer. It must show what THAT answer says, about THEIR case: their device, the exact names on their screen. One of:
+  MID: switch | <the switch's real name> | on        (the switch they flipped, ending on or off)
+  MID: row | <drawing> | <the line's real name>      (the line in the list they tapped)
+  MID: move | <drawing> | <drawing> | <what travels> (something going from one place to another: a copy, a message, a backup)
+  MID: meter | <what is filling up> | <0 to 100>     (a bar: storage, memory, battery)
+  MID: count | <things> | <how many before> | <how many after>   (a pile growing or shrinking, 24 at most)
+  MID: words | <two or three words that are the whole point>
+  MID: icon | <drawing>
+<drawing> is a name from the list above. Use a different MID for each answer where you can, and prefer the ones that move.
+A number goes in a MID only if they told you that number. If you make one up the page shows "many" or "nearly full" instead, so pick sizes that tell the truth: a copy never empties the phone, so do not show their photos going to none.
+If no MID fits an answer, use words.
 Five WHY and BECAUSE pairs.
 NEXT: one sentence. What to do by themselves the next time this comes up.
 OUTRO: Scratchy scores the lesson out of 47 and says in one dry line where the points went.
@@ -367,15 +369,16 @@ export function readPic(text) {
 //   { kind:'switch', label, on }    { kind:'row', label, icon }        { kind:'words', text }   { kind:'icon', icon }
 // or null. Drawings are only ever the page's own; numbers are clamped; labels are short and carry no web address.
 export const MID_KINDS = ['meter', 'count', 'move', 'switch', 'row', 'words', 'icon'];
-export function readMid(text) {
+export function readMid(text, known = '') {
+  const said = (n) => new RegExp('(^|[^0-9])' + n + '([^0-9]|$)').test(String(known));   // did the person give this number themselves
   const parts = String(text).split('|').map(x => x.trim().replace(/^["\u201c]+|["\u201d]+$/g, '')).filter(Boolean);
   const kind = (parts.shift() || '').toLowerCase();
   if (!MID_KINDS.includes(kind) || !parts.length) return null;
   const word = (t, n) => { const w = String(t || '').slice(0, n); return w && !hasAddress(w) && !/[<>]/.test(w) ? w : ''; };
   const ic = (t) => { const w = String(t || '').toLowerCase().replace(/\s+/g, '-'); return PIC_ICONS.includes(w) ? w : ''; };
   const num = (t, lo, hi) => { const n = parseInt(String(t).replace(/[^0-9]/g, ''), 10); return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : null; };
-  if (kind === 'meter') { const label = word(parts[0], 24), value = num(parts[1], 0, 100); return label && value !== null ? { kind, label, value } : null; }
-  if (kind === 'count') { const label = word(parts[0], 20), from = num(parts[1], 0, 24), to = num(parts[2], 0, 24); return label && from !== null && to !== null ? { kind, label, from, to } : null; }
+  if (kind === 'meter') { const label = word(parts[0], 24), value = num(parts[1], 0, 100); return label && value !== null ? { kind, label, value, exact: said(value) } : null; }
+  if (kind === 'count') { const label = word(parts[0], 20), from = num(parts[1], 0, 24), to = num(parts[2], 0, 24); return label && from !== null && to !== null ? { kind, label, from, to, exact: said(from) && said(to) } : null; }
   if (kind === 'move') { const from = ic(parts[0]), to = ic(parts[1]); return from && to ? { kind, from, to, label: word(parts[2], 20) } : null; }
   if (kind === 'switch') { const last = (parts[parts.length - 1] || '').toLowerCase(), label = word(parts[0], 28); return label && label.toLowerCase() !== 'on' && label.toLowerCase() !== 'off' ? { kind, label, on: last !== 'off' } : null; }
   if (kind === 'row') { const icon = parts.length > 1 ? ic(parts[0]) : '', label = word(parts[icon ? 1 : 0], 28); return label ? { kind, label, icon } : null; }
@@ -478,7 +481,7 @@ export function readReply(content, list = TRUSTED, opts = {}) {
     else if (kind === 'WHY' && opts.teach) { lastWhy = null; if (lesson.whys.length < 5) { lastWhy = { why: body.slice(0, 200), because: '', draw: '', mid: null }; lesson.whys.push(lastWhy); } }
     else if (kind === 'WHY') { if (!hand.why) hand.why = body.slice(0, 320); }
     else if (kind === 'BECAUSE') { if (lastWhy && !lastWhy.because) lastWhy.because = spoken(body).slice(0, 360); }
-    else if (kind === 'MID') { if (lastWhy && !lastWhy.mid) lastWhy.mid = readMid(body); }
+    else if (kind === 'MID') { if (lastWhy && !lastWhy.mid) lastWhy.mid = readMid(body, opts.known || ''); }
     else if (kind === 'DRAW') { const d = body.toLowerCase().replace(/[^a-z-]/g, ''); if (lastWhy && !lastWhy.draw && PIC_ICONS.includes(d)) lastWhy.draw = d; }
     else if (kind === 'SHOW') { const w = body.toLowerCase().replace(/[^a-z]/g, ''); if (!out.show && (w === 'this' || w === 'other')) out.show = w; }
     else if (kind === 'TITLE') { if (!lesson.title) lesson.title = body.replace(/[.]+$/, '').slice(0, 70); }
@@ -580,7 +583,7 @@ export async function askCoop(turn, deps = {}) {
       if (more.ok && more.data && Array.isArray(more.data.content)) r = { ...more, data: { ...more.data, content: [...r.data.content, ...more.data.content] } };
     }
     if (r.ok && r.data && Array.isArray(r.data.content)) {
-      const reply = readReply(r.data.content, list, { firstTurn: !(turn.history || []).length, searchedBefore: !!turn.searchedBefore, teach: !!turn.teach });
+      const reply = readReply(r.data.content, list, { firstTurn: !(turn.history || []).length, searchedBefore: !!turn.searchedBefore, teach: !!turn.teach, known: (turn.history || []).map(h => h.you || '').join(' \n ') });
       return { reply, model, usage: r.data.usage, cutOff: r.data.stop_reason === 'max_tokens' };
     }
     if (r.timeout) return { skipped: 'The chickens took too long. Reboot says the printer queue was involved.', code: 'timeout', model };
