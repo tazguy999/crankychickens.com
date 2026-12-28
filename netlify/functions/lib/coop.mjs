@@ -336,6 +336,9 @@ export function readReply(content, list = TRUSTED, opts = {}) {
   const renumber = new Map([...used].sort((a, b) => a - b).map((n, i) => [n, i]));
   out.sources = sources.filter((_, n) => used.has(n));
   for (const st of out.steps) st.sources = st.sources.map(n => renumber.get(n));
+  // The listed pages his search returned, for when no step could be tied to one: the reader can still see where he looked.
+  out.looked = [];
+  if (out.steps.length && !out.sources.length) for (const [url, title] of returned) { const src = trustedSource(url, list); if (src && out.looked.length < 4) out.looked.push({ url, title: tidy(title || src.who, 140), who: src.who, kind: src.kind }); }
   out.empty = !(out.reboot || out.scratchy || out.steps.length || out.ask || out.done || out.shrug);
   return out;
 }

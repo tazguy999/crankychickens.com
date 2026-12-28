@@ -366,10 +366,11 @@
     if (r.shrug) box0.appendChild(bubble('Scratchy', r.shrug));
     if (r.done) box0.appendChild(bubble('Scratchy', r.done));
     if (res.note) box0.appendChild(el('p', 'note', res.note));
-    if ((r.sources || []).length) {
-      var d = el('details', 'checked'); d.appendChild(el('summary', '', 'The pages Scratchy checked (' + r.sources.length + ')'));
+    var pages = (r.sources || []).length ? r.sources : (r.looked || []);
+    if (pages.length) {
+      var d = el('details', 'checked'); d.appendChild(el('summary', '', (r.sources || []).length ? 'The pages Scratchy checked (' + pages.length + ')' : 'The pages Scratchy found when he looked it up (' + pages.length + '). No step is tied to one.'));
       var s = el('div', 'srcs');
-      r.sources.forEach(function (x) {
+      pages.forEach(function (x) {
         var row = el('div', 's'); row.appendChild(link(x.url, x.title || x.who)); row.appendChild(el('div', 'src', x.who));
         if (x.words) { var qd = el('div', 'src'); qd.appendChild(document.createTextNode('He read: ')); qd.appendChild(el('q', '', x.words)); row.appendChild(qd); }
         s.appendChild(row);

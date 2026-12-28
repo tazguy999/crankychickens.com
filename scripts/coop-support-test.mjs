@@ -149,6 +149,8 @@ await t('Reading a reply: steps keep their order, each tied to its checked page 
   const own = readReply([search('q'), result(APPLE_PHOTOS), said('STEP: Tap the blue button in your picture.\nSTEP: Tap "Photos".', BLOG)], TRUSTED, {});
   assert.deepEqual(own.steps.map(s => s.sources), [[], []], 'a citation off the list ties a step to nothing');
   assert.equal(own.sources.length, 0);
+  assert.deepEqual(own.looked.map(x => x.url), [APPLE_PHOTOS], 'the listed page he found is still shown, the blog is not');
+  assert.deepEqual(r.looked, []);
 });
 
 await t('Reading a reply: steps given without ever looking anything up are held back; after an earlier search they are shown as his own words', () => {
