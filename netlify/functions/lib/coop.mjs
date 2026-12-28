@@ -25,7 +25,7 @@ export const MAX_QUESTION = 300;
 export const MAX_ANSWERS_PER_DAY = 60;
 export const MAX_SHARES_PER_DAY = 200;
 export const MAX_SEARCHES = 2;
-export const ANSWER_MAX_TOKENS = 700;
+export const ANSWER_MAX_TOKENS = 1200;
 export const JOB_MINUTES = 60;
 export const SHARE_HOURS = 48;
 
@@ -191,7 +191,9 @@ If you cannot answer, write the QUIP line, then one line starting SHRUG: and not
 export function rebootRequest(question, first, model, list = TRUSTED) {
   const note = first ? '\n\n(The page already shows this person hand-written first steps under the heading "' + first.title + '". Do not repeat them. Say what your sources say comes after.)' : '';
   return {
-    model, max_tokens: ANSWER_MAX_TOKENS, system: REBOOT_SYSTEM,
+    // Thinking is on by default for these models and counts against max_tokens. On the first live run it used the
+    // whole budget and he was cut off before he said a word. Same lesson as El Jaguar.
+    model, max_tokens: ANSWER_MAX_TOKENS, thinking: { type: 'disabled' }, output_config: { effort: 'low' }, system: REBOOT_SYSTEM,
     tools: [{ type: 'web_search_20250305', name: 'web_search', max_uses: MAX_SEARCHES, allowed_domains: list.map(s => s.d) }],
     messages: [{ role: 'user', content: question + note }],
   };
@@ -211,12 +213,12 @@ export function readAnswer(content, list = TRUSTED) {
   const blocks = Array.isArray(content) ? content : [];
   const returned = new Map();
   const searches = [];
-  let lastResult = -1;
+  let lastResult = -1, firstResult = -1;
   blocks.forEach((b, i) => {
     if (!b || typeof b !== 'object') return;
     if (b.type === 'server_tool_use' && b.name === 'web_search') searches.push(tidy(b.input && b.input.query || '', 120));
     if (b.type === 'web_search_tool_result') {
-      lastResult = i;
+      lastResult = i; if (firstResult < 0) firstResult = i;
       if (Array.isArray(b.content)) for (const r of b.content) if (r && r.type === 'web_search_result' && typeof r.url === 'string') returned.set(r.url, typeof r.title === 'string' ? r.title : '');
     }
   });
@@ -231,16 +233,23 @@ export function readAnswer(content, list = TRUSTED) {
     return n;
   };
   // The reply text after his last search, with the stretch of it each citation covers.
+  // If he answered and then tried one more search, there is nothing after the last search, so the text
+  // after his first search is read instead.
   let text = '';
-  const spans = [];
-  for (let i = lastResult + 1; i < blocks.length; i++) {
-    const b = blocks[i];
-    if (!b || b.type !== 'text' || typeof b.text !== 'string') continue;
-    const start = text.length;
-    text += b.text;
-    const cites = Array.isArray(b.citations) ? b.citations : [];
-    if (lastResult >= 0 && cites.length) spans.push({ start, end: text.length, cites });
-  }
+  let spans = [];
+  const gather = (after) => {
+    text = ''; spans = [];
+    for (let i = after + 1; i < blocks.length; i++) {
+      const b = blocks[i];
+      if (!b || b.type !== 'text' || typeof b.text !== 'string') continue;
+      const start = text.length;
+      text += b.text;
+      const cites = Array.isArray(b.citations) ? b.citations : [];
+      if (lastResult >= 0 && cites.length) spans.push({ start, end: text.length, cites });
+    }
+  };
+  gather(lastResult);
+  if (!text.trim() && firstResult >= 0 && firstResult < lastResult) gather(firstResult);
   const citesFor = (from, to) => {
     const out = [];
     for (const s of spans) if (s.start < to && s.end > from) for (const c of s.cites) { const n = sourceIndex(c); if (n >= 0 && !out.includes(n)) out.push(n); }
