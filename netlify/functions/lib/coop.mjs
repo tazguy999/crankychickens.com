@@ -281,6 +281,7 @@ Use the five whys. Start from what they asked and the fix you gave, and ask "why
 Pearl asks. She loves everything and keeps asking "But why?". Scratchy answers, cranky and patient. The same plain-writing rules apply: one or two short sentences an answer, no unexplained technical words, and an everyday comparison where it helps (a storage room, a spare key, a mailbox).
 If you have not looked this topic up in this conversation, search first. Say "usually" only where a thing is not always true, not in every answer.
 Every line is the character talking, in their own voice. Never write "Scratchy says" or "Reboot says".
+Never copy a sentence from a page you read. Say the idea in Scratchy's own short words. The page takes copied sentences out of the lesson.
 The lesson's lines, in this order:
 TITLE: a name for the lesson, six words or fewer
 INTRO: one dry line from Reboot introducing it
@@ -364,6 +365,20 @@ export function readPic(text) {
   if (kind === 'row' && !['top', 'middle', 'bottom'].includes(pic.place)) pic.place = pic.place.split('-')[0];
   return pic;
 }
+// A lesson is Scratchy explaining, not a page read aloud. A sentence that shares a run of nine or more words with
+// the text of a page he cited is taken out. What is left is kept; an answer with nothing left is dropped by the caller.
+const wordsOf = s => String(s).toLowerCase().replace(/[\u2018\u2019]/g, "'").replace(/[^a-z0-9' ]+/g, ' ').split(/\s+/).filter(Boolean);
+export function ownWords(text, quoted = [], run = 9) {
+  const pages = quoted.map(q => ' ' + wordsOf(q).join(' ') + ' ').filter(q => q.length > 2);
+  if (!pages.length) return String(text);
+  const keep = String(text).split(/(?<=[.!?])\s+(?=[A-Z0-9"\u201c])/).filter(sentence => {
+    const w = wordsOf(sentence);
+    for (let i = 0; i + run <= w.length; i++) { const piece = ' ' + w.slice(i, i + run).join(' ') + ' '; if (pages.some(p => p.includes(piece))) return false; }
+    return true;
+  });
+  return keep.join(' ');
+}
+
 // The middle of the lesson stage, read strictly. Returns one of
 //   { kind:'meter', label, value }  { kind:'count', label, from, to }  { kind:'move', from, to, label }
 //   { kind:'switch', label, on }    { kind:'row', label, icon }        { kind:'words', text }   { kind:'icon', icon }
@@ -442,6 +457,8 @@ export function readReply(content, list = TRUSTED, opts = {}) {
     for (const s of spans) if (s.start < to && s.end > from) for (const c of s.cites) { const n = sourceIndex(c); if (n >= 0 && !out.includes(n)) out.push(n); }
     return out;
   };
+  const quoted = [];
+  for (const b of blocks) if (b && b.type === 'text' && Array.isArray(b.citations)) for (const c of b.citations) if (c && typeof c.cited_text === 'string') quoted.push(c.cited_text);
   const searched = lastResult >= 0;
   const maySteps = searched || !!opts.searchedBefore;
   const out = { reboot: '', scratchy: '', steps: [], ask: '', options: [], optionIcons: [], wrong: '', done: '', shrug: '', handoff: null, lesson: null, show: '', held: 0, sources, searched };
@@ -480,7 +497,7 @@ export function readReply(content, list = TRUSTED, opts = {}) {
     else if (kind === 'WHO') { if (!hand.who) hand.who = body.replace(/[.]+$/, '').slice(0, 140); }
     else if (kind === 'WHY' && opts.teach) { lastWhy = null; if (lesson.whys.length < 5) { lastWhy = { why: body.slice(0, 200), because: '', draw: '', mid: null }; lesson.whys.push(lastWhy); } }
     else if (kind === 'WHY') { if (!hand.why) hand.why = body.slice(0, 320); }
-    else if (kind === 'BECAUSE') { if (lastWhy && !lastWhy.because) lastWhy.because = spoken(body).slice(0, 360); }
+    else if (kind === 'BECAUSE') { if (lastWhy && !lastWhy.because) lastWhy.because = ownWords(spoken(body), quoted).slice(0, 360); }
     else if (kind === 'MID') { if (lastWhy && !lastWhy.mid) lastWhy.mid = readMid(body, opts.known || ''); }
     else if (kind === 'DRAW') { const d = body.toLowerCase().replace(/[^a-z-]/g, ''); if (lastWhy && !lastWhy.draw && PIC_ICONS.includes(d)) lastWhy.draw = d; }
     else if (kind === 'SHOW') { const w = body.toLowerCase().replace(/[^a-z]/g, ''); if (!out.show && (w === 'this' || w === 'other')) out.show = w; }
@@ -495,6 +512,7 @@ export function readReply(content, list = TRUSTED, opts = {}) {
   if (hand.who && hand.say) out.handoff = hand;
   // A lesson needs a title and at least three whys that each got an answer. Fewer is not a lesson.
   lesson.whys = lesson.whys.filter(w => w.because);
+  lesson.whys = lesson.whys.filter(w => w.because);   // an answer that was all copied, or never given, goes
   out.lesson = opts.teach && lesson.title && lesson.whys.length >= 3 ? lesson : null;
   // A question he tucked into his talk, with no ASK line, would leave the person with nothing to tap. It is moved
   // to where a question belongs. There are no answers to offer, so the page offers "I'm not sure" and the box.

@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import {
   TRUSTED, MODELS, MAX_TURNS_PER_DAY, MAX_TURNS, MAX_SEARCHES, MAX_PICTURES, MAX_STEPS, trustedSource, cleanQuestion, cleanPictures, firstStep, FIRST_STEPS, COOP_SYSTEM, coopRequest,
-  readReply, readPic, readMid, PIC_ICONS, cleanDevice, deviceNote, DEVICE_KINDS, replyAsText, plainHandoff, askCoop, openTicket, runJob, loadJob, shareJob, loadShare, saveLesson, loadLesson, TEACH_WORDS, sweep, ticketFor, ID,
+  readReply, readPic, readMid, ownWords, PIC_ICONS, cleanDevice, deviceNote, DEVICE_KINDS, replyAsText, plainHandoff, askCoop, openTicket, runJob, loadJob, shareJob, loadShare, saveLesson, loadLesson, TEACH_WORDS, sweep, ticketFor, ID,
 } from '../netlify/functions/lib/coop.mjs';
 
 let passed = 0;
@@ -296,6 +296,20 @@ await t('A lesson turn that shrugs shows the try-again note and no hand-off card
   const b = await openTicket({ teach: true, after: a.id }, d);
   const r = (await runJob(b.id, b.ticket, d)).result;
   assert.equal(r.reply, null); assert.equal(r.handoff, null); assert.match(r.note, /Teach me why/);
+});
+
+await t('A lesson is in his own words: a sentence lifted from a cited page is taken out', () => {
+  const page = 'The photos, music, apps, and other content that you use and enjoy on your iPhone and iPad take up space in your device\u2019s storage capacity.';
+  assert.equal(ownWords('The photos, music, apps, and other content that you use and enjoy on your iPhone take up space. Every picture is a box on a shelf.', [page]), 'Every picture is a box on a shelf.');
+  assert.equal(ownWords('Photos take up space on your iPhone. Every picture is a box on a shelf.', [page]), 'Photos take up space on your iPhone. Every picture is a box on a shelf.', 'a short overlap is not copying');
+  assert.equal(ownWords('Anything at all.', []), 'Anything at all.');
+  const cite = { type: 'web_search_result_location', url: 'https://support.apple.com/en-us/108429', title: 'x', cited_text: page };
+  const content = [{ type: 'web_search_tool_result', content: [{ type: 'web_search_result', url: 'https://support.apple.com/en-us/108429', title: 'x' }] },
+    { type: 'text', text: 'TITLE: T\nWHY: Why 1?\nBECAUSE: ' }, { type: 'text', text: 'The photos, music, apps, and other content that you use and enjoy on your iPhone and iPad take up space.', citations: [cite] },
+    { type: 'text', text: '\nWHY: Why 2?\nBECAUSE: A full shelf holds no more boxes.\nWHY: Why 3?\nBECAUSE: So we look first.\nWHY: Why 4?\nBECAUSE: Looking is free.' }];
+  const l = readReply(content, TRUSTED, { teach: true }).lesson;
+  assert.deepEqual(l.whys.map(w => w.why), ['Why 2?', 'Why 3?', 'Why 4?'], 'an answer that was only a copied sentence goes, with its question');
+  assert.ok(COOP_SYSTEM.includes('Never copy a sentence from a page you read'));
 });
 
 await t('The middle of the lesson stage: seven kinds, about their own case, read strictly', () => {
