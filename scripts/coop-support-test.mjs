@@ -285,6 +285,19 @@ await t('The lesson: five whys about their own question, each with an answer, a 
   for (const must of ['THE LESSON', 'Use the five whys', 'Pearl asks', 'out of 47', 'handle it themselves next time']) assert.ok(COOP_SYSTEM.includes(must), must);
 });
 
+await t('A lesson turn that shrugs shows the try-again note and no hand-off card', async () => {
+  const store = fakeStore();
+  const d = deps(store, { ask: async (turn) => {
+    if (!turn.teach) return { reply: readReply(GUIDE, TRUSTED, { firstTurn: true }), model: 'm' };
+    assert.match(coopRequest(turn, 'm').messages.at(-1).content, /Do not refuse, shrug or hand off/);
+    return { reply: readReply([said('SCRATCHY: I cannot write the lesson yet.\nSHRUG: I have not looked it up.')], TRUSTED, { teach: true }), model: 'm' };
+  } });
+  const a = await openTicket({ question: 'My phone is full' }, d); await runJob(a.id, a.ticket, d);
+  const b = await openTicket({ teach: true, after: a.id }, d);
+  const r = (await runJob(b.id, b.ticket, d)).result;
+  assert.equal(r.reply, null); assert.equal(r.handoff, null); assert.match(r.note, /Teach me why/);
+});
+
 await t('The middle of the lesson stage: seven kinds, about their own case, read strictly', () => {
   assert.deepEqual(readMid('meter | Memory | 90'), { kind: 'meter', label: 'Memory', value: 90, exact: false });
   assert.equal(readMid('meter | Storage | 90', 'It says 90% used').exact, true, 'a number they gave is shown as a number');

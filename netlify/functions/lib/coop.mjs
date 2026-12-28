@@ -328,7 +328,7 @@ export function coopRequest(turn, model, list = TRUSTED) {
   }
   const pics = (turn.pictures || []).slice(0, MAX_PICTURES);
   const first = turn.first ? '\n\n(The page already shows this person ready-written first steps under the heading "' + turn.first.title + '". Do not repeat them. Say what comes after.)' : '';
-  const teach = turn.teach ? ' [They tapped "Teach me why". Write THE LESSON now, about their question and the fix above, in the lesson\'s lines and nothing else.]' : '';
+  const teach = turn.teach ? ' [They tapped "Teach me why". Write THE LESSON now, about their question and the fix above, in the lesson\'s lines and nothing else. ' + (turn.searchedBefore ? 'You already looked this up earlier in this conversation, so write it now.' : 'Search once first if you need to.') + ' Do not refuse, shrug or hand off: a short, careful lesson is always possible.]' : '';
   const words = ((turn.history || []).length ? '' : note) + (turn.question || '(a picture, no words)') + picturesNote(pics.length, turn.video) + first + teach;
   messages.push({ role: 'user', content: pics.length ? [...pics.map(data => ({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data } })), { type: 'text', text: words }] : words });
   return {
@@ -697,7 +697,10 @@ export async function runJob(id, ticket, deps) {
   let r;
   try { r = await deps.ask({ question: job.question, first: job.first, history: job.history, pictures: job.pictures, video: job.video, searchedBefore: job.searchedBefore, device: job.device || null, teach: !!job.teach }); }
   catch { r = { skipped: 'Scratchy fell off his perch mid-answer. That one is on the chickens.', code: 'fetch_failed' }; }
-  const reply = r.reply && !r.reply.empty ? r.reply : null;
+  let reply = r.reply && !r.reply.empty ? r.reply : null;
+  // A lesson turn that came back without a lesson shows only the try-again note: no shrug and no hand-off card,
+  // because nothing about their problem has changed.
+  if (job.teach && reply && !reply.lesson) reply = null;
   const fallback = plainHandoff(job.history.length ? job.history[0].you : job.question, job.history.length + 1);
   // A shrug that stops there gets the plain hand-off. So does a turn the chickens failed to answer.
   if (reply && reply.shrug && !reply.handoff && !reply.steps.length && !reply.ask) reply.handoff = fallback;
