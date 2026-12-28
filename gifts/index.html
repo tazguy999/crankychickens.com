@@ -48,6 +48,8 @@
   .who button small{font-family:system-ui,sans-serif;font-size:.5em;color:var(--dim)}
   .who button.done{background:#243a2a;border-color:var(--pine)}
   .who button.done small{color:var(--pine);font-weight:700}
+  .who button.check{border-color:var(--gold)}
+  .who button.check small{color:var(--gold);font-weight:700}
   /* big choices */
   .choices{display:grid;gap:10px;margin-top:12px}
   .choices button{display:flex;gap:12px;align-items:center;text-align:left;width:100%}
@@ -173,15 +175,15 @@ function when(t){ try{ return new Date(t).toLocaleString([], {month:'short',day:
 function emailOk(v){ return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v); }
 
 // The preview's stand-in for the server: same answers, kept in memory only.
-var mem={corey:{person:'corey',name:'Corey',items:[{id:'doordash',name:'Dinner delivered',amount:100}],total:100,note:'',email:'corey@example.com',at:Date.now()-3600000,bought:false}};
+var mem={corey:{person:'corey',name:'Corey',items:[{id:'target',name:'Target',amount:100}],total:100,note:'',email:'',at:Date.now()-3600000,bought:false,confirmed:false}};
 function pub(o){ if(!o) return null; var r=Object.assign({},o); r.hasEmail=!!r.email; delete r.email; return r; }
 function demoCall(b){
-  if(b.action==='status') return {done:Object.keys(mem).map(function(k){ return {person:k,bought:mem[k].bought}; })};
+  if(b.action==='status') return {done:Object.keys(mem).map(function(k){ return {person:k,bought:mem[k].bought,confirmed:!!mem[k].confirmed}; })};
   if(b.action==='mine') return {order:pub(mem[b.person])};
   if(b.action==='list') return {orders:Object.keys(mem).map(function(k){ return mem[k]; })};
   if(b.action==='bought'){ mem[b.person].bought=!!b.bought; return {order:mem[b.person]}; }
   if(b.action==='order'){ var t=0; b.items.forEach(function(i){ t+=i.amount; });
-    mem[b.person]={person:b.person,name:b.name,items:b.items,total:t,note:b.note||'',email:b.email||(mem[b.person]&&mem[b.person].email)||'',at:Date.now(),bought:false};
+    mem[b.person]={person:b.person,name:b.name,items:b.items,total:t,note:b.note||'',email:b.email||(mem[b.person]&&mem[b.person].email)||'',at:Date.now(),bought:false,confirmed:b.confirmed===true};
     return {order:pub(mem[b.person])}; }
   return {error:'Unknown action'};
 }
@@ -369,13 +371,13 @@ function receipt(o,email){
 // ── screens ─────────────────────────────────────────────────
 function viewWho(){
   return [top(false),
-    guide('Hi! I am Scratchy. Tap your name and I will walk you through picking your Christmas gift. A check mark means that person is already done.'),
+    guide('Hi! I am Scratchy. Tap your own name and I will walk you through picking your Christmas gift. A check mark means that person is already done.'),
     h('section',{class:'card'},
       h('h2',{text:'Who are you?'}),
       h('div',{class:'who'},PEOPLE.map(function(p){
         var d=S.done[p.id];
-        return h('button',{type:'button',class:d?'done':'',onclick:function(){ choose(p.id); }},
-          h('span',null,p.bird+' '+p.name),h('small',{text:d?'\u2713 Done':'Tap to start'}));
+        return h('button',{type:'button',class:d==='ok'?'done':d?'check':'',onclick:function(){ choose(p.id); }},
+          h('span',null,p.bird+' '+p.name),h('small',{text:d==='ok'?'\u2713 Done':d?'Tap to check your order':'Tap to start'}));
       })))];
 }
 
@@ -384,6 +386,23 @@ function go(step){ S.step=step; say(''); draw(); window.scrollTo(0,0); }
 
 function viewFlow(){
   var p=S.me, st=S.step, items, left;
+  if(st==='sure') return [top(true),
+    guide('You tapped '+p.name+'. Are you '+p.name+'? If someone else is holding this phone, tap No.'),
+    h('div',{class:'choices'},
+      h('button',{type:'button',onclick:function(){ go(!S.order?'hello':(S.order.confirmed||S.order.bought)?'done':'check'); }},h('span',{class:'face','aria-hidden':'true',text:p.bird}),
+        h('span',null,h('b',{text:'Yes, I am '+p.name}))),
+      h('button',{type:'button',onclick:home},h('span',{class:'face','aria-hidden':'true',text:'\u21A9\uFE0F'}),
+        h('span',null,h('b',{text:'No, I am someone else'}),h('span',{class:'about',text:'Go back and tap your own name.'}))))];
+
+  if(st==='check') return [top(true),
+    guide('There is already an order under your name, '+p.name+'. Is this the gift YOU picked? If someone else picked it by mistake, tap No and we will fix it.'),
+    h('section',{class:'card'},h('h2',{text:'The order under '+p.name}),receipt(S.order)),
+    h('div',{class:'choices'},
+      h('button',{type:'button',onclick:keep},h('span',{class:'face','aria-hidden':'true',text:'\u2705'}),
+        h('span',null,h('b',{text:'Yes, this is my order'}))),
+      h('button',{type:'button',onclick:function(){ S.cart={}; S.note=''; S.mode=''; go('hello'); }},h('span',{class:'face','aria-hidden':'true',text:'\u274C'}),
+        h('span',null,h('b',{text:'No, I did not pick this'}),h('span',{class:'about',text:'Pick my own gift now. It replaces this one.'}))))];
+
   if(st==='hello') return [top(true),
     guide('Hi '+p.name+'! '+FROM+' are giving you a '+money(BUDGET)+' Christmas gift, and you get to pick it. I will ask a few easy questions. It takes about a minute. First, I drew you something.'),
     toonCard(p.id),
@@ -458,9 +477,9 @@ function viewFlow(){
   if(st==='review'){
     var o={items:picked().map(function(it){ return {name:it.name,amount:S.cart[it.id]}; }),total:spent(),note:S.note.trim()}, un=BUDGET-spent();
     return [top(true),progress(5),
-      guide('Last step. Here is your order. If it looks right, tap the gold button to send it.'+(un?' You still have '+money(un)+' you did not spend. That is fine, or tap Back to add it.':'')),
-      h('section',{class:'card'},h('h2',{text:'Your order'}),receipt(o,S.email||(S.hasEmail?'the email we already have':'(no email, '+FROM+' will text you)'))),
-      nav(goBtn(S.busy?'Sending\u2026':'Send my order',send,S.busy),backBtn('\u2190 Go back and change something',function(){ go('email'); }))];
+      guide('Last step, '+p.name+'. Here is your order. If it looks right, tap the gold button to send it.'+(un?' You still have '+money(un)+' you did not spend. That is fine, or tap Back to add it.':'')),
+      h('section',{class:'card'},h('span',{class:'tag',text:'This order is for '+p.name}),h('h2',{text:p.name+'\u2019s order'}),receipt(o,S.email||(S.hasEmail?'the email we already have':'(no email, '+FROM+' will text you)'))),
+      nav(goBtn(S.busy?'Sending\u2026':'Send '+p.name+'\u2019s order',send,S.busy),backBtn('\u2190 Go back and change something',function(){ go('email'); }))];
   }
 
   // done
@@ -483,7 +502,8 @@ function viewList(){
     var o=by[p.id];
     if(o){ n++; total+=o.total; if(o.bought) bought++; }
     return h('section',{class:'card'},
-      h('h2',null,p.bird+' '+p.name,h('span',{class:'pill '+(o?(o.bought?'ok':'wait'):''),text:o?(o.bought?'Bought':'To buy'):'No order yet'})),
+      h('h2',null,p.bird+' '+p.name,h('span',{class:'pill '+(o?(o.bought?'ok':'wait'):''),text:o?(o.bought?'Bought':'To buy'):'No order yet'}),
+        o?h('span',{class:'pill '+(o.confirmed?'ok':'wait'),text:o.confirmed?'Confirmed by them':'Not confirmed'}):null),
       o?h('p',{class:'sub',text:'Ordered '+when(o.at)}):null,
       o?receipt(o,o.email||'(no email given)'):null,
       o?h('div',{class:'rowbtn'},h('button',{type:'button',class:o.bought?'ghost':'go',onclick:function(){ mark(p.id,!o.bought); },text:o.bought?'Undo bought':'Mark as bought'})):null);
@@ -507,7 +527,7 @@ function redraw(){ var y=window.scrollY; draw(); window.scrollTo(0,y); }
 
 // ── actions ─────────────────────────────────────────────────
 function loadStatus(){
-  call({action:'status'}).then(function(r){ if(r.done){ S.done={}; r.done.forEach(function(d){ S.done[d.person]=true; }); if(S.view==='who') draw(); } });
+  call({action:'status'}).then(function(r){ if(r.done){ S.done={}; r.done.forEach(function(d){ S.done[d.person]=(d.confirmed||d.bought)?'ok':'check'; }); if(S.view==='who') draw(); } });
 }
 function home(){
   try{ window.speechSynthesis.cancel(); }catch(e){}
@@ -521,10 +541,15 @@ function choose(id){
   app.textContent=''; app.appendChild(h('p',{class:'sub',text:'Checking the order book\u2026'}));
   call({action:'mine',person:id}).then(function(r){
     S.order=r.order||null; S.hasEmail=!!(S.order&&S.order.hasEmail);
-    S.view='flow'; S.step=S.order?'done':'hello';
+    S.view='flow'; S.step='sure';
     if(r.error) say(r.error);
     draw(); window.scrollTo(0,0);
   });
+}
+function keep(){
+  S.cart={}; S.order.items.forEach(function(it){ S.cart[it.id]=it.amount; });
+  S.note=S.order.note||''; S.mode=S.order.items.length===1&&S.order.total===BUDGET?'one':'split';
+  go(S.hasEmail?'review':'email');
 }
 function setMode(m){
   if(S.mode!==m){ if(m==='one'&&Object.keys(S.cart).length!==1) S.cart={}; if(m==='one') for(var k in S.cart) S.cart[k]=BUDGET; S.mode=m; }
@@ -545,9 +570,9 @@ function send(){
   if(S.busy||!spent()) return;
   var items=picked().map(function(it){ return {id:it.id,name:it.name,amount:S.cart[it.id]}; });
   S.busy=true; say(''); redraw();
-  call({action:'order',person:S.me.id,name:S.me.name,items:items,note:S.note,email:S.email}).then(function(r){
+  call({action:'order',person:S.me.id,name:S.me.name,items:items,note:S.note,email:S.email,confirmed:true}).then(function(r){
     S.busy=false;
-    if(r.order&&!r.error){ S.order=r.order; S.done[S.me.id]=true; S.step='done'; }
+    if(r.order&&!r.error){ S.order=r.order; S.done[S.me.id]='ok'; S.step='done'; }
     else { say(r.error||'That did not save. Tap the gold button to try again.'); if(r.order){ S.order=r.order; S.step='done'; } }
     draw(); window.scrollTo(0,0);
   });
@@ -566,7 +591,7 @@ function copyList(){
   var by={}; (S.orders||[]).forEach(function(o){ by[o.person]=o; });
   var text=PEOPLE.map(function(p){
     var o=by[p.id]; if(!o) return p.name+': no order yet';
-    return p.name+(o.bought?' (bought)':'')+': '+o.items.map(function(it){ return it.name+' '+money(it.amount); }).join(', ')+(o.email?' | '+o.email:'')+(o.note?' | note: '+o.note:'');
+    return p.name+(o.bought?' (bought)':'')+(o.confirmed?'':' (not confirmed)')+': '+o.items.map(function(it){ return it.name+' '+money(it.amount); }).join(', ')+(o.email?' | '+o.email:'')+(o.note?' | note: '+o.note:'');
   }).join('\n');
   if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function(){ say('Copied.'); setTimeout(function(){ say(''); },1500); },function(){ say('Could not copy. Take a screenshot.'); });
   else say('Could not copy. Take a screenshot.');

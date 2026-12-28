@@ -9,7 +9,8 @@
 //  Once an order is marked bought it is locked, so nobody changes it after the gift is on its way.
 //
 //  POST /.netlify/functions/gifts   (same-origin JSON)
-//    {action:'status'}                               → {done:[{person, bought}]}   who has ordered, nothing else
+//    {action:'status'}                               → {done:[{person, bought, confirmed}]}   who has ordered, nothing else
+//  "confirmed" means the person said, on the page, that the order under their name is their own.
 //    {action:'mine', person}                         → {order|null}        without the email address
 //    {action:'order', person, name, items, note, email} → {order}          without the email address
 //    {action:'list', key}                            → {orders}            list code only
@@ -105,7 +106,7 @@ export async function handle(method, origin, host, text, store, ip) {
   if (action === 'status') {
     const { blobs } = await store.list({ prefix: 'order/' });
     const done = [];
-    for (const b of blobs.slice(0, MAX_PEOPLE)) { const o = await store.get(b.key, { type: 'json' }); if (o) done.push({ person: o.person, bought: !!o.bought }); }
+    for (const b of blobs.slice(0, MAX_PEOPLE)) { const o = await store.get(b.key, { type: 'json' }); if (o) done.push({ person: o.person, bought: !!o.bought, confirmed: !!o.confirmed }); }
     return json({ done });
   }
 
@@ -123,7 +124,7 @@ export async function handle(method, origin, host, text, store, ip) {
     if (!old) { const { blobs } = await store.list({ prefix: 'order/' }); if (blobs.length >= MAX_PEOPLE) return json({ error: 'The order book is full.' }, 429); }
     const typed = typeof body.email === 'string' ? body.email.trim() : '';
     if (typed && !emailOk(typed)) return json({ error: 'That email address does not look right. Check it for a typo.' }, 400);
-    const order = { person: body.person, name: str(body.name, 24) || body.person, items: clean.items, total: clean.total, note: str(body.note, 240), email: typed || (old && old.email) || '', at: Date.now(), bought: false, boughtAt: 0 };
+    const order = { person: body.person, name: str(body.name, 24) || body.person, items: clean.items, total: clean.total, note: str(body.note, 240), email: typed || (old && old.email) || '', confirmed: body.confirmed === true, at: Date.now(), bought: false, boughtAt: 0 };
     await store.setJSON(name, order);
     return json({ order: pub(order) });
   }
