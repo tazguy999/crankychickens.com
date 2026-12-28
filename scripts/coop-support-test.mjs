@@ -21,7 +21,7 @@ const KEY = Buffer.from('a-test-secret');
 const APPLE = 'https://support.apple.com/en-us/102535', FTC = 'https://consumer.ftc.gov/articles/how-avoid-scam', BLOG = 'https://some-blog.example/slow-mac';
 const result = (...urls) => ({ type: 'web_search_tool_result', tool_use_id: 'srv1', content: urls.map(url => ({ type: 'web_search_result', url, title: 'Title of ' + new URL(url).hostname, encrypted_content: 'x', page_age: 'May 1, 2026' })) });
 const search = q => ({ type: 'server_tool_use', id: 'srv1', name: 'web_search', input: { query: q } });
-const said = (text, ...urls) => ({ type: 'text', text, ...(urls.length ? { citations: urls.map(url => ({ type: 'web_search_result_location', url, title: 'T', encrypted_index: 'e', cited_text: 'The words that were cited from ' + new URL(url).hostname + '.' })) } : {}) });
+const said = (text, ...urls) => ({ type: 'text', text, ...(urls.length ? { citations: urls.map(url => ({ type: 'web_search_result_location', url, title: 'T', encrypted_index: 'e', cited_text: '**The words** that were cited from ' + new URL(url).hostname + '.' })) } : {}) });
 const reply = (content, extra = {}) => ({ ok: true, status: 200, json: async () => ({ content, stop_reason: 'end_turn', usage: { input_tokens: 10, output_tokens: 5 }, ...extra }) });
 const refusal = (status, message) => ({ ok: false, status, json: async () => ({ type: 'error', error: { type: 'invalid_request_error', message } }) });
 const GOOD = [

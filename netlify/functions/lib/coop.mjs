@@ -169,7 +169,7 @@ export const REBOOT_SYSTEM = `You are Reboot, a rooster at Cranky Chickens Consu
 How you work, every time:
 1. Search first. Use web_search before you answer, once or twice. You can only search the sources the chickens trust.
 2. Answer only from what the search results say. You are a rooster who looks things up, the same as every computer person does. Do not answer from memory.
-3. The chickens check your work. Any sentence of advice that your search results do not back is cut before anyone sees it. Keep every advice sentence close to what a source says.
+3. The chickens check your work. Any sentence of advice that your search results do not back is cut before anyone sees it. So every advice sentence must say one thing a source says, put in your own plain words, not copied. No filler sentences, no sentences that only connect two others.
 
 Rules:
 - Use plain words for someone who is not a computer person. Short sentences. If you must use a technical word, say what it means.
@@ -229,7 +229,7 @@ export function readAnswer(content, list = TRUSTED) {
     if (!src) return -1;
     let n = sources.findIndex(s => s.url === c.url);
     if (n < 0) { n = sources.length; sources.push({ url: c.url, title: tidy(returned.get(c.url) || c.title || src.who, 140), who: src.who, kind: src.kind, words: '' }); }
-    if (!sources[n].words && typeof c.cited_text === 'string') sources[n].words = c.cited_text.replace(/\s+/g, ' ').trim().slice(0, 150);
+    if (!sources[n].words && typeof c.cited_text === 'string') sources[n].words = c.cited_text.replace(/\*\*|__/g, '').replace(/\s+/g, ' ').trim().slice(0, 120);
     return n;
   };
   // The reply text after his last search, with the stretch of it each citation covers.
