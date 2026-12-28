@@ -5,14 +5,14 @@
 //
 //  Anyone who has the page can place or change an order for a name on it. Only the list code can read
 //  every order or mark one as bought. The list code is not in this repo: only its SHA-256 is.
-//  An email address, once given, is only ever shown to the list code.
+//  An email address, and where to send a cash gift, are only ever shown to the list code.
 //  Once an order is marked bought it is locked, so nobody changes it after the gift is on its way.
 //
 //  POST /.netlify/functions/gifts   (same-origin JSON)
 //    {action:'status'}                               → {done:[{person, bought, confirmed}]}   who has ordered, nothing else
 //  "confirmed" means the person said, on the page, that the order under their name is their own.
 //    {action:'mine', person}                         → {order|null}        without the email address
-//    {action:'order', person, name, items, note, email} → {order}          without the email address
+//    {action:'order', person, name, items, note, email, pay} → {order}     without the email address or pay details
 //    {action:'list', key}                            → {orders}            list code only
 //    {action:'bought', key, person, bought}          → {order}             list code only
 //  GET  /.netlify/functions/gifts                    → {ok:true, storage:true}   health check
@@ -46,7 +46,18 @@ const str = (v, max) => typeof v === 'string' ? v.replace(/[\x00-\x1F\x7F<>]/g, 
 const personOk = v => typeof v === 'string' && /^[a-z]{2,12}$/.test(v);
 const emailOk = v => typeof v === 'string' && v.length <= 120 && /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]{2,}$/.test(v);
 // What the gift page may see of an order: everything but the email address.
-const pub = o => { if (!o) return null; const { email, ...rest } = o; return { ...rest, hasEmail: !!email }; };
+const pub = o => { if (!o) return null; const { email, pay, ...rest } = o; return { ...rest, hasEmail: !!email, payMethod: (pay && pay.method) || '' }; };
+// How to send a cash gift: a method and, for the apps, the phone number, email or username to send to.
+// Anything that looks like a card or account number is refused, so it is never stored.
+const PAY_METHODS = new Set(['apple', 'venmo', 'zelle', 'inperson']);
+export function cleanPay(p) {
+  if (p == null) return null;
+  if (typeof p !== 'object' || !PAY_METHODS.has(p.method)) return 'Tap how you want your cash sent.';
+  const handle = p.method === 'inperson' ? '' : str(p.handle, 60);
+  if (p.method !== 'inperson' && !handle) return 'Type where to send it, or pick "Hand it to me".';
+  if (handle.replace(/\D/g, '').length >= 12) return 'That looks like a card or account number. Do not type that here. We only need a phone number, email or username.';
+  return { method: p.method, handle };
+}
 
 function keyOk(key) {
   if (typeof key !== 'string' || key.length > 40) return false;
@@ -124,7 +135,9 @@ export async function handle(method, origin, host, text, store, ip) {
     if (!old) { const { blobs } = await store.list({ prefix: 'order/' }); if (blobs.length >= MAX_PEOPLE) return json({ error: 'The order book is full.' }, 429); }
     const typed = typeof body.email === 'string' ? body.email.trim() : '';
     if (typed && !emailOk(typed)) return json({ error: 'That email address does not look right. Check it for a typo.' }, 400);
-    const order = { person: body.person, name: str(body.name, 24) || body.person, items: clean.items, total: clean.total, note: str(body.note, 240), email: typed || (old && old.email) || '', confirmed: body.confirmed === true, at: Date.now(), bought: false, boughtAt: 0 };
+    const pay = cleanPay(body.pay);
+    if (typeof pay === 'string') return json({ error: pay }, 400);
+    const order = { person: body.person, name: str(body.name, 24) || body.person, items: clean.items, total: clean.total, note: str(body.note, 240), email: typed || (old && old.email) || '', pay, confirmed: body.confirmed === true, at: Date.now(), bought: false, boughtAt: 0 };
     await store.setJSON(name, order);
     return json({ order: pub(order) });
   }
