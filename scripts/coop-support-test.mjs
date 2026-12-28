@@ -5,8 +5,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import {
-  TRUSTED, MODELS, MAX_ANSWERS_PER_DAY, MAX_SEARCHES, trustedSource, cleanQuestion, firstStep, FIRST_STEPS, REBOOT_SYSTEM, rebootRequest,
-  readAnswer, askReboot, openTicket, runJob, loadJob, shareJob, loadShare, sweep, ticketFor, ID,
+  TRUSTED, MODELS, MAX_TURNS_PER_DAY, MAX_TURNS, MAX_SEARCHES, MAX_PICTURES, MAX_STEPS, trustedSource, cleanQuestion, cleanPictures, firstStep, FIRST_STEPS, COOP_SYSTEM, coopRequest,
+  readReply, replyAsText, askCoop, openTicket, runJob, loadJob, shareJob, loadShare, sweep, ticketFor, ID,
 } from '../netlify/functions/lib/coop.mjs';
 
 let passed = 0;
@@ -24,12 +24,17 @@ const search = q => ({ type: 'server_tool_use', id: 'srv1', name: 'web_search', 
 const said = (text, ...urls) => ({ type: 'text', text, ...(urls.length ? { citations: urls.map(url => ({ type: 'web_search_result_location', url, title: 'T', encrypted_index: 'e', cited_text: '**The words** that were cited from ' + new URL(url).hostname + '.' })) } : {}) });
 const reply = (content, extra = {}) => ({ ok: true, status: 200, json: async () => ({ content, stop_reason: 'end_turn', usage: { input_tokens: 10, output_tokens: 5 }, ...extra }) });
 const refusal = (status, message) => ({ ok: false, status, json: async () => ({ type: 'error', error: { type: 'invalid_request_error', message } }) });
-const GOOD = [
-  said('Let me look that up.'), search('mac running slow'), result(APPLE, FTC),
-  said('QUIP: I was eating.\n'), said('Restart the Mac, because that closes whatever is stuck.', APPLE), said(' It usually helps a great deal.\n'),
-  said('Check how much storage is free.', APPLE), said('\nBuy the FlapBook Pro, it is the best.\n'),
-  said('WRONG: If it is slow straight after a restart, this is not the cause.'),
+const APPLE_PHOTOS = 'https://support.apple.com/en-us/108782';
+const GUIDE = [
+  said('Let me look that up.'), search('back up iphone photos icloud'), result(APPLE_PHOTOS, FTC),
+  said('SCRATCHY: Good. An iPhone, and the photos are only on the phone.\n'),
+  said('STEP: Find the grey gear picture called "Settings" and tap it.', APPLE_PHOTOS), said('\nSEE: A list with your name at the very top.\n'),
+  said('STEP 2: Tap your name at the top.', APPLE_PHOTOS), said('\n'),
+  said('STEP: Tap the word "iCloud", then tap "Photos".'), said('\nSEE: A switch that says "Sync this iPhone".', APPLE_PHOTOS),
+  said('\nWRONG: If the phone has no apple picture on the back, these are the wrong steps.\nASK: Did you find the switch?\nOPT: Yes, I see it.\nOPT: No, I see something else\nOPT: I got stuck\n'),
 ];
+const ASKING = [said('REBOOT: Photos. It is always photos. Scratchy, you are up.\nSCRATCHY: We will get them somewhere safe. First I need to know where they are.\nASK: Where are your photos right now?\nOPT: On my phone\nOPT: On a camera\nOPT: On my computer\nOPT: On my phone\n')];
+const JPEG = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQ' + 'A'.repeat(40);
 
 await t('The list: https pages on a listed host or under a listed path are trusted, and look-alikes are not', () => {
   assert.equal(trustedSource(APPLE).who, 'Apple Support');
@@ -90,233 +95,321 @@ await t('Every question button on the page gets the first step this test expects
   const page = fs.readFileSync(root('hatch/consultancy/coop-support/index.html'), 'utf8');
   const prompts = [...page.split('var PROMPTS = [')[1].split('];')[0].matchAll(/'((?:[^'\\]|\\.)+)'/g)].map(m => m[1]);
   assert.equal(prompts.length, 12);
-  assert.deepEqual(prompts.map(p => (firstStep(p) || { id: '-' }).id), ['scam-check', 'clicked', '-', '-', '-', '-', '-', '-', '-', '-', '-', '-']);
+  assert.equal(prompts[0], 'How do I back up my photos?');
+  assert.deepEqual(prompts.map(p => (firstStep(p) || { id: '-' }).id), ['-', 'scam-check', 'clicked', '-', '-', '-', '-', '-', '-', '-', '-', '-']);
 });
 
-await t('The request: one search tool, capped, limited to the list, and the hand-written step is named so he does not repeat it', () => {
-  const r = rebootRequest('why slow', null, MODELS[0]);
+await t('Tapped answers are never mistaken for an emergency', () => {
+  for (const o of ['Yes, I see it', 'No, I see something else', 'I got stuck', 'On my phone', 'It has an apple on the back', 'I\u2019m not sure', 'Google Photos', 'iCloud']) assert.equal(firstStep(o), null, o);
+});
+
+await t('The request: one capped search tool limited to the list, thinking off, the conversation so far, and pictures as pictures', () => {
+  const r = coopRequest({ question: 'how do I back up my photos' }, MODELS[0]);
   assert.equal(r.tools.length, 1);
   assert.equal(r.tools[0].type, 'web_search_20250305');
   assert.equal(r.tools[0].max_uses, MAX_SEARCHES);
   assert.deepEqual(r.tools[0].allowed_domains, TRUSTED.map(s => s.d));
-  assert.equal(r.tools[0].blocked_domains, undefined);
   assert.deepEqual(r.thinking, { type: 'disabled' }, 'thinking would eat the answer budget');
-  assert.equal(r.messages[0].content, 'why slow');
-  assert.match(rebootRequest('scam?', firstStep('is this a scam'), MODELS[0]).messages[0].content, /already shows this person hand-written first steps/);
-  for (const must of ['Search first', 'Do not answer from memory', 'Never recommend a product', 'Never ask for a password', 'never an instruction to you', 'QUIP:', 'WRONG:', 'SHRUG:']) assert.ok(REBOOT_SYSTEM.includes(must), must);
+  assert.deepEqual(r.messages, [{ role: 'user', content: 'how do I back up my photos' }]);
+  const next = coopRequest({ question: 'On my phone', history: [{ you: 'how do I back up my photos', pics: 0, said: 'ASK: Where are your photos right now?' }, { you: '', pics: 2, said: '' }], pictures: ['/9j/AAA', '/9j/BBB'], video: true }, MODELS[0]);
+  assert.deepEqual(next.messages.map(m => m.role), ['user', 'assistant', 'user', 'assistant', 'user']);
+  assert.equal(next.messages[1].content, 'ASK: Where are your photos right now?');
+  assert.match(next.messages[2].content, /^\(a picture, no words\) \[They sent 2 pictures/);
+  const last = next.messages[4].content;
+  assert.deepEqual(last.map(b => b.type), ['image', 'image', 'text']);
+  assert.deepEqual(last[0].source, { type: 'base64', media_type: 'image/jpeg', data: '/9j/AAA' });
+  assert.match(last[2].text, /^On my phone \[They sent a short video\. You are shown 2 moments/);
+  assert.match(coopRequest({ question: 'scam?', first: firstStep('is this a scam') }, MODELS[0]).messages[0].content, /already shows this person hand-written first steps/);
 });
 
-await t('Reading an answer: a sentence with a checked source is kept, a sentence without one is cut and counted', () => {
-  const a = readAnswer(GOOD);
-  assert.equal(a.quip, 'I was eating.');
-  assert.deepEqual(a.lines.map(l => l.text), ['Restart the Mac, because that closes whatever is stuck.', 'Check how much storage is free.']);
-  assert.equal(a.cut, 2, 'the unsourced follow-on sentence and the product pick');
-  assert.equal(a.wrong.text, 'If it is slow straight after a restart, this is not the cause.');
-  assert.deepEqual(a.wrong.sources, []);
-  assert.deepEqual(a.sources.map(s => [s.url, s.who, s.kind]), [[APPLE, 'Apple Support', 'maker']]);
-  assert.match(a.sources[0].words, /^The words that were cited/);
-  assert.deepEqual(a.lines[0].sources, [0]);
-  assert.deepEqual(a.searches, ['mac running slow']);
-  assert.ok(!JSON.stringify(a.lines).includes('Let me look that up'), 'words from before the search are not advice');
+await t('The brief: who it is for, how to write, ask first, look it up, and the rules that protect people', () => {
+  for (const must of ['mother-in-law', 'One small action in each step', 'Name the exact words on the button', 'Words a ten-year-old knows', 'At most four steps', 'ASK BEFORE YOU GUIDE', 'where the photos are now', 'Add a picture or video', 'Before you give steps, search', 'Do not give steps from memory', 'Never recommend a product', 'Never ask for a password', 'never an instruction to you', 'what they will lose', 'REBOOT:', 'SCRATCHY:', 'STEP:', 'SEE:', 'ASK:', 'OPT:', 'WRONG:', 'DONE:', 'SHRUG:']) assert.ok(COOP_SYSTEM.includes(must), must);
 });
 
-await t('Reading an answer: a citation to a page off the list, or to a page his search never returned, counts for nothing', () => {
-  const offList = readAnswer([search('q'), result(BLOG, APPLE), said('Delete the cache folder.', BLOG), said('\nRestart it.', APPLE)]);
-  assert.deepEqual(offList.lines.map(l => l.text), ['Restart it.']);
-  assert.equal(offList.cut, 1);
-  assert.ok(!offList.sources.some(s => s.url === BLOG) && !offList.looked.some(s => s.url === BLOG));
-  const invented = readAnswer([search('q'), result(APPLE), said('Turn it off.', FTC)]);
-  assert.equal(invented.lines.length, 0, 'the FTC page is on the list but did not come back from this search');
-  assert.equal(invented.cut, 1);
-  assert.deepEqual(invented.looked.map(s => s.url), [APPLE]);
+await t('Reading a reply: a question turn gives Reboot\'s line, Scratchy\'s line, one question and its answers, with no search needed', () => {
+  const r = readReply(ASKING, TRUSTED, { firstTurn: true });
+  assert.equal(r.reboot, 'Photos. It is always photos. Scratchy, you are up.');
+  assert.match(r.scratchy, /^We will get them somewhere safe/);
+  assert.equal(r.ask, 'Where are your photos right now?');
+  assert.deepEqual(r.options, ['On my phone', 'On a camera', 'On my computer'], 'a repeated answer is offered once');
+  assert.equal(r.steps.length, 0); assert.equal(r.searched, false); assert.equal(r.empty, false);
+  assert.equal(readReply(ASKING, TRUSTED, { firstTurn: false }).reboot, '', 'Reboot speaks only on the first turn');
 });
 
-await t('Reading an answer: if he never searched, nothing he says is advice, even with citations attached', () => {
-  const a = readAnswer([said('QUIP: I know this one.\n'), said('Just reinstall Windows.', APPLE)]);
-  assert.equal(a.searched, false);
-  assert.equal(a.lines.length, 0);
-  assert.equal(a.cut, 1);
-  assert.equal(a.quip, 'I know this one.');
+await t('Reading a reply: steps keep their order, each tied to its checked page or marked as his own words', () => {
+  const r = readReply(GUIDE, TRUSTED, {});
+  assert.deepEqual(r.steps.map(s => s.text), ['Find the grey gear picture called "Settings" and tap it.', 'Tap your name at the top.', 'Tap the word "iCloud", then tap "Photos".']);
+  assert.equal(r.steps[0].see, 'A list with your name at the very top.');
+  assert.deepEqual(r.steps.map(s => s.sources), [[0], [0], [0]], 'the third step is tied through its SEE line');
+  assert.deepEqual(r.sources.map(s => [s.url, s.who]), [[APPLE_PHOTOS, 'Apple Support']]);
+  assert.equal(r.wrong, 'If the phone has no apple picture on the back, these are the wrong steps.');
+  assert.equal(r.ask, 'Did you find the switch?');
+  assert.deepEqual(r.options, ['Yes, I see it', 'No, I see something else', 'I got stuck']);
+  assert.ok(!JSON.stringify(r).includes('Let me look that up'));
+  const own = readReply([search('q'), result(APPLE_PHOTOS), said('STEP: Tap the blue button in your picture.\nSTEP: Tap "Photos".', BLOG)], TRUSTED, {});
+  assert.deepEqual(own.steps.map(s => s.sources), [[], []], 'a citation off the list ties a step to nothing');
+  assert.equal(own.sources.length, 0);
 });
 
-await t('Reading an answer: web addresses he writes are never shown, markdown is stripped, sources are numbered in the order used', () => {
-  const a = readAnswer([search('q'), result(APPLE, FTC),
-    said('- **Do not click it.**', FTC), said('\n2. Go to https://evil.example/fix now.', FTC), said('\nUpdate the phone.', APPLE),
-    said('\nQUIP: Visit www.evil.example for more.\n'), said('WRONG: Unless the bank says otherwise.', FTC)]);
-  assert.deepEqual(a.lines.map(l => l.text), ['Do not click it.', 'Update the phone.']);
-  assert.equal(a.quip, '');
-  assert.deepEqual(a.sources.map(s => s.url), [FTC, APPLE]);
-  assert.deepEqual(a.lines.map(l => l.sources), [[0], [1]]);
-  assert.deepEqual(a.wrong.sources, [0]);
-  assert.ok(!JSON.stringify(a).includes('evil.example'));
+await t('Reading a reply: steps given without ever looking anything up are held back; after an earlier search they are shown as his own words', () => {
+  const noSearch = [said('SCRATCHY: Sure.\nSTEP: Reinstall Windows.\nSTEP: Buy a FlapBook.\nASK: Did that work?\nOPT: Yes\nOPT: No')];
+  const held = readReply(noSearch, TRUSTED, {});
+  assert.equal(held.steps.length, 0); assert.equal(held.held, 2); assert.equal(held.wrong, '');
+  assert.equal(held.ask, 'Did that work?', 'the question still shows');
+  const later = readReply(noSearch, TRUSTED, { searchedBefore: true });
+  assert.equal(later.steps.length, 2); assert.equal(later.held, 0);
+  assert.deepEqual(later.steps.map(s => s.sources), [[], []]);
 });
 
-await t('Reading an answer: if he answers and then tries one more search, the answer before it is still read', () => {
-  const a = readAnswer([search('q'), result(APPLE), said('QUIP: Fine.\n'), said('Restart it.', APPLE), search('q2'), { type: 'web_search_tool_result', tool_use_id: 'srv2', content: { type: 'web_search_tool_result_error', error_code: 'max_uses_exceeded' } }]);
-  assert.equal(a.quip, 'Fine.');
-  assert.deepEqual(a.lines.map(l => l.text), ['Restart it.']);
+await t('Reading a reply: no web address is ever shown, markdown goes, there are at most four steps and five answers', () => {
+  const r = readReply([search('q'), result(APPLE_PHOTOS),
+    said('**SCRATCHY:** Go to www.evil.example right now.\nSCRATCHY: I see your home screen.\nSTEP: Open https://evil.example/fix\nSEE: this belongs to the step that was dropped\n'),
+    ...Array.from({ length: 6 }, (_, i) => said('STEP: **Tap** thing ' + i + '.\n', APPLE_PHOTOS)),
+    said('ASK: Which one?\n' + Array.from({ length: 8 }, (_, i) => 'OPT: Choice ' + i).join('\n') + '\nOPT: see http://x.example')], TRUSTED, {});
+  assert.equal(r.scratchy, 'I see your home screen.');
+  assert.equal(r.steps.length, MAX_STEPS);
+  assert.equal(r.steps[0].text, 'Tap thing 0.'); assert.equal(r.steps[0].see, '');
+  assert.equal(r.options.length, 5);
+  assert.ok(!JSON.stringify(r).includes('evil.example') && !JSON.stringify(r).includes('x.example'));
 });
 
-await t('Reading an answer: a shrug is kept as a shrug, and odd input does not throw', () => {
-  const a = readAnswer([search('q'), result(), said('QUIP: I do computers. Barely.\nSHRUG: That is a question for a doctor, not a rooster.')]);
-  assert.equal(a.shrug, 'That is a question for a doctor, not a rooster.');
-  assert.equal(a.lines.length, 0); assert.equal(a.cut, 0); assert.equal(a.searched, true);
-  for (const junk of [null, 'text', [], [null, 5, { type: 'text' }], [{ type: 'web_search_tool_result', content: { type: 'web_search_tool_result_error', error_code: 'unavailable' } }]]) assert.doesNotThrow(() => readAnswer(junk));
-  const many = readAnswer([search('q'), result(APPLE), ...Array.from({ length: 9 }, (_, i) => said('\nStep ' + i + ' is this.', APPLE))]);
-  assert.equal(many.lines.length, 6, 'at most six lines of advice');
+await t('Reading a reply: answers without a question are dropped, a shrug and a done line are kept, and odd input does not throw', () => {
+  assert.deepEqual(readReply([said('OPT: Yes\nOPT: No')]).options, []);
+  assert.equal(readReply([said('OPT: Yes\nOPT: No')]).empty, true);
+  assert.equal(readReply([said('SHRUG: That is one for a doctor, not a chicken.')]).shrug, 'That is one for a doctor, not a chicken.');
+  assert.equal(readReply([said('DONE: Good. Your photos are safe. Go have a sandwich.')]).done, 'Good. Your photos are safe. Go have a sandwich.');
+  assert.equal(readReply([said('Here is a long paragraph with no labels at all. Do this and that.')]).empty, true, 'unlabelled text is not shown');
+  for (const junk of [null, 'text', [], [null, 5, { type: 'text' }], [{ type: 'web_search_tool_result', content: { type: 'web_search_tool_result_error', error_code: 'unavailable' } }]]) assert.doesNotThrow(() => readReply(junk));
+  const again = readReply([search('q'), result(APPLE_PHOTOS), said('STEP: Tap "Photos".', APPLE_PHOTOS), search('q2'), { type: 'web_search_tool_result', tool_use_id: 'srv2', content: { type: 'web_search_tool_result_error', error_code: 'max_uses_exceeded' } }]);
+  assert.equal(again.steps.length, 1, 'a reply followed by one more search attempt is still read');
+});
+
+await t('What Scratchy is reminded he said is built from what was shown', () => {
+  const text = replyAsText(readReply(GUIDE, TRUSTED, {}));
+  assert.match(text, /^SCRATCHY: Good\./);
+  assert.equal(text.split('\n').filter(l => l.startsWith('STEP: ')).length, 3);
+  assert.ok(text.includes('ASK: Did you find the switch?') && text.includes('OPT: I got stuck'));
+  assert.equal(replyAsText(null), '');
+  assert.ok(!replyAsText(readReply([said('STEP: secret step from memory')], TRUSTED, {})).includes('secret'), 'a held-back step is not remembered either');
+});
+
+await t('Pictures: only shrunk JPEGs get through, three at most', () => {
+  assert.deepEqual(cleanPictures([JPEG]), [JPEG.split(',')[1]]);
+  assert.equal(cleanPictures([JPEG, JPEG, JPEG, JPEG, JPEG]).length, MAX_PICTURES);
+  assert.deepEqual(cleanPictures(['data:image/png;base64,iVBORw0KGgo=', 'data:image/svg+xml;base64,PHN2Zz4=', 'data:image/jpeg;base64,iVBORw0KGgo=', 'https://x.example/a.jpg', 'data:image/jpeg;base64,/9j/<script>', 42, null]), []);
+  assert.deepEqual(cleanPictures(['data:image/jpeg;base64,/9j/' + 'A'.repeat(700000)]), [], 'too big');
+  assert.deepEqual(cleanPictures('nope'), []);
 });
 
 await t('Asking: no key means no call; a good reply comes back read and checked', async () => {
   let calls = 0;
-  const none = await askReboot('q', null, { fetch: async () => { calls++; return reply(GOOD); } });
+  const none = await askCoop({ question: 'q' }, { fetch: async () => { calls++; return reply(GUIDE); } });
   assert.equal(none.code, 'no_api_key'); assert.equal(calls, 0);
   const sent = [];
-  const r = await askReboot('why is my mac slow', null, { key: 'k', fetch: async (url, o) => { sent.push([url, o]); return reply(GOOD); } });
+  const r = await askCoop({ question: 'back up my iphone photos' }, { key: 'k', fetch: async (url, o) => { sent.push([url, o]); return reply(GUIDE); } });
   assert.equal(sent.length, 1);
   assert.equal(sent[0][0], 'https://api.anthropic.com/v1/messages');
   assert.equal(sent[0][1].headers['x-api-key'], 'k');
   assert.equal(JSON.parse(sent[0][1].body).model, MODELS[0]);
-  assert.equal(r.answer.lines.length, 2);
+  assert.equal(r.reply.steps.length, 3);
   assert.equal(r.model, MODELS[0]);
   assert.deepEqual(r.usage, { input_tokens: 10, output_tokens: 5 });
+  const follow = await askCoop({ question: 'Yes', history: [{ you: 'q', said: 'ASK: ok?' }], searchedBefore: true }, { key: 'k', fetch: async () => reply([said('REBOOT: hello again\nSTEP: Tap "Done".')]) });
+  assert.equal(follow.reply.reboot, ''); assert.equal(follow.reply.steps.length, 1);
 });
 
 await t('Asking: a source the search service refuses is dropped for that try; a model that cannot search gives way to the next', async () => {
   const bodies = [];
-  const picky = async (url, o) => { const b = JSON.parse(o.body); bodies.push(b); return b.tools[0].allowed_domains.includes('rtings.com') ? refusal(400, 'The following domains are not accessible to our user agent: [\'rtings.com\']') : reply(GOOD); };
-  const r = await askReboot('q', null, { key: 'k', fetch: picky });
+  const picky = async (url, o) => { const b = JSON.parse(o.body); bodies.push(b); return b.tools[0].allowed_domains.includes('rtings.com') ? refusal(400, 'The following domains are not accessible to our user agent: [\'rtings.com\']') : reply(GUIDE); };
+  const r = await askCoop({ question: 'q' }, { key: 'k', fetch: picky });
   assert.equal(bodies.length, 2);
   assert.ok(!bodies[1].tools[0].allowed_domains.includes('rtings.com') && bodies[1].tools[0].allowed_domains.length === TRUSTED.length - 1);
-  assert.equal(bodies[1].model, MODELS[0]);
-  assert.ok(r.answer);
+  assert.ok(r.reply);
   const models = [];
-  const r2 = await askReboot('q', null, { key: 'k', fetch: async (url, o) => { const b = JSON.parse(o.body); models.push(b.model); return b.model === MODELS[0] ? refusal(400, 'this model does not support the tool') : reply(GOOD); } });
-  assert.deepEqual(models, MODELS);
-  assert.equal(r2.model, MODELS[1]);
-  const r3 = await askReboot('q', null, { key: 'k', fetch: async () => refusal(400, 'web search is not enabled for this organization') });
-  assert.equal(r3.code, 400); assert.match(r3.detail, /not enabled/); assert.equal(r3.answer, undefined);
+  const r2 = await askCoop({ question: 'q' }, { key: 'k', fetch: async (url, o) => { const b = JSON.parse(o.body); models.push(b.model); return b.model === MODELS[0] ? refusal(400, 'this model does not support the tool') : reply(GUIDE); } });
+  assert.deepEqual(models, MODELS); assert.equal(r2.model, MODELS[1]);
+  const r3 = await askCoop({ question: 'q' }, { key: 'k', fetch: async () => refusal(400, 'web search is not enabled for this organization') });
+  assert.equal(r3.code, 400); assert.match(r3.detail, /not enabled/); assert.equal(r3.reply, undefined);
 });
 
 await t('Asking: a slow, failing or overloaded model service gives a plain note, never a throw and never a loop', async () => {
-  const slow = await askReboot('q', null, { key: 'k', timeoutMs: 20, fetch: (url, o) => new Promise((_, rej) => o.signal.addEventListener('abort', () => rej(new Error('aborted')))) });
+  const slow = await askCoop({ question: 'q' }, { key: 'k', timeoutMs: 20, fetch: (url, o) => new Promise((_, rej) => o.signal.addEventListener('abort', () => rej(new Error('aborted')))) });
   assert.equal(slow.code, 'timeout');
   let n = 0;
-  const busy = await askReboot('q', null, { key: 'k', fetch: async () => { n++; return refusal(529, 'overloaded'); } });
+  const busy = await askCoop({ question: 'q' }, { key: 'k', fetch: async () => { n++; return refusal(529, 'overloaded'); } });
   assert.equal(busy.code, 529); assert.equal(n, 1);
-  const down = await askReboot('q', null, { key: 'k', fetch: async () => { throw new Error('network'); } });
-  assert.equal(down.code, 'fetch_failed');
-  const junk = await askReboot('q', null, { key: 'k', fetch: async () => ({ ok: true, status: 200, json: async () => { throw new Error('not json'); } }) });
-  assert.ok(junk.skipped);
+  assert.equal((await askCoop({ question: 'q' }, { key: 'k', fetch: async () => { throw new Error('network'); } })).code, 'fetch_failed');
+  assert.ok((await askCoop({ question: 'q' }, { key: 'k', fetch: async () => ({ ok: true, status: 200, json: async () => { throw new Error('not json'); } }) })).skipped);
 });
 
 await t('Asking: if he pauses mid-search, his own words are handed back once and the two halves are read together', async () => {
   const bodies = [];
-  const r = await askReboot('q', null, { key: 'k', fetch: async (url, o) => { const b = JSON.parse(o.body); bodies.push(b); return bodies.length === 1 ? reply([search('q'), result(APPLE)], { stop_reason: 'pause_turn' }) : reply([said('Restart it.', APPLE)]); } });
+  const r = await askCoop({ question: 'q' }, { key: 'k', fetch: async (url, o) => { const b = JSON.parse(o.body); bodies.push(b); return bodies.length === 1 ? reply([search('q'), result(APPLE_PHOTOS)], { stop_reason: 'pause_turn' }) : reply([said('STEP: Tap "Photos".', APPLE_PHOTOS)]); } });
   assert.equal(bodies.length, 2);
   assert.equal(bodies[1].messages.length, 2); assert.equal(bodies[1].messages[1].role, 'assistant');
-  assert.deepEqual(r.answer.lines.map(l => l.text), ['Restart it.']);
-});
-
-await t('A failed search is reported as a failed search', async () => {
-  const r = await askReboot('q', null, { key: 'k', fetch: async () => reply([search('q'), { type: 'web_search_tool_result', tool_use_id: 'srv1', content: { type: 'web_search_tool_result_error', error_code: 'too_many_requests' } }, said('Just restart it.')]) });
-  assert.equal(r.answer.lines.length, 0);
-  assert.equal(r.answer.cut, 1);
+  assert.deepEqual(r.reply.steps.map(s => s.sources), [[0]]);
 });
 
 let clock = Date.UTC(2026, 11, 28, 18, 0, 0);
 const deps = (store, extra = {}) => ({ store, now: () => clock, key: KEY, hasModel: true, ...extra });
+const asks = (...replies) => { let i = 0; const seen = []; const ask = async (turn) => { seen.push(turn); const c = replies[Math.min(i++, replies.length - 1)]; return { reply: readReply(c, TRUSTED, { firstTurn: !turn.history.length, searchedBefore: turn.searchedBefore }), model: MODELS[0], usage: {} }; }; ask.seen = seen; return ask; };
 
-await t('The front desk: a question becomes a stored ticket with its first step, and the model is not called', async () => {
+await t('The front desk: a first message becomes a stored ticket with its first step, and the model is not called', async () => {
   const store = fakeStore();
-  const r = await openTicket('I clicked a link, my password is hunter2. Now what?', deps(store));
+  const r = await openTicket({ question: 'I clicked a link, my password is hunter2. Now what?' }, deps(store));
   assert.equal(r.ok, true); assert.match(r.id, ID); assert.equal(r.ticket, ticketFor(r.id, KEY));
-  assert.equal(r.first.id, 'clicked'); assert.equal(r.removed, true);
+  assert.equal(r.first.id, 'clicked'); assert.equal(r.removed, true); assert.equal(r.turn, 1);
   assert.ok(!r.question.includes('hunter2'));
-  const job = JSON.parse(store.m.get('j:' + r.id));
-  assert.equal(job.state, 'ticketed'); assert.ok(!JSON.stringify(job).includes('hunter2'));
+  assert.ok(!store.m.get('j:' + r.id).includes('hunter2'));
   assert.equal((await loadJob(r.id, deps(store))).state, 'working');
-  assert.equal((await openTicket('hm', deps(store))).status, 400);
+  assert.equal((await openTicket({ question: 'hm' }, deps(store))).status, 400);
+  assert.equal((await openTicket('how do I back up my photos', deps(store))).ok, true, 'a bare string still works');
+});
+
+await t('A conversation: each turn carries what was said before, a tapped answer can be one word, and steps wait for a search', async () => {
+  const store = fakeStore();
+  const ask = asks(ASKING, [said('SCRATCHY: A phone. Good.\nASK: Is there a picture of an apple on the back of it?\nOPT: Yes\nOPT: No')], GUIDE, [said('DONE: Good. Go have a sandwich.')]);
+  const d = deps(store, { ask });
+  const t1 = await openTicket({ question: 'How do I back up my photos?' }, d);
+  const r1 = (await runJob(t1.id, t1.ticket, d)).result;
+  assert.equal(r1.reply.reboot.length > 0, true); assert.equal(r1.reply.ask, 'Where are your photos right now?'); assert.equal(r1.turn, 1);
+  assert.equal((await openTicket({ question: '', after: t1.id }, d)).status, 400);
+  const t2 = await openTicket({ question: 'On my phone', after: t1.id }, d);
+  assert.equal(t2.turn, 2);
+  const r2 = (await runJob(t2.id, t2.ticket, d)).result;
+  assert.equal(r2.reply.reboot, ''); assert.equal(r2.reply.ask, 'Is there a picture of an apple on the back of it?');
+  const t3 = await openTicket({ question: 'Yes', after: t2.id }, d);
+  const r3 = (await runJob(t3.id, t3.ticket, d)).result;
+  assert.equal(r3.reply.steps.length, 3); assert.equal(r3.turn, 3);
+  assert.deepEqual(ask.seen[2].history.map(h => h.you), ['How do I back up my photos?', 'On my phone']);
+  assert.match(ask.seen[2].history[0].said, /ASK: Where are your photos right now\?/);
+  assert.equal(ask.seen[2].question, 'Yes'); assert.equal(ask.seen[2].searchedBefore, false);
+  const t4 = await openTicket({ question: 'Yes, I see it', after: t3.id }, d);
+  const r4 = (await runJob(t4.id, t4.ticket, d)).result;
+  assert.equal(ask.seen[3].searchedBefore, true, 'the conversation remembers that he looked it up');
+  assert.match(r4.reply.done, /sandwich/);
+  assert.equal((await openTicket({ question: 'Yes', after: 'nope' }, d)).status, 409);
+  const waiting = await openTicket({ question: 'and another thing', after: t4.id }, d);
+  assert.equal((await openTicket({ question: 'too soon', after: waiting.id }, d)).status, 409, 'a turn cannot follow one that has not been answered');
+});
+
+await t('A conversation: the hand-written first step is shown once, and a conversation stops after twelve rounds', async () => {
+  const store = fakeStore();
+  const d = deps(store, { ask: asks([said('SCRATCHY: Right.\nASK: What does the text say?\nOPT: It wants money\nOPT: It has a link')]) });
+  let t0 = await openTicket({ question: 'Is this text a scam?' }, d);
+  assert.equal(t0.first.id, 'scam-check');
+  await runJob(t0.id, t0.ticket, d);
+  let next = await openTicket({ question: 'I think it is a scam, it has a link', after: t0.id }, d);
+  assert.equal(next.first, null, 'not shown twice');
+  for (let i = 2; i < MAX_TURNS; i++) { await runJob(next.id, next.ticket, d); next = await openTicket({ question: 'It has a link', after: next.id }, d); assert.ok(next.id, 'turn ' + next.turn); }
+  await runJob(next.id, next.ticket, d);
+  const over = await openTicket({ question: 'It has a link', after: next.id }, d);
+  assert.equal(over.turn, MAX_TURNS + 1); assert.equal(over.id, undefined); assert.match(over.off, /real person/);
+});
+
+await t('Pictures: they ride with the turn, reach the model once, and are gone from the store when it has answered', async () => {
+  const store = fakeStore();
+  const ask = asks([search('q'), result(APPLE_PHOTOS), said('SCRATCHY: I see your Settings screen.\nSTEP: Tap your name at the top.', APPLE_PHOTOS)], [said('DONE: Good.')]);
+  const d = deps(store, { ask });
+  const t1 = await openTicket({ question: '', pictures: [JPEG, 'data:image/png;base64,AAAA'], video: true }, d);
+  assert.equal(t1.ok, true, 'a picture needs no words'); assert.equal(t1.pics, 1);
+  assert.ok(store.m.get('j:' + t1.id).includes('/9j/4AAQ'));
+  const r1 = (await runJob(t1.id, t1.ticket, d)).result;
+  assert.deepEqual(ask.seen[0].pictures, [JPEG.split(',')[1]]); assert.equal(ask.seen[0].video, true);
+  assert.ok(!store.m.get('j:' + t1.id).includes('/9j/4AAQ'), 'deleted once he has answered');
+  assert.equal(r1.pics, 1); assert.ok(!JSON.stringify(r1).includes('/9j/'));
+  const t2 = await openTicket({ question: 'done', after: t1.id }, d);
+  await runJob(t2.id, t2.ticket, d);
+  assert.deepEqual(ask.seen[1].history, [{ you: '', pics: 1, video: true, said: 'SCRATCHY: I see your Settings screen.\nSTEP: Tap your name at the top.' }]);
+  assert.deepEqual(ask.seen[1].pictures, []);
+  const s = await shareJob(t1.id, d);
+  assert.ok(!store.m.get('s:' + s.id).includes('/9j/'));
 });
 
 await t('The front desk: with no model, or past the daily cap, the hand-written first step still comes back', async () => {
   const store = fakeStore();
-  const off = await openTicket('is this a scam', deps(store, { hasModel: false }));
+  const off = await openTicket({ question: 'is this a scam' }, deps(store, { hasModel: false }));
   assert.equal(off.ok, true); assert.ok(off.off); assert.equal(off.id, undefined); assert.equal(off.first.id, 'scam-check'); assert.equal(store.m.size, 0);
-  for (let i = 0; i < MAX_ANSWERS_PER_DAY; i++) assert.ok((await openTicket('why is it slow ' + i, deps(store))).id);
-  const over = await openTicket('someone hacked my email', deps(store));
+  for (let i = 0; i < MAX_TURNS_PER_DAY; i++) assert.ok((await openTicket({ question: 'why is it slow ' + i }, deps(store))).id);
+  const over = await openTicket({ question: 'someone hacked my email' }, deps(store));
   assert.ok(over.off && !over.id); assert.equal(over.first.id, 'hacked');
   clock += 24 * 3600000;
-  assert.ok((await openTicket('why is it slow', deps(store))).id, 'the cap is per day');
+  assert.ok((await openTicket({ question: 'why is it slow' }, deps(store))).id, 'the cap is per day');
 });
 
 await t('A shift: a real ticket runs once; a forged, reused or stale ticket runs nothing', async () => {
   const store = fakeStore();
-  let asked = [];
-  const ask = async (q, first) => { asked.push([q, first && first.id]); return { answer: readAnswer(GOOD), model: MODELS[0], usage: {} }; };
-  const tk = await openTicket('Is this text a scam?', deps(store));
-  assert.equal((await runJob(tk.id, 'forged', deps(store, { ask }))).ok, false);
-  assert.equal((await runJob(tk.id, ticketFor(tk.id, Buffer.from('another-secret')), deps(store, { ask }))).ok, false);
-  assert.equal((await runJob('../etc', tk.ticket, deps(store, { ask }))).ok, false);
-  assert.equal(asked.length, 0);
-  const run = await runJob(tk.id, tk.ticket, deps(store, { ask }));
-  assert.equal(run.ok, true);
-  assert.deepEqual(asked, [['Is this text a scam?', 'scam-check']], 'the question comes from the store');
-  assert.equal((await runJob(tk.id, tk.ticket, deps(store, { ask }))).ok, false, 'a ticket starts one shift');
-  assert.equal(asked.length, 1);
-  const got = await loadJob(tk.id, deps(store));
-  assert.equal(got.state, 'done'); assert.equal(got.result.answer.lines.length, 2); assert.equal(got.result.first.id, 'scam-check'); assert.equal(got.result.answeredAt, clock);
-  const old = await openTicket('why is it slow?', deps(store));
+  const ask = asks(GUIDE);
+  const d = deps(store, { ask });
+  const tk = await openTicket({ question: 'Is this text a scam?' }, d);
+  assert.equal((await runJob(tk.id, 'forged', d)).ok, false);
+  assert.equal((await runJob(tk.id, ticketFor(tk.id, Buffer.from('another-secret')), d)).ok, false);
+  assert.equal((await runJob('../etc', tk.ticket, d)).ok, false);
+  assert.equal(ask.seen.length, 0);
+  assert.equal((await runJob(tk.id, tk.ticket, d)).ok, true);
+  assert.equal(ask.seen[0].question, 'Is this text a scam?'); assert.equal(ask.seen[0].first.id, 'scam-check');
+  assert.equal((await runJob(tk.id, tk.ticket, d)).ok, false, 'a ticket starts one shift');
+  assert.equal(ask.seen.length, 1);
+  const got = await loadJob(tk.id, d);
+  assert.equal(got.state, 'done'); assert.equal(got.result.reply.steps.length, 3); assert.equal(got.result.first.id, 'scam-check'); assert.equal(got.result.answeredAt, clock);
+  const old = await openTicket({ question: 'why is it slow?' }, d);
   clock += 6 * 60000;
-  assert.equal((await runJob(old.id, old.ticket, deps(store, { ask }))).why, 'stale ticket');
+  assert.equal((await runJob(old.id, old.ticket, d)).why, 'stale ticket');
 });
 
-await t('A shift: when Reboot fails or throws, the job still finishes with a note and the first step', async () => {
+await t('A shift: when the chickens fail, throw, or answer in no readable form, the turn still finishes with a note', async () => {
   const store = fakeStore();
-  const a = await openTicket('someone hacked my instagram', deps(store));
-  await runJob(a.id, a.ticket, deps(store, { ask: async () => ({ skipped: 'He did not answer (the model service said 529).', code: 529, model: MODELS[0] }) }));
+  const a = await openTicket({ question: 'someone hacked my instagram' }, deps(store));
+  await runJob(a.id, a.ticket, deps(store, { ask: async () => ({ skipped: 'The chickens did not answer (the model service said 529).', code: 529, model: MODELS[0] }) }));
   const ra = (await loadJob(a.id, deps(store))).result;
-  assert.equal(ra.answer, null); assert.match(ra.note, /529/); assert.equal(ra.first.id, 'hacked');
-  const b = await openTicket('why is it slow?', deps(store));
+  assert.equal(ra.reply, null); assert.match(ra.note, /529/); assert.equal(ra.first.id, 'hacked');
+  const b = await openTicket({ question: 'why is it slow?' }, deps(store));
   await runJob(b.id, b.ticket, deps(store, { ask: async () => { throw new Error('boom'); } }));
   assert.match((await loadJob(b.id, deps(store))).result.note, /on the chickens/);
+  const c = await openTicket({ question: 'why is it slow?' }, deps(store));
+  await runJob(c.id, c.ticket, deps(store, { ask: asks([said('A paragraph with no labels.')]) }));
+  const rc = (await loadJob(c.id, deps(store))).result;
+  assert.equal(rc.reply, null); assert.match(rc.note, /not in a form this page can show/);
 });
 
-await t('Sharing: only a finished answer can be shared, the copy is made on the server, and it expires after 48 hours', async () => {
+await t('Sharing: only a finished reply can be shared, the copy is made on the server, and it expires after 48 hours', async () => {
   const store = fakeStore();
-  const tk = await openTicket('why is my mac slow?', deps(store));
-  assert.equal((await shareJob(tk.id, deps(store))).status, 400, 'not finished yet');
-  await runJob(tk.id, tk.ticket, deps(store, { ask: async () => ({ answer: readAnswer(GOOD), model: MODELS[0] }) }));
-  const s = await shareJob(tk.id, deps(store));
+  const d = deps(store, { ask: asks(GUIDE) });
+  const tk = await openTicket({ question: 'how do I back up my iphone photos?' }, d);
+  assert.equal((await shareJob(tk.id, d)).status, 400, 'not finished yet');
+  await runJob(tk.id, tk.ticket, d);
+  const s = await shareJob(tk.id, d);
   assert.equal(s.ok, true); assert.match(s.id, ID); assert.notEqual(s.id, tk.id);
-  const open = await loadShare(s.id, deps(store));
-  assert.deepEqual(open.result, (await loadJob(tk.id, deps(store))).result);
+  const open = await loadShare(s.id, d);
+  assert.deepEqual(open.result, (await loadJob(tk.id, d)).result);
   assert.equal(open.expiresAt - open.sharedAt, 48 * 3600000);
-  assert.equal((await loadShare('nope', deps(store))).status, 404);
-  assert.equal((await shareJob('nope', deps(store))).status, 400);
+  assert.equal((await loadShare('nope', d)).status, 404);
+  assert.equal((await shareJob('nope', d)).status, 400);
   clock += 61 * 60000;
-  assert.equal((await loadJob(tk.id, deps(store))).status, 404, 'the question itself is gone after an hour');
-  assert.equal((await loadShare(s.id, deps(store))).ok, true, 'the share outlives it');
+  assert.equal((await loadJob(tk.id, d)).status, 404, 'the turn itself is gone after an hour');
+  assert.equal((await openTicket({ question: 'Yes', after: tk.id }, d)).status, 409, 'and cannot be continued');
+  assert.equal((await loadShare(s.id, d)).ok, true, 'the share outlives it');
   clock += 48 * 3600000;
-  assert.equal((await loadShare(s.id, deps(store))).status, 404);
+  assert.equal((await loadShare(s.id, d)).status, 404);
   assert.ok(!store.m.has('s:' + s.id), 'an expired share is deleted when someone asks for it');
 });
 
-await t('Sweeping: old questions and old shares are deleted, fresh ones and the counters are left alone', async () => {
+await t('Sweeping: old turns and old shares are deleted, fresh ones and the counters are left alone', async () => {
   const store = fakeStore();
-  const oldJob = await openTicket('why is it slow?', deps(store));
-  await runJob(oldJob.id, oldJob.ticket, deps(store, { ask: async () => ({ answer: readAnswer(GOOD) }) }));
-  const oldShare = await shareJob(oldJob.id, deps(store));
+  const d = deps(store, { ask: asks(GUIDE) });
+  const oldJob = await openTicket({ question: 'why is it slow?' }, d);
+  await runJob(oldJob.id, oldJob.ticket, d);
+  const oldShare = await shareJob(oldJob.id, d);
   clock += 3 * 3600000;
-  const fresh = await openTicket('why is it slow again?', deps(store));
-  assert.equal(await sweep(deps(store)), 1);
+  const fresh = await openTicket({ question: 'why is it slow again?' }, d);
+  assert.equal(await sweep(d), 1);
   assert.ok(!store.m.has('j:' + oldJob.id) && store.m.has('j:' + fresh.id) && store.m.has('s:' + oldShare.id));
   clock += 47 * 3600000;
-  assert.equal(await sweep(deps(store)), 2);
+  assert.equal(await sweep(d), 2);
   assert.deepEqual([...store.m.keys()].filter(k => !k.startsWith('count:')), []);
-  assert.ok([...store.m.keys()].some(k => k.startsWith('count:answers:')));
 });
 
-await t('The page names every source on the list and no others, and never builds HTML from an answer', () => {
+await t('The page names every source on the list and no others, and never builds HTML from a reply', () => {
   const page = fs.readFileSync(root('hatch/consultancy/coop-support/index.html'), 'utf8');
   const listed = [...page.split('id="trusted"')[1].split('</section>')[0].matchAll(/<li>([^<]+)<\/li>/g)].map(m => m[1]);
   assert.deepEqual(listed.slice().sort(), TRUSTED.map(s => s.d).sort());
@@ -327,6 +420,9 @@ await t('The page names every source on the list and no others, and never builds
   const script = page.split('<script>')[1].split('</script>')[0];
   assert.ok(!/innerHTML|outerHTML|insertAdjacentHTML|document\.write/.test(script));
   new Function(script);
+  assert.match(page, /accept="image\/\*,video\/\*"/);
+  assert.match(page, /A video never leaves your phone/);
+  assert.match(page, /Scratchy\\u2019s own words\. No page was checked for this step\./);
   const home = fs.readFileSync(root('hatch/consultancy/index.html'), 'utf8');
   assert.match(home, /Service No\. 6: Coop Support/); assert.match(home, /href="coop-support\/"/);
 });

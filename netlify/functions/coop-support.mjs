@@ -1,22 +1,24 @@
 // ─────────────────────────────────────────────────────────────
 //  coop-support.mjs  —  Netlify function: the front desk of Coop Support (Service No. 6)
 //
-//  Reboot, a rooster, answers the questions the family's computer person gets asked. This function takes
-//  the question and hands back the answer when it is ready. It never calls the model itself: a search-backed
+//  Reboot takes the question and Scratchy walks the person through it, a turn at a time. This function takes
+//  each thing the person says and hands back the chickens' reply when it is ready. It never calls the model itself: a search-backed
 //  answer takes longer than this function is allowed to run, so the work is done by
 //  coop-support-background.mjs and collected from here.
 //
-//  POST /.netlify/functions/coop-support   {question}             → {ok, question, removed, first, id, ticket} or {…, off}
+//  POST /.netlify/functions/coop-support   {question, after?, pictures?, video?}
+//                                                                 → {ok, question, removed, first, pics, turn, id, ticket} or {…, off}
+//       after is the id of the turn this one follows. pictures are JPEG data addresses, at most three.
 //       The page then POSTs {id, ticket} to coop-support-background to start Reboot's shift.
 //  GET  /.netlify/functions/coop-support?job=ID                   → {ok, state:'working'} or {ok, state:'done', result}
 //  POST /.netlify/functions/coop-support   {action:'share', job}  → {ok, id}
 //  GET  /.netlify/functions/coop-support?share=ID                 → {ok, result, sharedAt, expiresAt}
 //  GET  /.netlify/functions/coop-support                          → {ok:true}
 //
-//  What is kept: a question and its answer for an hour, so the page can collect it. A shared answer for
-//  48 hours. Nothing else. The rules for what Reboot may say are in lib/coop.mjs.
+//  What is kept: each turn and its reply for an hour, so the page can collect it and the next turn can follow
+//  it. Pictures only until the model has replied. A shared answer for 48 hours. Nothing else. The rules for what Reboot may say are in lib/coop.mjs.
 // ─────────────────────────────────────────────────────────────
-import { openTicket, loadJob, shareJob, loadShare, secretKey, coopStore, MAX_QUESTION } from './lib/coop.mjs';
+import { openTicket, loadJob, shareJob, loadShare, secretKey, coopStore, MAX_QUESTION, MAX_PICTURES, MAX_PICTURE_CHARS } from './lib/coop.mjs';
 
 const ALLOWED_ORIGINS = new Set(['https://hatch.crankychickens.com', 'https://crankychickens.com', 'https://www.crankychickens.com']);
 const json = (o, status = 200, origin = '') => new Response(JSON.stringify(o), {
@@ -57,7 +59,7 @@ export default async (req, context) => {
   }
   if (req.method !== 'POST') return json({ ok: false, error: 'Use POST.' }, 405, origin);
   let body;
-  try { const raw = await req.text(); if (raw.length > MAX_QUESTION * 4 + 500) throw new Error('too long'); body = JSON.parse(raw); }
+  try { const raw = await req.text(); if (raw.length > MAX_QUESTION * 4 + 500 + MAX_PICTURES * (MAX_PICTURE_CHARS + 100)) throw new Error('too long'); body = JSON.parse(raw); }
   catch { return json({ ok: false, error: 'Send {"question": "..."}.' }, 400, origin); }
   if (!body || typeof body !== 'object') return json({ ok: false, error: 'Send {"question": "..."}.' }, 400, origin);
   if (body.action === 'share') {
@@ -65,7 +67,7 @@ export default async (req, context) => {
     try { const r = await shareJob(body.job, await deps()); return json(r, r.status, origin); }
     catch { return json({ ok: false, error: 'The answer could not be saved just now.' }, 500, origin); }
   }
-  if (limited('ask:' + ip, 4)) return json({ ok: false, error: 'One question at a time. Reboot is one rooster. Try again in a minute.' }, 429, origin);
-  try { const r = await openTicket(body.question, await deps()); return json(r, r.status, origin); }
+  if (limited('ask:' + ip, 10)) return json({ ok: false, error: 'Slow down a little. Scratchy is one chicken. Try again in a minute.' }, 429, origin);
+  try { const r = await openTicket({ question: body.question, after: body.after, pictures: body.pictures, video: body.video === true }, await deps()); return json(r, r.status, origin); }
   catch { return json({ ok: false, error: 'The front desk dropped your question. That one is on the chickens.' }, 500, origin); }
 };

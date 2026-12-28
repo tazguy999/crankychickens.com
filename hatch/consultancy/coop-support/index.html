@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Coop Support: ask Reboot, the family's on-call rooster</title>
-<meta name="description" content="Coop Support is the family and friends help desk at Cranky Chickens Consulting. Ask Reboot the rooster a tech question. He looks it up in sources computer people trust, and every sentence of advice links to the page it came from.">
+<meta name="description" content="Coop Support is the family and friends help desk at Cranky Chickens Consulting. Tell Reboot the rooster what your phone or computer is doing. Scratchy asks a few questions, looks at a picture of your screen if you send one, and walks you through it a few small steps at a time.">
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,700;1,9..144,300&display=swap" rel="stylesheet">
 <style>
   :root {
@@ -77,6 +77,35 @@
   .trusted { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 1rem; margin-top: 0.8rem; }
   .trusted h3 { font-family: 'DM Mono', monospace; font-size: 0.68rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-dim); font-weight: 400; margin-bottom: 0.4rem; }
   .trusted ul { list-style: none; font-family: 'DM Mono', monospace; font-size: 0.74rem; color: var(--text-dim); line-height: 1.7; overflow-wrap: anywhere; }
+  .turn { margin-bottom: 1.4rem; }
+  .you { background: #1b1f12; border: 1px solid #2c3a14; border-radius: 10px 10px 2px 10px; padding: 0.7rem 0.9rem; margin: 0 0 0.8rem 2.5rem; font-size: 1.08rem; overflow-wrap: anywhere; }
+  .you .who, .bub .who { font-family: 'DM Mono', monospace; font-size: 0.62rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-dim); display: block; margin-bottom: 0.2rem; }
+  .you .pics { display: flex; gap: 0.4rem; margin-top: 0.5rem; flex-wrap: wrap; }
+  .pics img { width: 64px; height: 64px; object-fit: cover; border-radius: 6px; border: 1px solid #333; }
+  .bub { background: var(--bg); border: 1px solid var(--border); border-radius: 10px 10px 10px 2px; padding: 0.8rem 1rem; margin: 0 1rem 0.7rem 0; font-size: 1.12rem; overflow-wrap: anywhere; }
+  .bub.reboot { font-style: italic; color: var(--text-dim); }
+  .bub .who { color: var(--accent); }
+  .bub.reboot .who { color: var(--accent2); font-style: normal; }
+  ol.steps { list-style: none; counter-reset: st; margin: 0 0 0.8rem; }
+  ol.steps li { counter-increment: st; position: relative; background: var(--bg); border: 1px solid #2c3a14; border-radius: 8px; padding: 0.9rem 1rem 0.9rem 3.4rem; margin-bottom: 0.6rem; font-size: 1.2rem; line-height: 1.5; overflow-wrap: anywhere; }
+  ol.steps li::before { content: counter(st); position: absolute; left: 0.8rem; top: 0.8rem; width: 1.9rem; height: 1.9rem; border-radius: 50%; background: var(--accent); color: #111; font-family: 'DM Mono', monospace; font-weight: 500; font-size: 1rem; display: grid; place-items: center; }
+  ol.steps .see { display: block; margin-top: 0.45rem; font-size: 1.02rem; color: var(--text-dim); font-weight: 300; }
+  ol.steps .see b { font-family: 'DM Mono', monospace; font-size: 0.66rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent2); font-weight: 500; display: block; }
+  ol.steps .from { display: block; margin-top: 0.45rem; font-family: 'DM Mono', monospace; font-size: 0.68rem; color: var(--muted); }
+  ol.steps .from.own { color: var(--warn); }
+  .opts { display: grid; gap: 0.5rem; margin: 0.2rem 0 0.9rem; }
+  .opts button { background: transparent; color: var(--text); border: 1.5px solid var(--accent); border-radius: 10px; font-family: 'Fraunces', Georgia, serif; font-size: 1.15rem; font-weight: 700; padding: 0.85rem 1rem; text-align: left; }
+  .opts button:hover { background: rgba(200,240,96,0.08); }
+  .opts button.soft { border-color: #444; font-weight: 300; }
+  .composer { border-top: 1px solid var(--border); padding-top: 1.1rem; margin-top: 0.4rem; }
+  .composer .tools { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; margin-top: 0.7rem; }
+  .ghost { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
+  .linkish { background: none; border: 0; color: var(--text-dim); text-decoration: underline; padding: 0.4rem 0; font-size: 0.78rem; }
+  #tray { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.7rem; }
+  #tray .t { position: relative; }
+  #tray button { position: absolute; top: -8px; right: -8px; width: 24px; height: 24px; padding: 0; border-radius: 50%; background: #333; color: #fff; font-size: 0.8rem; line-height: 1; }
+  details.checked { margin-top: 0.2rem; }
+  details.checked summary { cursor: pointer; font-family: 'DM Mono', monospace; font-size: 0.74rem; color: var(--text-dim); padding: 0.3rem 0; }
   footer { border-top: 1px solid var(--border); padding-top: 1.5rem; font-family: 'DM Mono', monospace; font-size: 0.72rem; color: var(--muted); }
   @media (max-width: 520px) { header { grid-template-columns: 1fr; } header svg { width: 96px; } }
   @media (prefers-reduced-motion: no-preference) { .headset { animation: nod 4s ease-in-out infinite; transform-origin: 60px 70px; } @keyframes nod { 0%, 88%, 100% { transform: rotate(0); } 94% { transform: rotate(-4deg); } } }
@@ -88,7 +117,7 @@
   <div>
     <div class="eyebrow"><a href="../">Cranky Chickens Consulting</a> &middot; Service No. 6</div>
     <h1>Coop <em>Support.</em></h1>
-    <p class="subtitle">Reboot fixed one printer in 2009. He has been on call for the whole family ever since, and he is paid in leftovers. Ask him what you would ask your nephew. <strong>He does not know either. He knows where to look.</strong></p>
+    <p class="subtitle">Tell Reboot what your phone or computer is doing, in your own words. He hands you to Scratchy, who asks a few questions and walks you through it, a few small steps at a time. <strong>You cannot break anything by asking.</strong></p>
   </div>
   <svg viewBox="0 0 120 130" role="img" aria-label="Reboot, a tired rooster wearing a telephone headset">
     <g class="headset">
@@ -113,26 +142,34 @@
 
 <section>
   <div class="tool">
-    <form id="f">
-      <label for="q">What is the computer doing now?</label>
-      <div class="row">
-        <textarea id="q" name="q" maxlength="300" placeholder="e.g. I got a text about an unpaid toll. Is it real?" autocomplete="off" spellcheck="true" required></textarea>
-        <button id="go" type="submit">Ask Reboot</button>
-      </div>
-    </form>
-    <div class="chips" id="chips" aria-label="Questions Reboot gets every holiday"></div>
-    <p class="fine">Do not type a password, a code, or a card or account number. Reboot will never need one, and the page removes them if it spots them.</p>
     <div id="out" aria-live="polite"></div>
+    <form id="f" class="composer">
+      <label for="q" id="qlabel">What is going on? Say it however you would say it out loud.</label>
+      <div class="row">
+        <textarea id="q" name="q" maxlength="300" placeholder="e.g. I want to make sure my photos are saved somewhere safe" autocomplete="off" spellcheck="true"></textarea>
+        <button id="go" type="submit">Send</button>
+      </div>
+      <div class="tools">
+        <button type="button" class="ghost" id="add">Add a picture or video</button>
+        <input type="file" id="file" accept="image/*,video/*" multiple hidden>
+        <button type="button" class="linkish" id="restart" hidden>Start over with a new question</button>
+      </div>
+      <div id="tray" aria-label="Pictures you are about to send"></div>
+      <p class="fine" id="hint">A photo of the screen, taken with another phone, is perfect. So is a short video. Or tap the little microphone on your phone's keyboard and say it out loud.</p>
+    </form>
+    <div class="chips" id="chips" aria-label="Things people ask Reboot every holiday"></div>
+    <p class="fine">Do not type or show a password, a code, or a card or account number. Nobody here will ever need one.</p>
   </div>
 </section>
 
 <section>
   <h2>How this works</h2>
-  <p>The person in your family who is &ldquo;good with computers&rdquo; mostly does not know the answer. They know which pages to trust, and they look it up. Reboot does the same thing, where you can watch.</p>
+  <p>The person in your family who is &ldquo;good with computers&rdquo; mostly does not know the answer. They ask what you are looking at, they look it up on pages they trust, and they talk you through it. The chickens do the same thing.</p>
   <ul class="plain">
-    <li>Your question goes to one small AI model, in Reboot's voice. He must search before he answers, and he can only search the sources listed below.</li>
-    <li>Every sentence of advice has to point at a page that came back from his search and is on that list. Our code checks. A sentence with no source is cut, and the answer says how many were cut.</li>
-    <li>Questions about scams, lost money, hacked accounts or strangers in your computer get a first step that a person wrote by hand. You see it straight away, before Reboot has said a word, and he cannot change it.</li>
+    <li>Reboot and Scratchy are one small AI model. Each thing you send is one turn.</li>
+    <li>Scratchy asks before he guides: which device, where things are now, what the screen says. You tap an answer or say it your own way.</li>
+    <li>Before he gives steps, he must look it up, and he can only search the sources listed below. Each step says which page it came from. A step tied to no page is marked &ldquo;Scratchy's own words&rdquo;.</li>
+    <li>Questions about scams, lost money, hacked accounts or strangers in your computer get a first step that a person wrote by hand. You see it straight away.</li>
     <li>He does not pick products. If a tester has a pick, he says which tester.</li>
   </ul>
 </section>
@@ -140,16 +177,16 @@
 <section>
   <h2>What this does not prove</h2>
   <ul class="plain">
-    <li>That Reboot read the page correctly. A sentence can cite a real page and still get it wrong. The link and the words he cited are there so you can check.</li>
-    <li>That the answer fits your exact device, version or country. Most of the sources are from the United States.</li>
-    <li>That the advice is still true next year. Every answer carries its date.</li>
-    <li>If money is moving or someone is inside your accounts right now, do the hand-written first step and call your bank. Do not wait for a rooster.</li>
+    <li>That Scratchy read the page, or your picture, correctly. He can be wrong. If a step does not match what you see, stop and tell him, or send a picture.</li>
+    <li>That a step marked &ldquo;Scratchy's own words&rdquo; is right. Nothing checked it.</li>
+    <li>That the steps fit your exact device, version or country. Most of the sources are from the United States.</li>
+    <li>If money is moving or someone is inside your accounts right now, do the hand-written first step and call your bank. Do not wait for a chicken.</li>
   </ul>
 </section>
 
 <section>
-  <h2>The sources Reboot may read</h2>
-  <p>These are the only places he can search. If the answer is not in them, he says so.</p>
+  <h2>The sources the chickens may read</h2>
+  <p>These are the only places they can search. If the answer is not in them, they say so.</p>
   <div class="trusted" id="trusted">
     <div><h3>The company that makes it</h3><ul>
       <li>support.apple.com</li><li>support.microsoft.com</li><li>support.google.com</li><li>safety.google</li><li>support.mozilla.org</li><li>facebook.com/help</li><li>help.instagram.com</li><li>faq.whatsapp.com</li><li>amazon.com/gp/help</li><li>support.hp.com</li><li>dell.com/support</li><li>samsung.com/us/support</li><li>support.roku.com</li>
@@ -165,8 +202,8 @@
 
 <section>
   <h2>The fine print, in normal-size print</h2>
-  <p>Your question is sent to Anthropic's model service to be answered, and kept here for one hour so this page can collect the answer. If you press Share, that one answer is kept for 48 hours at a link only you have, then it is gone. Nothing else is kept. No ads, no affiliate links, no sign-up.</p>
-  <p>Reboot answers a limited number of questions a day. When the leftovers run out he stops, and the hand-written first steps still work.</p>
+  <p>What you type, and any picture you add, is sent to Anthropic's model service to be answered. Your words and the reply are kept here for one hour so the conversation can continue. Pictures are deleted here as soon as the chickens have replied to that message. A video never leaves your phone: this page takes three still pictures from it and sends those. If you press Share, that one reply is kept for 48 hours at a link only you have, without your pictures. No ads, no affiliate links, no sign-up.</p>
+  <p>The chickens answer a limited number of messages a day, and a conversation stops after twelve rounds. When the leftovers run out, the hand-written first steps still work.</p>
 </section>
 
 <footer>Part of <a href="../">Cranky Chickens Consulting</a> &middot; <a href="../../">Hatch</a> &middot; a Cranky Chickens production</footer>
@@ -176,30 +213,31 @@
   var BASE = /^hatch\./.test(location.hostname) ? 'https://crankychickens.com/.netlify/functions/' : '/.netlify/functions/';
   var API = BASE + 'coop-support', SHIFT = BASE + 'coop-support-background';
   var PROMPTS = [
+    'How do I back up my photos?',
     'Is this text about an unpaid toll a scam?',
     'I clicked a link in an email. Now what?',
     'Why is my computer so slow?',
-    'Do I need to pay for antivirus?',
-    'Do I need a VPN at home?',
     'My phone says storage is full',
     'I forgot my email password',
     'Should I install the update it keeps asking about?',
+    'Do I need to pay for antivirus?',
     'Is my phone listening to me?',
-    'How do I back up my photos?',
     'Why is the Wi-Fi bad in the back bedroom?',
-    'How do I pick a laptop for email and photos?'
+    'How do I pick a laptop for email and photos?',
+    'Do I need a VPN at home?'
   ];
   var WAITS = [
     'Reboot is putting down his sandwich.',
-    'He is looking it up. He does not know either.',
-    'He is reading the sources the chickens trust. Only those.',
-    'The chickens are checking every sentence against its source.',
-    'Still going. He says this is why he charges in leftovers.',
-    'Nearly there. He had to turn something off and on again.'
+    'Scratchy is reading what you sent.',
+    'He is looking it up. Only on the pages the chickens trust.',
+    'He is writing it out in small steps.',
+    'Still going. This is why they charge in leftovers.',
+    'Nearly there. Something had to be turned off and on again.'
   ];
-  var KIND = { maker: 'the company that makes it', gov: 'government agency', tester: 'independent tester or nonprofit' };
-  var out = document.getElementById('out'), form = document.getElementById('f'), box = document.getElementById('q'), go = document.getElementById('go');
-  var busy = false, lastJob = '';
+  var MAX_PICS = 3;
+  var $ = function (id) { return document.getElementById(id); };
+  var out = $('out'), form = $('f'), box = $('q'), go = $('go'), tray = $('tray'), chips = $('chips'), file = $('file');
+  var busy = false, lastJob = '', pics = [], fromVideo = false;
 
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   function link(url, text) {
@@ -209,16 +247,78 @@
   }
   function when(ms) { try { return new Date(ms).toLocaleString(undefined, { dateStyle: 'long', timeStyle: 'short' }); } catch (e) { return new Date(ms).toString(); } }
   function post(url, body) { return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(function (r) { return r.json(); }); }
+  function bottom(node) { try { node.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (e) {} }
 
   PROMPTS.forEach(function (p) {
     var b = el('button', 'chip', p); b.type = 'button';
-    b.addEventListener('click', function () { box.value = p; ask(p); });
-    document.getElementById('chips').appendChild(b);
+    b.addEventListener('click', function () { send(p); });
+    chips.appendChild(b);
   });
 
+  // ── Pictures and video. Everything is shrunk to a JPEG in the browser before it goes anywhere. ──
+  function shrink(source, w, h) {
+    var max = 1400, k = Math.min(1, max / Math.max(w, h));
+    var c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
+    c.getContext('2d').drawImage(source, 0, 0, c.width, c.height);
+    var q = 0.82, data = c.toDataURL('image/jpeg', q);
+    while (data.length > 560000 && q > 0.4) { q -= 0.12; data = c.toDataURL('image/jpeg', q); }
+    return data.length > 590000 ? null : data;
+  }
+  function fromImage(f) {
+    return new Promise(function (res) {
+      var url = URL.createObjectURL(f), img = new Image();
+      img.onload = function () { var d = null; try { d = shrink(img, img.naturalWidth, img.naturalHeight); } catch (e) {} URL.revokeObjectURL(url); res(d ? [d] : []); };
+      img.onerror = function () { URL.revokeObjectURL(url); res([]); };
+      img.src = url;
+    });
+  }
+  function fromVideoFile(f) {
+    return new Promise(function (res) {
+      var url = URL.createObjectURL(f), v = document.createElement('video'), shots = [], marks = [], done = false;
+      var finish = function () { if (done) return; done = true; URL.revokeObjectURL(url); res(shots); };
+      v.muted = true; v.playsInline = true; v.preload = 'auto';
+      v.onloadedmetadata = function () { var d = isFinite(v.duration) && v.duration > 0 ? v.duration : 1; marks = [0.15, 0.5, 0.85].map(function (m) { return d * m; }); v.currentTime = marks[0]; };
+      v.onseeked = function () {
+        try { var d = shrink(v, v.videoWidth, v.videoHeight); if (d) shots.push(d); } catch (e) {}
+        if (shots.length >= marks.length || marks.length === 0) return finish();
+        var next = marks[shots.length]; if (next == null) return finish(); v.currentTime = next;
+      };
+      v.onerror = finish;
+      setTimeout(finish, 12000);
+      v.src = url;
+    });
+  }
+  function drawTray() {
+    tray.textContent = '';
+    pics.forEach(function (d, i) {
+      var t = el('div', 't pics'), img = el('img'); img.src = d; img.alt = 'Picture ' + (i + 1) + ' you are about to send';
+      var x = el('button', '', '\u00d7'); x.type = 'button'; x.setAttribute('aria-label', 'Remove picture ' + (i + 1));
+      x.addEventListener('click', function () { pics.splice(i, 1); if (!pics.length) fromVideo = false; drawTray(); });
+      t.appendChild(img); t.appendChild(x); tray.appendChild(t);
+    });
+    if (pics.length) tray.appendChild(el('p', 'src', fromVideo ? 'Three moments from your video. The video itself stays on your phone.' : 'Ready to send with your next message.'));
+  }
+  $('add').addEventListener('click', function () { file.click(); });
+  file.addEventListener('change', function () {
+    var files = Array.prototype.slice.call(file.files || []); file.value = '';
+    if (!files.length) return;
+    var note = el('p', 'src', 'Getting that ready\u2026'); tray.appendChild(note);
+    var video = files.filter(function (f) { return /^video\//.test(f.type); })[0];
+    var work = video ? fromVideoFile(video).then(function (shots) { if (shots.length) { pics = shots.slice(0, MAX_PICS); fromVideo = true; } return shots.length; })
+      : Promise.all(files.filter(function (f) { return /^image\//.test(f.type); }).slice(0, MAX_PICS).map(fromImage)).then(function (all) {
+        var got = [].concat.apply([], all); if (fromVideo) { pics = []; fromVideo = false; }
+        pics = pics.concat(got).slice(0, MAX_PICS); return got.length;
+      });
+    work.then(function (n) {
+      drawTray();
+      if (!n) tray.appendChild(el('p', 'err', video ? 'That video would not open here. A photo of the screen works just as well.' : 'That picture would not open here. Try taking a new photo of the screen.'));
+    });
+  });
+
+  // ── Showing a turn ──
   function firstCard(first) {
     var c = el('div', 'card first');
-    c.appendChild(el('div', 'tag warn', 'Do this first \u00b7 written by a person, not by Reboot'));
+    c.appendChild(el('div', 'tag warn', 'Do this first \u00b7 written by a person, not by the chickens'));
     c.appendChild(el('h3', '', first.title));
     var ol = el('ol');
     (first.steps || []).forEach(function (s) { ol.appendChild(el('li', '', s)); });
@@ -230,140 +330,166 @@
     c.appendChild(p);
     return c;
   }
-
-  function cites(holder, nums) {
-    if (!nums || !nums.length) return;
-    var sup = el('sup');
-    nums.forEach(function (n) { var a = el('a', '', String(n + 1)); a.href = '#src-' + (n + 1); a.setAttribute('aria-label', 'Source ' + (n + 1)); sup.appendChild(a); });
-    holder.appendChild(sup);
+  function bubble(who, text, cls) { var b = el('div', 'bub' + (cls ? ' ' + cls : '')); b.appendChild(el('span', 'who', who)); b.appendChild(document.createTextNode(text)); return b; }
+  function speak(r) {
+    var parts = [];
+    if (r.scratchy) parts.push(r.scratchy);
+    (r.steps || []).forEach(function (s, i) { parts.push('Step ' + (i + 1) + '. ' + s.text + (s.see ? ' You should see: ' + s.see : '')); });
+    if (r.ask) parts.push(r.ask);
+    if (r.done) parts.push(r.done); if (r.shrug) parts.push(r.shrug);
+    return parts.join(' ');
   }
 
-  function answerCard(res) {
-    var a = res.answer, c = el('div', 'card');
-    c.appendChild(el('div', 'tag good', 'Reboot \u00b7 an AI model, checked by rules'));
-    if (!a) {
-      c.appendChild(el('p', 'quip', 'Reboot is off shift.'));
-      c.appendChild(el('p', 'note', res.note || 'He did not answer this time.'));
-      if (res.first) c.appendChild(el('p', 'src', 'The hand-written first step above does not depend on him.'));
-      return c;
+  function replyNodes(res, live) {
+    var r = res.reply, box0 = el('div');
+    if (!r) {
+      box0.appendChild(bubble('Reboot', 'The chickens are off shift.', 'reboot'));
+      box0.appendChild(el('p', 'note', res.note || 'They did not answer this time.'));
+      if (res.first) box0.appendChild(el('p', 'src', 'The hand-written first step above does not depend on them.'));
+      return box0;
     }
-    if (a.quip) c.appendChild(el('p', 'quip', a.quip));
-    (a.lines || []).forEach(function (l) { var d = el('div', 'line', l.text); cites(d, l.sources); c.appendChild(d); });
-    if (a.shrug) c.appendChild(el('p', 'line', a.shrug));
-    if (!(a.lines || []).length && !a.shrug) {
-      c.appendChild(el('p', 'line', a.searched ? 'Reboot had things to say, but none of it could be tied to a source, so none of it is shown.' : 'Reboot answered without looking anything up, so none of it is shown.'));
+    if (r.reboot) box0.appendChild(bubble('Reboot', r.reboot, 'reboot'));
+    if (r.scratchy) box0.appendChild(bubble('Scratchy', r.scratchy));
+    if ((r.steps || []).length) {
+      var ol = el('ol', 'steps');
+      r.steps.forEach(function (s) {
+        var li = el('li', '', s.text);
+        if (s.see) { var see = el('span', 'see'); see.appendChild(el('b', '', 'What you should see')); see.appendChild(document.createTextNode(s.see)); li.appendChild(see); }
+        var src = (s.sources || []).map(function (n) { return r.sources[n]; }).filter(Boolean);
+        li.appendChild(el('span', 'from' + (src.length ? '' : ' own'), src.length ? 'Checked against: ' + src.map(function (x) { return x.who; }).filter(function (w, i, a) { return a.indexOf(w) === i; }).join(', ') : 'Scratchy\u2019s own words. No page was checked for this step.'));
+        ol.appendChild(li);
+      });
+      box0.appendChild(ol);
+      if (r.wrong) { var w = el('div', 'wrong'); w.appendChild(el('div', 'who', 'When this is wrong')); w.appendChild(el('p', '', r.wrong)); box0.appendChild(w); }
     }
-    if (a.wrong && (a.lines || []).length) {
-      var w = el('div', 'wrong');
-      w.appendChild(el('div', 'who', a.wrong.sources && a.wrong.sources.length ? 'When this is wrong' : 'When this is wrong \u00b7 his own judgement, no source'));
-      var wp = el('p', '', a.wrong.text); cites(wp, a.wrong.sources); w.appendChild(wp);
-      c.appendChild(w);
-    }
-    if (a.cut) c.appendChild(el('p', 'note', 'The chickens cut ' + a.cut + (a.cut === 1 ? ' sentence' : ' sentences') + ' Reboot could not tie to a source.'));
-    if (res.note) c.appendChild(el('p', 'note', res.note));
-    var list = (a.sources || []).length ? a.sources : null;
-    var looked = !list && (a.looked || []).length ? a.looked : null;
-    if (list || looked) {
+    if (r.held) box0.appendChild(el('p', 'note', 'Scratchy tried to give ' + r.held + (r.held === 1 ? ' step' : ' steps') + ' without looking anything up, so the page held ' + (r.held === 1 ? 'it' : 'them') + ' back. Ask him again.'));
+    if (r.shrug) box0.appendChild(bubble('Scratchy', r.shrug));
+    if (r.done) box0.appendChild(bubble('Scratchy', r.done));
+    if (res.note) box0.appendChild(el('p', 'note', res.note));
+    if ((r.sources || []).length) {
+      var d = el('details', 'checked'); d.appendChild(el('summary', '', 'The pages Scratchy checked (' + r.sources.length + ')'));
       var s = el('div', 'srcs');
-      s.appendChild(el('div', 'who', list ? 'Where he looked. Check him.' : 'Pages his search returned. Nothing above is tied to them.'));
-      (list || looked).forEach(function (x, i) {
-        var row = el('div', 's'); if (list) row.id = 'src-' + (i + 1);
-        var top = el('div');
-        if (list) top.appendChild(el('span', 'mono src', '[' + (i + 1) + '] '));
-        top.appendChild(link(x.url, x.title || x.who));
-        row.appendChild(top);
-        row.appendChild(el('div', 'src', x.who + ' \u00b7 ' + (KIND[x.kind] || 'listed source')));
-        if (x.words) { var qd = el('div', 'src'); qd.appendChild(document.createTextNode('He cited: ')); qd.appendChild(el('q', '', x.words)); row.appendChild(qd); }
+      r.sources.forEach(function (x) {
+        var row = el('div', 's'); row.appendChild(link(x.url, x.title || x.who)); row.appendChild(el('div', 'src', x.who));
+        if (x.words) { var qd = el('div', 'src'); qd.appendChild(document.createTextNode('He read: ')); qd.appendChild(el('q', '', x.words)); row.appendChild(qd); }
         s.appendChild(row);
       });
-      c.appendChild(s);
+      d.appendChild(s); box0.appendChild(d);
     }
-    c.appendChild(el('p', 'src', 'Answered ' + when(res.answeredAt) + '. Advice goes stale. The links do too, more slowly.'));
-    return c;
+    var foot = el('div', 'share');
+    if ('speechSynthesis' in window && (r.steps || []).length) {
+      var say = el('button', 'ghost', 'Read this to me'); say.type = 'button';
+      say.addEventListener('click', function () {
+        try { speechSynthesis.cancel(); var u = new SpeechSynthesisUtterance(speak(r)); u.lang = 'en-US'; u.rate = 0.92; u.pitch = 0.8; speechSynthesis.speak(u); } catch (e) {}
+      });
+      foot.appendChild(say);
+    }
+    box0.appendChild(foot);
+    if (r.ask) {
+      box0.appendChild(bubble('Scratchy asks', r.ask));
+      if (live) {
+        var opts = el('div', 'opts'), list = (r.options || []).slice();
+        list.forEach(function (o) { var b = el('button', '', o); b.type = 'button'; b.addEventListener('click', function () { send(o); }); opts.appendChild(b); });
+        if (!list.some(function (o) { return /not sure|don.?t know/i.test(o); })) { var ns = el('button', 'soft', 'I\u2019m not sure'); ns.type = 'button'; ns.addEventListener('click', function () { send('I\u2019m not sure'); }); opts.appendChild(ns); }
+        box0.appendChild(opts);
+        box0.appendChild(el('p', 'src', 'Or say it your own way below. A picture of the screen helps.'));
+      } else if ((r.options || []).length) box0.appendChild(el('p', 'src', 'Answers offered: ' + r.options.join(' \u00b7 ')));
+    }
+    box0.setAttribute('data-foot', '1');
+    return box0;
   }
 
-  function shareBar(job) {
-    var bar = el('div', 'share'), b = el('button', '', 'Share this answer'); b.type = 'button';
-    bar.appendChild(b);
+  function shareButton(holder, job) {
+    var b = el('button', 'ghost', 'Share this reply'); b.type = 'button';
+    var bar = holder.querySelector('.share') || holder; bar.appendChild(b);
     b.addEventListener('click', function () {
       b.disabled = true;
       post(API, { action: 'share', job: job }).then(function (r) {
         if (!r.ok) { b.disabled = false; bar.appendChild(el('span', 'src', r.error || 'It could not be shared.')); return; }
         var url = location.origin + location.pathname + '?a=' + r.id;
         b.remove();
-        var inp = el('input'); inp.type = 'text'; inp.readOnly = true; inp.value = url; inp.setAttribute('aria-label', 'Link to this answer');
+        var inp = el('input'); inp.type = 'text'; inp.readOnly = true; inp.value = url; inp.setAttribute('aria-label', 'Link to this reply');
         var cp = el('button', '', 'Copy'); cp.type = 'button';
         cp.addEventListener('click', function () { inp.select(); (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(function () { cp.textContent = 'Copied'; }, function () { try { document.execCommand('copy'); cp.textContent = 'Copied'; } catch (e) {} }); });
         bar.appendChild(inp); bar.appendChild(cp);
-        bar.appendChild(el('span', 'src', 'This link works for 48 hours. Send it to the relative who asked. It shows this answer exactly as it is now.'));
+        bar.appendChild(el('span', 'src', 'This link works for 48 hours and shows this one reply, without your pictures.'));
       }, function () { b.disabled = false; bar.appendChild(el('span', 'src', 'It could not be shared just now.')); });
     });
-    return bar;
   }
 
-  function show(res, job, shared) {
-    out.textContent = '';
-    if (shared) {
-      var s = el('div', 'shared');
-      s.appendChild(document.createTextNode('A shared answer from ' + when(shared.sharedAt) + '. It is a snapshot and goes away ' + when(shared.expiresAt) + '. '));
-      var again = el('button', '', 'Ask Reboot again'); again.type = 'button';
-      again.addEventListener('click', function () { history.replaceState(null, '', location.pathname); box.value = res.question; ask(res.question); });
-      s.appendChild(el('br')); s.appendChild(again);
-      out.appendChild(s);
-    }
-    var asked = el('p', 'asked'); asked.appendChild(document.createTextNode('Asked: ')); asked.appendChild(el('b', '', res.question));
-    out.appendChild(asked);
-    if (res.removed) out.appendChild(el('p', 'note', 'Something that looked like a password or an account number was removed from your question before it went anywhere.'));
-    if (res.first) out.appendChild(firstCard(res.first));
-    return out;
+  function retire() {   // the buttons of earlier turns stop working once a new message goes
+    Array.prototype.forEach.call(out.querySelectorAll('.opts'), function (o) { o.remove(); });
   }
+  function talking(on) {
+    chips.hidden = on; $('restart').hidden = !on;
+    $('qlabel').textContent = on ? 'Or tell Scratchy in your own words' : 'What is going on? Say it however you would say it out loud.';
+    box.placeholder = on ? 'e.g. I don\u2019t see that button. It says something else.' : 'e.g. I want to make sure my photos are saved somewhere safe';
+  }
+  $('restart').addEventListener('click', function () { if (busy) return; lastJob = ''; out.textContent = ''; pics = []; fromVideo = false; drawTray(); talking(false); box.value = ''; box.focus(); try { speechSynthesis.cancel(); } catch (e) {} });
 
-  function ask(question) {
+  function send(text) {
     if (busy) return;
-    question = String(question || '').trim();
-    if (question.length < 5) { out.textContent = ''; out.appendChild(el('p', 'err', 'Ask Reboot a question first. A whole one.')); return; }
-    busy = true; go.disabled = true; lastJob = '';
-    out.textContent = ''; out.appendChild(el('p', 'wait', 'Taking your question to the front desk.'));
+    text = String(text || '').trim();
+    var sending = pics.slice(), video = fromVideo;
+    if (!sending.length && text.length < (lastJob ? 1 : 5)) { var e0 = el('p', 'err', lastJob ? 'Tap an answer, or tell Scratchy in your own words.' : 'Tell Reboot what is going on first. A whole sentence helps.'); out.appendChild(e0); setTimeout(function () { e0.remove(); }, 4000); return; }
+    busy = true; go.disabled = true; retire(); talking(true);
+    var turn = el('div', 'turn'); out.appendChild(turn);
+    var you = el('div', 'you'); you.appendChild(el('span', 'who', 'You')); you.appendChild(document.createTextNode(text || (video ? '(a video)' : '(a picture)')));
+    if (sending.length) { var pr = el('div', 'pics'); sending.forEach(function (d) { var im = el('img'); im.src = d; im.alt = 'A picture you sent'; pr.appendChild(im); }); you.appendChild(pr); }
+    turn.appendChild(you);
+    var wait = el('p', 'wait', 'Taking that to the front desk.'); turn.appendChild(wait); bottom(wait);
+    box.value = ''; pics = []; fromVideo = false; drawTray();
     var done = function () { busy = false; go.disabled = false; };
-    post(API, { question: question }).then(function (t) {
-      if (!t.ok) { out.textContent = ''; out.appendChild(el('p', 'err', t.error || 'The front desk did not answer.')); done(); return; }
-      show(t, '', null);
-      if (t.off || !t.id) { out.appendChild(answerCard({ answer: null, note: t.off, first: t.first })); done(); return; }
-      var wait = el('p', 'wait', WAITS[0]); out.appendChild(wait);
-      // Start his shift. Sent as plain text so the browser needs no permission check; the reply is empty by design.
+    var fail = function (msg) { wait.remove(); turn.appendChild(el('p', 'err', msg)); done(); };
+    var body = { question: text, pictures: sending, video: video };
+    if (lastJob) body.after = lastJob;
+    post(API, body).then(function (t) {
+      if (!t.ok) { fail(t.error || 'The front desk did not answer.'); if (/cleared away/.test(t.error || '')) lastJob = ''; return; }
+      if (t.removed) turn.insertBefore(el('p', 'note', 'Something that looked like a password or an account number was removed from what you typed before it went anywhere.'), wait);
+      if (t.first) turn.insertBefore(firstCard(t.first), wait);
+      if (t.off || !t.id) { wait.remove(); turn.appendChild(replyNodes({ reply: null, note: t.off, first: t.first }, true)); done(); return; }
+      wait.textContent = WAITS[t.turn > 1 ? 1 : 0];
+      // Start the shift. Sent as plain text so the browser needs no permission check; the reply is empty by design.
       fetch(SHIFT, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ id: t.id, ticket: t.ticket }) }).catch(function () {});
       var began = Date.now(), n = 0;
       (function poll() {
-        if (Date.now() - began > 90000) { wait.remove(); out.appendChild(answerCard({ answer: null, note: 'Reboot took longer than a minute and a half, so the page stopped waiting. Ask again.', first: t.first })); done(); return; }
-        wait.textContent = WAITS[Math.min(WAITS.length - 1, Math.floor((Date.now() - began) / 6000))];
+        if (Date.now() - began > 90000) { wait.remove(); turn.appendChild(replyNodes({ reply: null, note: 'The chickens took longer than a minute and a half, so the page stopped waiting. Send it again.', first: t.first }, true)); done(); return; }
+        var k = Math.floor((Date.now() - began) / 6000) + (t.turn > 1 ? 1 : 0);
+        wait.textContent = WAITS[Math.min(WAITS.length - 1, k)];
         setTimeout(function () {
           fetch(API + '?job=' + encodeURIComponent(t.id)).then(function (r) { return r.json(); }).then(function (j) {
             if (j.ok && j.state === 'done') {
-              wait.remove(); out.appendChild(answerCard(j.result));
-              if (j.result.answer) out.appendChild(shareBar(t.id));
-              done(); return;
+              wait.remove();
+              var nodes = replyNodes(j.result, true); turn.appendChild(nodes);
+              if (j.result.reply) { lastJob = t.id; if ((j.result.reply.steps || []).length) shareButton(nodes, t.id); }
+              bottom(nodes.firstChild || nodes); done(); return;
             }
-            if (!j.ok && ++n > 3) { wait.remove(); out.appendChild(el('p', 'err', j.error || 'The answer went missing.')); done(); return; }
+            if (!j.ok && ++n > 3) { fail(j.error || 'The reply went missing.'); return; }
             poll();
-          }, function () { if (++n > 5) { wait.remove(); out.appendChild(el('p', 'err', 'The page lost touch with the coop. Check your connection and ask again.')); done(); return; } poll(); });
+          }, function () { if (++n > 5) { fail('The page lost touch with the coop. Check your connection and send it again.'); return; } poll(); });
         }, 1600);
       })();
-    }, function () { out.textContent = ''; out.appendChild(el('p', 'err', 'The page could not reach the coop. Check your connection and ask again.')); done(); });
+    }, function () { fail('The page could not reach the coop. Check your connection and send it again.'); });
   }
 
-  form.addEventListener('submit', function (e) { e.preventDefault(); ask(box.value); });
-  box.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); ask(box.value); } });
+  form.addEventListener('submit', function (e) { e.preventDefault(); send(box.value); });
+  box.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(box.value); } });
 
   var sharedId = new URLSearchParams(location.search).get('a');
   if (sharedId) {
     var robots = document.createElement('meta'); robots.name = 'robots'; robots.content = 'noindex'; document.head.appendChild(robots);
-    out.appendChild(el('p', 'wait', 'Fetching the shared answer.'));
+    out.appendChild(el('p', 'wait', 'Fetching the shared reply.'));
     fetch(API + '?share=' + encodeURIComponent(sharedId)).then(function (r) { return r.json(); }).then(function (r) {
-      if (!r.ok) { out.textContent = ''; out.appendChild(el('p', 'err', r.error || 'That shared answer could not be opened.')); return; }
-      show(r.result, '', { sharedAt: r.sharedAt, expiresAt: r.expiresAt });
-      out.appendChild(answerCard(r.result));
-      box.value = r.result.question || '';
-    }, function () { out.textContent = ''; out.appendChild(el('p', 'err', 'That shared answer could not be opened just now.')); });
+      out.textContent = '';
+      if (!r.ok) { out.appendChild(el('p', 'err', r.error || 'That shared reply could not be opened.')); return; }
+      var res = r.result, turn = el('div', 'turn');
+      turn.appendChild(el('div', 'shared', 'A shared reply from ' + when(r.sharedAt) + '. It is a snapshot and goes away ' + when(r.expiresAt) + '. To get help yourself, type below.'));
+      var you = el('div', 'you'); you.appendChild(el('span', 'who', 'They asked')); you.appendChild(document.createTextNode(res.question || '(a picture)')); turn.appendChild(you);
+      if (res.first) turn.appendChild(firstCard(res.first));
+      turn.appendChild(replyNodes(res, false));
+      turn.appendChild(el('p', 'src', 'Answered ' + when(res.answeredAt) + '. Advice goes stale.'));
+      out.appendChild(turn);
+    }, function () { out.textContent = ''; out.appendChild(el('p', 'err', 'That shared reply could not be opened just now.')); });
   }
 })();
 </script>
