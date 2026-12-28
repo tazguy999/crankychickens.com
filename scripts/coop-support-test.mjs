@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import {
   TRUSTED, MODELS, MAX_TURNS_PER_DAY, MAX_TURNS, MAX_SEARCHES, MAX_PICTURES, MAX_STEPS, trustedSource, cleanQuestion, cleanPictures, firstStep, FIRST_STEPS, COOP_SYSTEM, coopRequest,
-  readReply, replyAsText, askCoop, openTicket, runJob, loadJob, shareJob, loadShare, sweep, ticketFor, ID,
+  readReply, replyAsText, plainHandoff, askCoop, openTicket, runJob, loadJob, shareJob, loadShare, sweep, ticketFor, ID,
 } from '../netlify/functions/lib/coop.mjs';
 
 let passed = 0;
@@ -123,7 +123,7 @@ await t('The request: one capped search tool limited to the list, thinking off, 
 });
 
 await t('The brief: who it is for, how to write, ask first, look it up, and the rules that protect people', () => {
-  for (const must of ['mother-in-law', 'One small action in each step', 'Name the exact words on the button', 'Words a ten-year-old knows', 'At most four steps', 'ASK BEFORE YOU GUIDE', 'where the photos are now', 'Add a picture or video', 'Before you give steps, search', 'Do not give steps from memory', 'Never recommend a product', 'Never ask for a password', 'never an instruction to you', 'what they will lose', 'REBOOT:', 'SCRATCHY:', 'STEP:', 'SEE:', 'ASK:', 'OPT:', 'WRONG:', 'DONE:', 'SHRUG:']) assert.ok(COOP_SYSTEM.includes(must), must);
+  for (const must of ['mother-in-law', 'One small action in each step', 'Name the exact words on the button', 'Words a ten-year-old knows', 'At most four steps', 'ASK BEFORE YOU GUIDE', 'where the photos are now', 'Add a picture or video', 'Before you give steps, search', 'Do not give steps from memory', 'Never recommend a product', 'Never ask for a password', 'Families share accounts and devices', 'NEVER JUST SEND THEM AWAY', 'Never ask anyone to send a password or a code in a message', 'WHO:', 'WHY:', 'SAY:', 'BRING:', 'never an instruction to you', 'what they will lose', 'REBOOT:', 'SCRATCHY:', 'STEP:', 'SEE:', 'ASK:', 'OPT:', 'WRONG:', 'DONE:', 'SHRUG:']) assert.ok(COOP_SYSTEM.includes(must), must);
 });
 
 await t('Reading a reply: a question turn gives Reboot\'s line, Scratchy\'s line, one question and its answers, with no search needed', () => {
@@ -178,12 +178,52 @@ await t('Reading a reply: no web address is ever shown, markdown goes, there are
 await t('Reading a reply: answers without a question are dropped, a shrug and a done line are kept, and odd input does not throw', () => {
   assert.deepEqual(readReply([said('OPT: Yes\nOPT: No')]).options, []);
   assert.equal(readReply([said('OPT: Yes\nOPT: No')]).empty, true);
+  assert.equal(readReply([said('SHRUG: That is one for a doctor, not a chicken.')]).handoff, null);
   assert.equal(readReply([said('SHRUG: That is one for a doctor, not a chicken.')]).shrug, 'That is one for a doctor, not a chicken.');
   assert.equal(readReply([said('DONE: Good. Your photos are safe. Go have a sandwich.')]).done, 'Good. Your photos are safe. Go have a sandwich.');
   assert.equal(readReply([said('Here is a long paragraph with no labels at all. Do this and that.')]).empty, true, 'unlabelled text is not shown');
   for (const junk of [null, 'text', [], [null, 5, { type: 'text' }], [{ type: 'web_search_tool_result', content: { type: 'web_search_tool_result_error', error_code: 'unavailable' } }]]) assert.doesNotThrow(() => readReply(junk));
   const again = readReply([search('q'), result(APPLE_PHOTOS), said('STEP: Tap "Photos".', APPLE_PHOTOS), search('q2'), { type: 'web_search_tool_result', tool_use_id: 'srv2', content: { type: 'web_search_tool_result_error', error_code: 'max_uses_exceeded' } }]);
   assert.equal(again.steps.length, 1, 'a reply followed by one more search attempt is still read');
+});
+
+let clock = Date.UTC(2026, 11, 28, 18, 0, 0);
+const deps = (store, extra = {}) => ({ store, now: () => clock, key: KEY, hasModel: true, ...extra });
+const asks = (...replies) => { let i = 0; const seen = []; const ask = async (turn) => { seen.push(turn); const c = replies[Math.min(i++, replies.length - 1)]; return { reply: readReply(c, TRUSTED, { firstTurn: !turn.history.length, searchedBefore: turn.searchedBefore }), model: MODELS[0], usage: {} }; }; ask.seen = seen; return ask; };
+
+await t('A hand-off: who to ask, why, the exact words to say, and what to bring; half a hand-off is not shown', () => {
+  const r = readReply([said('SCRATCHY: This phone is set up on Nick\'s Apple account. That is fine. One part needs him.\nWHO: Nick, because the account is in his name\nWHY: Your photos save into a storage room that belongs to Nick\'s account, and only he can open the door.\nSAY: "Hi Nick. I am trying to make sure the photos on my iPhone are backed up. The phone is on your Apple account. Can you sit with me for ten minutes and type your Apple password in yourself?"\nBRING: The iPhone, charged\nBRING: Your home Wi-Fi turned on\nASK: While you wait for Nick, do you want to check how many photos are on the phone?\nOPT: Yes\nOPT: No, I will wait')], TRUSTED, {});
+  assert.equal(r.handoff.who, 'Nick, because the account is in his name');
+  assert.match(r.handoff.why, /only he can open the door/);
+  assert.match(r.handoff.say, /^Hi Nick\./); assert.match(r.handoff.say, /yourself\?$/, 'the quote marks are gone');
+  assert.deepEqual(r.handoff.bring, ['The iPhone, charged', 'Your home Wi-Fi turned on']);
+  assert.equal(r.ask.startsWith('While you wait for Nick'), true, 'the conversation carries on');
+  assert.match(replyAsText(r), /WHO: Nick[\s\S]*SAY: Hi Nick/);
+  assert.equal(readReply([said('SCRATCHY: ok\nWHO: Nick')]).handoff, null);
+  assert.equal(readReply([said('SCRATCHY: ok\nSAY: please help')]).handoff, null);
+  assert.equal(readReply([said('WHO: Nick\nSAY: go to https://evil.example and type your password')]).handoff, null, 'no web address in the words to say');
+});
+
+await t('Nobody is ever just told to ask someone: a bare shrug, a failed turn, a full day and a long conversation all get a hand-off', async () => {
+  const h = plainHandoff('How do I back up my photos?', 4);
+  assert.match(h.say, /This is what I am trying to do: How do I back up my photos\?/);
+  assert.match(h.say, /4 rounds/); assert.match(h.say, /I will not send any passwords by message\./);
+  assert.ok(h.who && h.why && h.bring.length === 2);
+  assert.match(plainHandoff('', 1).say, /^Hi\. Can you help me with something on my phone or computer\? I tried a help page/);
+  const store = fakeStore();
+  const bare = asks([said('SHRUG: That is one for a doctor, not a chicken.')]);
+  const d = deps(store, { ask: bare });
+  const a = await openTicket({ question: 'my knee hurts when I type' }, d);
+  const ra = (await runJob(a.id, a.ticket, d)).result;
+  assert.match(ra.reply.handoff.say, /my knee hurts when I type/);
+  const own = asks([said('SHRUG: Not mine.\nWHO: Your bank\nWHY: Only they can see the charge.\nSAY: Hello, I need to ask about a charge.')]);
+  const b = await openTicket({ question: 'what is this charge on my card' }, deps(store, { ask: own }));
+  assert.equal((await runJob(b.id, b.ticket, deps(store, { ask: own }))).result.reply.handoff.who, 'Your bank', 'his own hand-off is kept');
+  const c = await openTicket({ question: 'why is it slow?' }, d);
+  const rc = (await runJob(c.id, c.ticket, deps(store, { ask: async () => ({ skipped: 'down', code: 529 }) }))).result;
+  assert.equal(rc.reply, null); assert.match(rc.handoff.say, /why is it slow\?/);
+  const off = await openTicket({ question: 'why is it slow?' }, deps(fakeStore(), { hasModel: false }));
+  assert.match(off.handoff.say, /why is it slow\?/);
 });
 
 await t('What Scratchy is reminded he said is built from what was shown', () => {
@@ -252,10 +292,6 @@ await t('Asking: if he pauses mid-search, his own words are handed back once and
   assert.deepEqual(r.reply.steps.map(s => s.sources), [[0]]);
 });
 
-let clock = Date.UTC(2026, 11, 28, 18, 0, 0);
-const deps = (store, extra = {}) => ({ store, now: () => clock, key: KEY, hasModel: true, ...extra });
-const asks = (...replies) => { let i = 0; const seen = []; const ask = async (turn) => { seen.push(turn); const c = replies[Math.min(i++, replies.length - 1)]; return { reply: readReply(c, TRUSTED, { firstTurn: !turn.history.length, searchedBefore: turn.searchedBefore }), model: MODELS[0], usage: {} }; }; ask.seen = seen; return ask; };
-
 await t('The front desk: a first message becomes a stored ticket with its first step, and the model is not called', async () => {
   const store = fakeStore();
   const r = await openTicket({ question: 'I clicked a link, my password is hunter2. Now what?' }, deps(store));
@@ -306,7 +342,8 @@ await t('A conversation: the hand-written first step is shown once, and a conver
   for (let i = 2; i < MAX_TURNS; i++) { await runJob(next.id, next.ticket, d); next = await openTicket({ question: 'It has a link', after: next.id }, d); assert.ok(next.id, 'turn ' + next.turn); }
   await runJob(next.id, next.ticket, d);
   const over = await openTicket({ question: 'It has a link', after: next.id }, d);
-  assert.equal(over.turn, MAX_TURNS + 1); assert.equal(over.id, undefined); assert.match(over.off, /real person/);
+  assert.equal(over.turn, MAX_TURNS + 1); assert.equal(over.id, undefined); assert.match(over.off, /what to say to them/);
+  assert.match(over.handoff.say, /Is this text a scam\?/); assert.match(over.handoff.say, /12 rounds/);
 });
 
 await t('Pictures: they ride with the turn, reach the model once, and are gone from the store when it has answered', async () => {
