@@ -37,6 +37,10 @@ export const ANSWER_MAX_TOKENS = 1200;
 export const MAX_PICTURES = 3;
 export const MAX_PICTURE_CHARS = 600000;       // one picture as base64 text, about 450 KB
 export const MAX_STEPS = 4;
+// Pictures the page can draw. They are plain sketches drawn by the page, never a company's logo or artwork.
+export const PIC_KINDS = ['icon', 'row', 'switch', 'button'];
+export const PIC_ICONS = ['gear', 'photos', 'cloud', 'mail', 'message', 'phone', 'camera', 'globe', 'search', 'wifi', 'lock', 'person', 'bell', 'trash', 'store', 'battery', 'folder', 'download', 'share', 'menu', 'dots', 'plus', 'close', 'back', 'home', 'power', 'speaker', 'mic', 'calendar', 'clock', 'pin', 'key', 'update', 'printer', 'keyboard', 'check'];
+export const PIC_PLACES = ['top-left', 'top', 'top-right', 'middle', 'bottom-left', 'bottom', 'bottom-right'];
 export const JOB_MINUTES = 60;
 export const SHARE_HOURS = 48;
 
@@ -222,12 +226,24 @@ SAY: the exact message to send or read out, written as the person, ready to text
 BRING: one thing to have ready when they ask. Up to three BRING lines.
 Then keep helping with whatever can be done without that person. A hand-off is not the end of the conversation unless nothing else can be done here.
 
+SHOW, DO NOT TELL
+These readers follow a picture faster than a sentence. Under every STEP that is about something on the screen, add a PIC line. The page draws it as a sketch of the screen with that one thing lit up. When a step has a picture, the words shrink to the action and the exact label: STEP: Tap "Settings". Do not also describe what it looks like or where it is. The picture does that.
+A PIC line is one of these four, with parts separated by | :
+PIC: icon | gear | Settings            (an app picture on the home screen: its drawing, then the name under it)
+PIC: row | iCloud | top                (one line in a list, and whether it is near the top, middle or bottom)
+PIC: switch | Sync this iPhone | on    (an on/off switch and the way it should end up: on or off)
+PIC: button | Back Up Now | bottom     (a button, and where: top-left, top, top-right, middle, bottom-left, bottom, bottom-right)
+Add | computer at the end when it is a computer screen, not a phone. A row or a button can take a drawing too: PIC: row | cloud | iCloud | top
+Drawings you can use: ${PIC_ICONS.join(', ')}. Pick the nearest one. Never ask for a company's logo.
+Answers to tap can carry a drawing too: OPT: [phone] On my phone
+
 FORMAT
 Plain text. Every line starts with one of these labels and holds one thing. Use only the lines you need, in this order.
 REBOOT: one dry line, then he hands over to Scratchy. First reply of a conversation only. No advice in it.
 SCRATCHY: one or two sentences. What he understood, or what he sees in the picture. No instructions in it.
 STEP: one small action. Up to four STEP lines.
-SEE: what they will see after the step above it. Optional, directly under its STEP.
+PIC: the picture for the step above it. Directly under its STEP.
+SEE: what they will see after the step above it. Optional, under its STEP.
 WRONG: one sentence on when these steps do not apply. Only with steps.
 ASK: one question. After steps, ask whether it worked.
 OPT: one answer they can tap, six words or fewer. Two to four OPT lines under an ASK.
@@ -259,7 +275,31 @@ export function coopRequest(turn, model, list = TRUSTED) {
 
 const tidy = (s, max) => String(s).replace(/\*\*|__|`/g, '').replace(/^\s*(?:[-*\u2022]|\d+[.)])\s+/, '').replace(/^#+\s*/, '').replace(/\s+/g, ' ').trim().slice(0, max);
 const hasAddress = s => /https?:\/\/|\bwww\.[a-z0-9-]+\.[a-z]/i.test(s);
-const LABEL = /^\s*(?:\*\*)?(REBOOT|SCRATCHY|STEP|SEE|WRONG|ASK|OPT|DONE|SHRUG|WHO|WHY|SAY|BRING)(?:\s*\d+)?\s*:\s*(?:\*\*)?/i;
+// "icon | gear | Settings" and friends, read strictly. Anything that is not one of the known drawings is dropped, so the
+// page only ever draws from its own small set. Returns { kind, icon, label, place, on, device } or null.
+export function readPic(text) {
+  const parts = String(text).split('|').map(x => x.trim()).filter(Boolean);
+  if (parts.length < 2) return null;
+  const kind = parts.shift().toLowerCase();
+  if (!PIC_KINDS.includes(kind)) return null;
+  const pic = { kind, icon: '', label: '', place: 'middle', on: true, device: 'phone' };
+  let iconWord = '';
+  for (const part of parts) {
+    const low = part.toLowerCase().replace(/\s+/g, '-');
+    if (low === 'computer' || low === 'phone') pic.device = low;
+    else if (PIC_ICONS.includes(low) && !pic.icon && !pic.label) { pic.icon = low; iconWord = part; }
+    else if (kind === 'switch' && (low === 'on' || low === 'off')) pic.on = low === 'on';
+    else if (kind !== 'icon' && kind !== 'switch' && PIC_PLACES.includes(low)) pic.place = low;
+    else if (!pic.label) pic.label = part.replace(/^["\u201c]+|["\u201d]+$/g, '').slice(0, 40);
+  }
+  if (!pic.label && iconWord) pic.label = iconWord.slice(0, 40);     // "row | Photos | middle": the word is the label too
+  if (!pic.label || hasAddress(pic.label)) return null;
+  if (kind === 'row' && !['top', 'middle', 'bottom'].includes(pic.place)) pic.place = pic.place.split('-')[0];
+  return pic;
+}
+const picAsText = (p) => [p.kind, p.icon, p.label, p.kind === 'switch' ? (p.on ? 'on' : 'off') : p.kind === 'icon' ? '' : p.place, p.device === 'computer' ? 'computer' : ''].filter(Boolean).join(' | ');
+
+const LABEL = /^\s*(?:\*\*)?(REBOOT|SCRATCHY|STEP|PIC|SEE|WRONG|ASK|OPT|DONE|SHRUG|WHO|WHY|SAY|BRING)(?:\s*\d+)?\s*:\s*(?:\*\*)?/i;
 
 // Turns the model's reply into what the page may show. Everything shown is decided here.
 //   reboot    Reboot's one line (first turn only)
@@ -313,7 +353,7 @@ export function readReply(content, list = TRUSTED, opts = {}) {
   };
   const searched = lastResult >= 0;
   const maySteps = searched || !!opts.searchedBefore;
-  const out = { reboot: '', scratchy: '', steps: [], ask: '', options: [], wrong: '', done: '', shrug: '', handoff: null, held: 0, sources, searched };
+  const out = { reboot: '', scratchy: '', steps: [], ask: '', options: [], optionIcons: [], wrong: '', done: '', shrug: '', handoff: null, held: 0, sources, searched };
   const hand = { who: '', why: '', say: '', bring: [] };
   let pos = 0, lastStep = null, talk = 0;
   for (const rawLine of text.split('\n')) {
@@ -329,13 +369,18 @@ export function readReply(content, list = TRUSTED, opts = {}) {
       lastStep = null;
       if (!maySteps) { out.held++; continue; }
       if (out.steps.length >= MAX_STEPS) continue;
-      lastStep = { text: body.slice(0, 360), see: '', sources: citesFor(from, to) };
+      lastStep = { text: body.slice(0, 360), see: '', pic: null, sources: citesFor(from, to) };
       out.steps.push(lastStep);
     }
+    else if (kind === 'PIC') { if (lastStep && !lastStep.pic) lastStep.pic = readPic(body); }
     else if (kind === 'SEE') { if (lastStep && !lastStep.see) { lastStep.see = body.slice(0, 260); for (const n of citesFor(from, to)) if (!lastStep.sources.includes(n)) lastStep.sources.push(n); } }
     else if (kind === 'WRONG') { if (!out.wrong) out.wrong = body.slice(0, 300); }
     else if (kind === 'ASK') { if (!out.ask) out.ask = body.slice(0, 220); }
-    else if (kind === 'OPT') { const o = body.replace(/[.]+$/, '').slice(0, 70); if (o && out.options.length < 5 && !out.options.includes(o)) out.options.push(o); }
+    else if (kind === 'OPT') {
+      const ic = /^\[([a-z-]+)\]\s*/i.exec(body);
+      const o = (ic ? body.slice(ic[0].length) : body).replace(/[.]+$/, '').slice(0, 70);
+      if (o && out.options.length < 5 && !out.options.includes(o)) { out.options.push(o); out.optionIcons.push(ic && PIC_ICONS.includes(ic[1].toLowerCase()) ? ic[1].toLowerCase() : ''); }
+    }
     else if (kind === 'DONE') { if (!out.done) out.done = body.slice(0, 260); }
     else if (kind === 'SHRUG') { if (!out.shrug) out.shrug = body.slice(0, 320); }
     else if (kind === 'WHO') { if (!hand.who) hand.who = body.replace(/[.]+$/, '').slice(0, 140); }
@@ -346,7 +391,7 @@ export function readReply(content, list = TRUSTED, opts = {}) {
   // A hand-off needs someone to ask and the words to say. Half of one is not shown.
   if (hand.who && hand.say) out.handoff = hand;
   if (!out.steps.length) out.wrong = '';
-  if (!out.ask) out.options = [];
+  if (!out.ask) { out.options = []; out.optionIcons = []; }
   // Sources no shown step points at are dropped, and the numbering is closed up.
   const used = new Set(out.steps.flatMap(st => st.sources));
   const renumber = new Map([...used].sort((a, b) => a - b).map((n, i) => [n, i]));
@@ -365,10 +410,10 @@ export function replyAsText(r) {
   const lines = [];
   if (r.reboot) lines.push('REBOOT: ' + r.reboot);
   if (r.scratchy) lines.push('SCRATCHY: ' + r.scratchy);
-  for (const st of r.steps || []) { lines.push('STEP: ' + st.text); if (st.see) lines.push('SEE: ' + st.see); }
+  for (const st of r.steps || []) { lines.push('STEP: ' + st.text); if (st.pic) lines.push('PIC: ' + picAsText(st.pic)); if (st.see) lines.push('SEE: ' + st.see); }
   if (r.wrong) lines.push('WRONG: ' + r.wrong);
   if (r.ask) lines.push('ASK: ' + r.ask);
-  for (const o of r.options || []) lines.push('OPT: ' + o);
+  (r.options || []).forEach((o, i) => lines.push('OPT: ' + ((r.optionIcons || [])[i] ? '[' + r.optionIcons[i] + '] ' : '') + o));
   if (r.done) lines.push('DONE: ' + r.done);
   if (r.shrug) lines.push('SHRUG: ' + r.shrug);
   if (r.handoff) { lines.push('WHO: ' + r.handoff.who); if (r.handoff.why) lines.push('WHY: ' + r.handoff.why); lines.push('SAY: ' + r.handoff.say); for (const b of r.handoff.bring || []) lines.push('BRING: ' + b); }

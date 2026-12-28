@@ -94,6 +94,16 @@
   ol.steps .see b { font-family: 'DM Mono', monospace; font-size: 0.66rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent2); font-weight: 500; display: block; }
   ol.steps .from { display: block; margin-top: 0.45rem; font-family: 'DM Mono', monospace; font-size: 0.68rem; color: var(--muted); }
   ol.steps .from.own { color: var(--warn); }
+  ol.steps li.haspic { padding: 0.9rem 1rem 1rem; text-align: center; }
+  ol.steps li.haspic::before { left: 0.7rem; top: 0.7rem; }
+  ol.steps li.haspic .words { display: block; font-size: 1.3rem; font-weight: 700; margin-top: 0.5rem; }
+  ol.steps li.haspic .see, ol.steps li.haspic .from { text-align: left; }
+  svg.pic { display: block; margin: 0 auto; width: 100%; max-width: 210px; height: auto; color: #8a8a82; }
+  svg.pic.wide { max-width: 300px; }
+  svg.pic .hot { color: var(--accent); }
+  svg.pic text { font-family: 'DM Mono', ui-monospace, monospace; }
+  .opts button svg { width: 1.5rem; height: 1.5rem; vertical-align: -0.35rem; margin-right: 0.6rem; color: var(--accent); }
+  @media (prefers-reduced-motion: no-preference) { svg.pic .pulse { animation: pulse 1.8s ease-out infinite; transform-box: fill-box; transform-origin: center; } @keyframes pulse { 0% { opacity: 0.9; transform: scale(0.9); } 100% { opacity: 0; transform: scale(1.5); } } }
   .opts { display: grid; gap: 0.5rem; margin: 0.2rem 0 0.9rem; }
   .opts button { background: transparent; color: var(--text); border: 1.5px solid var(--accent); border-radius: 10px; font-family: 'Fraunces', Georgia, serif; font-size: 1.15rem; font-weight: 700; padding: 0.85rem 1rem; text-align: left; }
   .opts button:hover { background: rgba(200,240,96,0.08); }
@@ -178,6 +188,7 @@
   <ul class="plain">
     <li>Reboot and Scratchy are one small AI model. Each thing you send is one turn.</li>
     <li>Scratchy asks before he guides: which device, where things are now, what the screen says. You tap an answer or say it your own way.</li>
+    <li>Steps come with a sketch of the screen, with the thing to tap lit up. The sketches are drawn by this page from a small set of plain shapes. They are not photos of your screen.</li>
     <li>Before he gives steps, he must look it up, and he can only search the sources listed below. Each step says which page it came from. A step tied to no page is marked &ldquo;Scratchy's own words&rdquo;.</li>
     <li>Questions about scams, lost money, hacked accounts or strangers in your computer get a first step that a person wrote by hand. You see it straight away.</li>
     <li>He does not pick products. If a tester has a pick, he says which tester.</li>
@@ -329,6 +340,118 @@
     });
   });
 
+  // ── Pictures. Every drawing is made here from a small fixed set: plain sketches, never a company's logo. ──
+  var NS = 'http://www.w3.org/2000/svg';
+  function sv(tag, attrs, text) { var e = document.createElementNS(NS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; return e; }
+  // c = circle cx,cy,r   r = rect x,y,w,h,rx   p = path
+  var ICONS = {
+    gear: 'c12,12,6;c12,12,2.2;pM12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.2 2.2M16.2 16.2l2.2 2.2M5.6 18.4l2.2-2.2M16.2 7.8l2.2-2.2',
+    photos: 'r3,5,18,14,2;c8.5,10,1.6;pM4 17.5l4.5-4.5 3.5 3.5 3-3 5 5',
+    cloud: 'pM7 18.5a4 4 0 0 1-.5-8A5.5 5.5 0 0 1 17 9.8a4.4 4.4 0 0 1 .5 8.7z',
+    mail: 'r3,6,18,12,2;pM3.5 8l8.5 6 8.5-6',
+    message: 'pM4 5h16v11H9.5L4 20z',
+    phone: 'r7,2.5,10,19,2.5;pM11 18.5h2',
+    camera: 'pM4 8h3l2-3h6l2 3h3v11H4z;c12,13,3.5',
+    globe: 'c12,12,9;pM3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18',
+    search: 'c10.5,10.5,6;pM15 15l5.5 5.5',
+    wifi: 'pM3 9.5a13 13 0 0 1 18 0M6 13a9 9 0 0 1 12 0M9 16.5a5 5 0 0 1 6 0;c12,19.5,0.9',
+    lock: 'r5,11,14,9,2;pM8 11V8a4 4 0 0 1 8 0v3',
+    person: 'c12,8,4;pM4 21a8 8 0 0 1 16 0',
+    bell: 'pM6 17v-6a6 6 0 0 1 12 0v6l2 2H4zM10 21.5h4',
+    trash: 'pM4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',
+    store: 'pM5 8h14l-1 12.5H6zM9 8V6a3 3 0 0 1 6 0v2',
+    battery: 'r3,8,16,8,2;pM21 11v2M6 11v2M9 11v2',
+    folder: 'pM3 6h6l2 2h10v11H3z',
+    download: 'pM12 3v12M7 10l5 5 5-5M4 20h16',
+    share: 'pM12 15V3M8 7l4-4 4 4M5 11v9h14v-9',
+    menu: 'pM4 6h16M4 12h16M4 18h16',
+    dots: 'c5,12,1.3;c12,12,1.3;c19,12,1.3',
+    plus: 'pM12 5v14M5 12h14',
+    close: 'pM6 6l12 12M18 6L6 18',
+    back: 'pM15 5l-7 7 7 7',
+    home: 'pM4 11l8-7 8 7v9h-5v-6H9v6H4z',
+    power: 'pM12 3v9M7.5 6.5a8 8 0 1 0 9 0',
+    speaker: 'pM4 9h4l5-4v14l-5-4H4zM16.5 9a4.5 4.5 0 0 1 0 6',
+    mic: 'r9,3,6,11,3;pM5 11a7 7 0 0 0 14 0M12 18v3',
+    calendar: 'r4,5,16,15,2;pM4 10h16M8 3v4M16 3v4',
+    clock: 'c12,12,9;pM12 7v5l3 2',
+    pin: 'pM12 21s7-6.5 7-12a7 7 0 0 0-14 0c0 5.5 7 12 7 12z;c12,9,2.5',
+    key: 'c8,15,4;pM11 12l9-9M16 7l3 3',
+    update: 'pM20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5',
+    printer: 'pM7 8V3h10v5M5 8h14v8H5zM8 13h8v7H8z',
+    keyboard: 'r2,7,20,11,2;pM6 11h.01M10 11h.01M14 11h.01M18 11h.01M7 15h10',
+    check: 'pM5 12.5l5 5 9-10.5'
+  };
+  function icon(name, x, y, size, cls) {
+    var g = sv('g', { transform: 'translate(' + x + ' ' + y + ') scale(' + (size / 24) + ')', fill: 'none', stroke: 'currentColor', 'stroke-width': 1.8, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
+    if (cls) g.setAttribute('class', cls);
+    (ICONS[name] || '').split(';').forEach(function (part) {
+      if (!part) return;
+      var k = part.charAt(0), v = part.slice(1), n = v.split(',');
+      if (k === 'c') g.appendChild(sv('circle', { cx: n[0], cy: n[1], r: n[2] }));
+      else if (k === 'r') g.appendChild(sv('rect', { x: n[0], y: n[1], width: n[2], height: n[3], rx: n[4] }));
+      else g.appendChild(sv('path', { d: v }));
+    });
+    return g;
+  }
+  function optionIcon(name) { var s0 = sv('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' }); s0.appendChild(icon(name, 0, 0, 24)); return s0; }
+  function clip(t, n) { t = String(t || ''); return t.length > n ? t.slice(0, n - 1) + '\u2026' : t; }
+  function ring(g, x, y, w, h, rx) {
+    g.appendChild(sv('rect', { x: x - 4, y: y - 4, width: w + 8, height: h + 8, rx: rx + 4, fill: 'none', stroke: 'currentColor', 'stroke-width': 2, 'class': 'hot pulse' }));
+    g.appendChild(sv('rect', { x: x, y: y, width: w, height: h, rx: rx, fill: '#1b1f12', stroke: 'currentColor', 'stroke-width': 2, 'class': 'hot' }));
+  }
+  function drawPic(pic) {
+    var wide = pic.device === 'computer';
+    var W = wide ? 300 : 200, H = wide ? 210 : 300;
+    var B = wide ? { x: 14, y: 12, w: 272, h: 160 } : { x: 28, y: 28, w: 144, h: 246 };
+    var words = pic.kind === 'switch' ? 'A sketch of a switch called ' + pic.label + ', turned ' + (pic.on ? 'on' : 'off') : 'A sketch of the screen with ' + pic.label + ' lit up' + (pic.kind === 'icon' ? '' : ', near the ' + pic.place.replace('-', ' '));
+    var s = sv('svg', { viewBox: '0 0 ' + W + ' ' + H, 'class': 'pic' + (wide ? ' wide' : ''), role: 'img', 'aria-label': words });
+    if (wide) { s.appendChild(sv('rect', { x: 6, y: 4, width: 288, height: 176, rx: 8, fill: '#0d0d0d', stroke: '#444', 'stroke-width': 2 })); s.appendChild(sv('path', { d: 'M120 180l-8 22h76l-8-22M96 204h108', fill: 'none', stroke: '#444', 'stroke-width': 2 })); }
+    else { s.appendChild(sv('rect', { x: 18, y: 4, width: 164, height: 292, rx: 24, fill: '#0d0d0d', stroke: '#444', 'stroke-width': 2 })); s.appendChild(sv('rect', { x: 82, y: 12, width: 36, height: 6, rx: 3, fill: '#333' })); }
+    var g = sv('g', {}); s.appendChild(g);
+    if (pic.kind === 'icon') {
+      var cols = wide ? 5 : 3, rows = wide ? 2 : 3, tile = wide ? 38 : 34, gx = B.w / cols, gy = (B.h - 20) / rows, hc = Math.floor(cols / 2), hr = wide ? 0 : 1;
+      for (var r = 0; r < rows; r++) for (var c = 0; c < cols; c++) {
+        var x = B.x + gx * c + (gx - tile) / 2, y = B.y + 14 + gy * r;
+        if (r === hr && c === hc) { ring(g, x, y, tile, tile, 9); g.appendChild(icon(pic.icon || 'dots', x + 6, y + 6, tile - 12, 'hot')); g.appendChild(sv('text', { x: x + tile / 2, y: y + tile + 16, 'text-anchor': 'middle', 'font-size': 11, fill: '#c8f060' }, clip(pic.label, 18))); }
+        else g.appendChild(sv('rect', { x: x, y: y, width: tile, height: tile, rx: 9, fill: '#1c1c1c' }));
+      }
+    } else if (pic.kind === 'row' || pic.kind === 'switch') {
+      var n = wide ? 4 : 6, rh = wide ? 28 : 30, gap = (B.h - 26 - n * rh) / (n - 1), at = pic.kind === 'switch' ? Math.floor(n / 2) - 1 : pic.place === 'top' ? 0 : pic.place === 'bottom' ? n - 1 : Math.floor(n / 2) - 1;
+      g.appendChild(sv('rect', { x: B.x + B.w / 2 - 26, y: B.y + 4, width: 52, height: 7, rx: 3.5, fill: '#2a2a2a' }));
+      for (var i = 0; i < n; i++) {
+        var ry = B.y + 24 + i * (rh + gap);
+        if (pic.kind === 'switch' && i === at + 1) continue;             // the switch row is tall and takes this row's room
+        if (i !== at) { g.appendChild(sv('rect', { x: B.x, y: ry, width: B.w, height: rh, rx: 7, fill: '#161616' })); g.appendChild(sv('rect', { x: B.x + 10, y: ry + rh / 2 - 3, width: 30 + (i * 23) % 50, height: 6, rx: 3, fill: '#262626' })); continue; }
+        if (pic.kind === 'switch') {
+          var th = rh + gap + rh;
+          ring(g, B.x, ry, B.w, th, 7);
+          g.appendChild(sv('text', { x: B.x + 10, y: ry + 19, 'font-size': 11, fill: '#e8e8e0' }, clip(pic.label, Math.floor((B.w - 18) / 6.7))));
+          var sx = B.x + B.w - 44, sy = ry + th - 26;
+          g.appendChild(sv('rect', { x: sx, y: sy, width: 34, height: 18, rx: 9, fill: pic.on ? '#c8f060' : '#333' }));
+          g.appendChild(sv('circle', { cx: pic.on ? sx + 25 : sx + 9, cy: sy + 9, r: 7, fill: pic.on ? '#111' : '#888' }));
+          g.appendChild(sv('text', { x: sx - 8, y: sy + 13, 'text-anchor': 'end', 'font-size': 11, fill: pic.on ? '#c8f060' : '#9a9a92' }, pic.on ? 'ON' : 'OFF'));
+          continue;
+        }
+        ring(g, B.x, ry, B.w, rh, 7);
+        var tx = B.x + 10;
+        if (pic.icon) { g.appendChild(icon(pic.icon, tx, ry + rh / 2 - 9, 18, 'hot')); tx += 24; }
+        g.appendChild(sv('text', { x: tx, y: ry + rh / 2 + 4, 'font-size': 11, fill: '#e8e8e0' }, clip(pic.label, Math.floor((B.w - 24 - (tx - B.x)) / 6.7))));
+        g.appendChild(sv('path', { d: 'M' + (B.x + B.w - 14) + ' ' + (ry + rh / 2 - 5) + 'l5 5-5 5', fill: 'none', stroke: '#c8f060', 'stroke-width': 1.8, 'stroke-linecap': 'round' }));
+      }
+    } else {
+      var label = clip(pic.label, wide ? 28 : 18), bw = Math.max(54, Math.min(B.w - 8, label.length * 7 + 26 + (pic.icon ? 20 : 0))), bh = 28;
+      var px = /left/.test(pic.place) ? B.x + 2 : /right/.test(pic.place) ? B.x + B.w - bw - 2 : B.x + (B.w - bw) / 2;
+      var py = /^top/.test(pic.place) ? B.y + 8 : /^bottom/.test(pic.place) ? B.y + B.h - bh - 8 : B.y + (B.h - bh) / 2;
+      for (var j = 0; j < 5; j++) { var ly = B.y + 52 + j * (wide ? 22 : 36); if (ly + 8 > py - 10 && ly < py + bh + 10) continue; if (ly > B.y + B.h - 50) break; g.appendChild(sv('rect', { x: B.x + 8, y: ly, width: B.w - 16 - (j * 31) % 60, height: 7, rx: 3.5, fill: '#1c1c1c' })); }
+      ring(g, px, py, bw, bh, 14);
+      var lx = px + bw / 2;
+      if (pic.icon) { g.appendChild(icon(pic.icon, px + 9, py + 5, 18, 'hot')); lx += 10; }
+      g.appendChild(sv('text', { x: lx, y: py + bh / 2 + 4, 'text-anchor': 'middle', 'font-size': 11, fill: '#e8e8e0' }, label));
+    }
+    return s;
+  }
+
   // ── Showing a turn ──
   function firstCard(first) {
     var c = el('div', 'card first');
@@ -389,13 +512,15 @@
     if ((r.steps || []).length) {
       var ol = el('ol', 'steps');
       r.steps.forEach(function (s) {
-        var li = el('li', '', s.text);
+        var li = el('li', s.pic ? 'haspic' : '');
+        if (s.pic) { li.appendChild(drawPic(s.pic)); li.appendChild(el('span', 'words', s.text)); } else li.appendChild(document.createTextNode(s.text));
         if (s.see) { var see = el('span', 'see'); see.appendChild(el('b', '', 'What you should see')); see.appendChild(document.createTextNode(s.see)); li.appendChild(see); }
         var src = (s.sources || []).map(function (n) { return r.sources[n]; }).filter(Boolean);
         li.appendChild(el('span', 'from' + (src.length ? '' : ' own'), src.length ? 'Checked against: ' + src.map(function (x) { return x.who; }).filter(function (w, i, a) { return a.indexOf(w) === i; }).join(', ') : 'Scratchy\u2019s own words. No page was checked for this step.'));
         ol.appendChild(li);
       });
       box0.appendChild(ol);
+      if (r.steps.some(function (s) { return s.pic; })) box0.appendChild(el('p', 'src', 'The pictures are sketches of where to look. Your screen will look a little different.'));
       if (r.wrong) { var w = el('div', 'wrong'); w.appendChild(el('div', 'who', 'When this is wrong')); w.appendChild(el('p', '', r.wrong)); box0.appendChild(w); }
     }
     if (r.held) box0.appendChild(el('p', 'note', 'Scratchy tried to give ' + r.held + (r.held === 1 ? ' step' : ' steps') + ' without looking anything up, so the page held ' + (r.held === 1 ? 'it' : 'them') + ' back. Ask him again.'));
@@ -427,7 +552,7 @@
       box0.appendChild(bubble('Scratchy asks', r.ask));
       if (live) {
         var opts = el('div', 'opts'), list = (r.options || []).slice();
-        list.forEach(function (o) { var b = el('button', '', o); b.type = 'button'; b.addEventListener('click', function () { send(o); }); opts.appendChild(b); });
+        list.forEach(function (o, i) { var b = el('button'); b.type = 'button'; var ic = (r.optionIcons || [])[i]; if (ic && ICONS[ic]) b.appendChild(optionIcon(ic)); b.appendChild(document.createTextNode(o)); b.addEventListener('click', function () { send(o); }); opts.appendChild(b); });
         if (!list.some(function (o) { return /not sure|don.?t know/i.test(o); })) { var ns = el('button', 'soft', 'I\u2019m not sure'); ns.type = 'button'; ns.addEventListener('click', function () { send('I\u2019m not sure'); }); opts.appendChild(ns); }
         box0.appendChild(opts);
         box0.appendChild(el('p', 'src', 'Or say it your own way below. A picture of the screen helps.'));

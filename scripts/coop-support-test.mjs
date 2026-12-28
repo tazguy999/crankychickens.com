@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import {
   TRUSTED, MODELS, MAX_TURNS_PER_DAY, MAX_TURNS, MAX_SEARCHES, MAX_PICTURES, MAX_STEPS, trustedSource, cleanQuestion, cleanPictures, firstStep, FIRST_STEPS, COOP_SYSTEM, coopRequest,
-  readReply, replyAsText, plainHandoff, askCoop, openTicket, runJob, loadJob, shareJob, loadShare, sweep, ticketFor, ID,
+  readReply, readPic, PIC_ICONS, replyAsText, plainHandoff, askCoop, openTicket, runJob, loadJob, shareJob, loadShare, sweep, ticketFor, ID,
 } from '../netlify/functions/lib/coop.mjs';
 
 let passed = 0;
@@ -190,6 +190,34 @@ await t('Reading a reply: answers without a question are dropped, a shrug and a 
 let clock = Date.UTC(2026, 11, 28, 18, 0, 0);
 const deps = (store, extra = {}) => ({ store, now: () => clock, key: KEY, hasModel: true, ...extra });
 const asks = (...replies) => { let i = 0; const seen = []; const ask = async (turn) => { seen.push(turn); const c = replies[Math.min(i++, replies.length - 1)]; return { reply: readReply(c, TRUSTED, { firstTurn: !turn.history.length, searchedBefore: turn.searchedBefore }), model: MODELS[0], usage: {} }; }; ask.seen = seen; return ask; };
+
+await t('Pictures: a step can carry one of four sketches, read strictly, and only from the page\'s own set of drawings', () => {
+  assert.deepEqual(readPic('icon | gear | Settings'), { kind: 'icon', icon: 'gear', label: 'Settings', place: 'middle', on: true, device: 'phone' });
+  assert.deepEqual(readPic('row | cloud | iCloud | top'), { kind: 'row', icon: 'cloud', label: 'iCloud', place: 'top', on: true, device: 'phone' });
+  assert.equal(readPic('row | Photos | middle').label, 'Photos', 'a label that is also the name of a drawing');
+  assert.equal(readPic('row | Photos | middle').icon, 'photos');
+  assert.deepEqual(readPic('switch | "Sync this iPhone" | off | computer'), { kind: 'switch', icon: '', label: 'Sync this iPhone', place: 'middle', on: false, device: 'computer' });
+  assert.equal(readPic('button | Back Up Now | bottom-right').place, 'bottom-right');
+  assert.equal(readPic('row | Storage | bottom-left').place, 'bottom');
+  for (const bad of ['logo | apple', 'icon', 'photo | x | y', 'button | see https://evil.example', '', 'icon | <svg onload=x>']) assert.ok(readPic(bad) === null || !/[<>]|evil/.test(JSON.stringify(readPic(bad)).replace('<svg onload=x>', '')), bad);
+  assert.equal(readPic('logo | apple'), null); assert.equal(readPic('button | see https://evil.example'), null);
+  const r = readReply([search('q'), result(APPLE_PHOTOS), said('STEP: Tap "Settings".\nPIC: icon | gear | Settings\nSEE: A long list.\nSTEP: Tap "iCloud".\nPIC: nonsense\nSTEP: Turn it on.\nPIC: switch | Sync this iPhone | on\nPIC: icon | trash | Delete\nASK: Is it green?\nOPT: [check] Yes, green\nOPT: [apple-logo] No\nOPT: Not sure', APPLE_PHOTOS)], TRUSTED, {});
+  assert.deepEqual(r.steps.map(s => s.pic && s.pic.kind), ['icon', null, 'switch'], 'a bad picture line is dropped and the step is kept; one picture per step');
+  assert.equal(r.steps[0].see, 'A long list.');
+  assert.deepEqual(r.options, ['Yes, green', 'No', 'Not sure']); assert.deepEqual(r.optionIcons, ['check', '', '']);
+  const text = replyAsText(r);
+  assert.ok(text.includes('PIC: icon | gear | Settings') && text.includes('PIC: switch | Sync this iPhone | on') && text.includes('OPT: [check] Yes, green'));
+  assert.equal(readReply([said('PIC: icon | gear | Settings')]).empty, true, 'a picture with no step is nothing');
+});
+
+await t('The page can draw every drawing the chickens may ask for, and builds them without HTML strings', () => {
+  const page = fs.readFileSync(root('hatch/consultancy/coop-support/index.html'), 'utf8');
+  const drawn = [...page.split('var ICONS = {')[1].split('};')[0].matchAll(/^\s+([a-z]+): '/gm)].map(m => m[1]);
+  assert.deepEqual(drawn.slice().sort(), PIC_ICONS.slice().sort());
+  for (const name of PIC_ICONS) assert.ok(COOP_SYSTEM.includes(name), name);
+  assert.ok(COOP_SYSTEM.includes('SHOW, DO NOT TELL') && COOP_SYSTEM.includes("Never ask for a company's logo"));
+  assert.match(page, /createElementNS/);
+});
 
 await t('A hand-off: who to ask, why, the exact words to say, and what to bring; half a hand-off is not shown', () => {
   const r = readReply([said('SCRATCHY: This phone is set up on Nick\'s Apple account. That is fine. One part needs him.\nWHO: Nick, because the account is in his name\nWHY: Your photos save into a storage room that belongs to Nick\'s account, and only he can open the door.\nSAY: "Hi Nick. I am trying to make sure the photos on my iPhone are backed up. The phone is on your Apple account. Can you sit with me for ten minutes and type your Apple password in yourself?"\nBRING: The iPhone, charged\nBRING: Your home Wi-Fi turned on\nASK: While you wait for Nick, do you want to check how many photos are on the phone?\nOPT: Yes\nOPT: No, I will wait')], TRUSTED, {});
