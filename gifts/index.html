@@ -99,6 +99,9 @@
   .pill.ok{background:rgba(143,214,148,.22);color:var(--pine)}
   .pill.wait{background:rgba(255,138,122,.2);color:var(--berry)}
   .rowbtn{display:grid;gap:8px;margin-top:12px}
+  a.btn{display:flex;align-items:center;justify-content:center;min-height:64px;padding:12px 18px;border-radius:16px;border:2px solid #000;background:var(--gold);color:var(--gold-ink);font-weight:700;text-decoration:none;text-align:center}
+  a.btn:focus-visible{outline:3px solid #fff;outline-offset:2px}
+  #mylink{font-size:.75em;margin-top:8px}
   canvas.toon{display:block;width:100%;height:auto;border-radius:12px;margin-top:10px}
   @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -208,8 +211,10 @@ function demoCall(b){
   var full=function(o){ return o?Object.assign({},o,{hasEmail:!!o.email,payMethod:(o.pay&&o.pay.method)||''}):null; };
   if(b.action==='mine') return {order:b.token?full(mem[b.person]):pub(mem[b.person])};
   if(b.action==='list') return {orders:Object.keys(mem).map(function(k){ return mem[k]; })};
+  if(b.action==='claim'){ var o=mem[b.person]; if(!o) return {error:'Send your order first.'}; if(o.verified) return {error:'There is already a private link for this order. If you lost it, ask Nick for help.',order:pub(o)}; o.verified=true; return {token:'PREVIEWLINK'+Math.floor(1000+Math.random()*9000),order:full(o)}; }
+  if(b.action==='unlink'){ mem[b.person].verified=false; return {order:mem[b.person]}; }
   if(b.action==='bought'){ mem[b.person].bought=!!b.bought; return {order:mem[b.person]}; }
-  if(b.action==='order'){ if(mem[b.person]&&mem[b.person].verified&&!b.token) return {error:'This order was made from a private link, so only that link can change it. Open the link Nick sent you.',order:pub(mem[b.person])}; var t=0; b.items.forEach(function(i){ t+=i.amount; });
+  if(b.action==='order'){ if(mem[b.person]&&mem[b.person].verified&&!b.token) return {error:'This order was made from a private link, so only that link can change it. Open your private link.',order:pub(mem[b.person])}; var t=0; b.items.forEach(function(i){ t+=i.amount; });
     mem[b.person]={person:b.person,name:b.name,items:b.items,total:t,note:b.note||'',email:b.email||(mem[b.person]&&mem[b.person].email)||'',pay:b.pay||null,at:Date.now(),bought:false,confirmed:b.confirmed===true,verified:!!b.token};
     return {order:b.token?full(mem[b.person]):pub(mem[b.person])}; }
   return {error:'Unknown action'};
@@ -538,11 +543,38 @@ function viewFlow(){
       h('h2',{text:'All done, '+p.name+'!'}),
       h('p',{text:od.bought?'Your gift is on its way. Watch your email and texts.':'Your order is saved. There is nothing else you need to do.'}),
       od.bought?null:h('p',{class:'sub',text:od.payMethod?(od.payMethod==='inperson'?FROM+' will hand you your gift next time they see you.':'Before any money is sent, Nick will text you to double-check where it is going.'):FROM+' will send your gift '+(od.hasEmail?'to your email.':'by text.')})),
-    S.token?h('section',{class:'card'},h('p',{text:'You can close this page now.'}),h('p',{class:'sub',text:'Want to look at your order again later? Save this page as a bookmark, or keep the text message with your link.'})):null,
-    (od.verified&&!S.token&&!od.bought)?h('section',{class:'card'},h('p',{class:'sub',text:'This order came from '+p.name+'\u2019s private link. To change it, open that link.'})):null,
-    nav(S.token?null:goBtn('Hand the phone to the next person',home),(od.bought||(od.verified&&!S.token))?null:(S.token?goBtn('Change my order',edit):backBtn('Change my order',edit))),
+    S.token?h('section',{class:'card'},h('p',{text:'You can close this page now.'})):null,
+    linkCard(od,p),
+    nav(S.token?null:goBtn('Hand the phone to the next person',home),(od.bought||(od.verified&&!S.token))?null:(S.token?goBtn('Change my order',edit):backBtn('Change my order',edit)),
+      S.token?backBtn('Go to the list of all names',home):null),
     h('section',{class:'card'},h('h2',{text:'What you ordered'}),receipt(od)),
     toonCard(p.id)];
+}
+
+// The private link is optional and theirs to make. Once made, they send it to themselves.
+function myLink(){ return location.origin+location.pathname+'#'+S.me.id+'-'+S.token; }
+function linkCard(od,p){
+  if(S.token){
+    var url=myLink(), msg='My Cranky Chickens gift page. Private, just for me: '+url;
+    var box=h('input',{type:'text',id:'mylink',readonly:true,'aria-label':'Your private link',onfocus:function(e){ e.target.select(); }}); box.value=url;
+    var can=false; try{ can=typeof navigator.share==='function'; }catch(e){}
+    return h('section',{class:'card'},
+      h('h2',{text:'\uD83D\uDD12 Your private link'}),
+      h('p',{class:'sub',text:'This link opens your order directly, and only this link can change it. Send it to yourself so you can find it later. Do not share it with anyone else.'}),
+      box,
+      h('div',{class:'rowbtn'},
+        h('a',{class:'btn',href:'sms:?&body='+encodeURIComponent(msg),text:'\uD83D\uDCAC Text it to myself'}),
+        h('a',{class:'btn',href:'mailto:'+encodeURIComponent(S.email||(od&&od.email)||'')+'?subject='+encodeURIComponent('My Cranky Chickens gift link')+'&body='+encodeURIComponent(msg),text:'\u2709\uFE0F Email it to myself'}),
+        h('button',{type:'button',class:'ghost',onclick:function(){ try{ navigator.clipboard.writeText(url).then(function(){ say('Link copied.'); setTimeout(function(){ say(''); },1500); },function(){ box.focus(); }); }catch(e){ box.focus(); } },text:'Copy the link'}),
+        can?h('button',{type:'button',class:'ghost',onclick:function(){ try{ navigator.share({title:'My Cranky Chickens gift link',text:msg}).catch(function(){}); }catch(e){} },text:'Share it another way'}):null),
+      h('p',{class:'sub',style:'margin-top:10px',text:'When your phone opens the message, put in your own number or email and tap send.'}));
+  }
+  if(od.bought) return null;
+  if(od.verified) return h('section',{class:'card'},h('p',{class:'sub',text:'This order has a private link, and only that link can change it. If '+p.name+' lost it, ask Nick for help.'}));
+  return h('section',{class:'card'},
+    h('h2',{text:'Optional: your own private link'}),
+    h('p',{class:'sub',text:'A private link opens your order directly and stops anyone else from changing it by mistake. You do not need one. Your order is already saved.'}),
+    h('div',{class:'rowbtn'},h('button',{type:'button',class:'ghost',onclick:claim,text:'Make my private link'})));
 }
 
 function viewList(){
@@ -556,7 +588,8 @@ function viewList(){
         o?h('span',{class:'pill '+(o.confirmed?'ok':'wait'),text:o.verified?'Private link':o.confirmed?'Confirmed, shared page':'Not confirmed'}):null),
       o?h('p',{class:'sub',text:'Ordered '+when(o.at)}):null,
       o?receipt(o,o.email||'(none given)',payText(o.pay)):null,
-      o?h('div',{class:'rowbtn'},h('button',{type:'button',class:o.bought?'ghost':'go',onclick:function(){ mark(p.id,!o.bought); },text:o.bought?'Undo bought':'Mark as bought'})):null);
+      o?h('div',{class:'rowbtn'},h('button',{type:'button',class:o.bought?'ghost':'go',onclick:function(){ mark(p.id,!o.bought); },text:o.bought?'Undo bought':'Mark as bought'}),
+        o.verified?h('button',{type:'button',class:'ghost',onclick:function(){ call({action:'unlink',key:S.key,person:p.id}).then(function(r){ if(r.error) say(r.error); loadList(); }); },text:'Reset their private link'}):null):null);
   });
   return [top(true),
     h('section',{class:'card'},
@@ -637,6 +670,15 @@ function send(){
     if(r.order&&!r.error){ S.order=r.order; S.done[S.me.id]='ok'; S.step='done'; }
     else { say(r.error||'That did not save. Tap the gold button to try again.'); if(r.order){ S.order=r.order; S.step='done'; } }
     draw(); window.scrollTo(0,0);
+  });
+}
+function claim(){
+  say('');
+  call({action:'claim',person:S.me.id}).then(function(r){
+    if(r.order) S.order=r.order;
+    if(r.token){ S.token=r.token; S.done[S.me.id]='ok'; try{ history.replaceState(null,'',location.pathname+location.search+'#'+S.me.id+'-'+r.token); }catch(e){} }
+    else say(r.error||'That did not work. Try again.');
+    draw(); var el=document.getElementById('mylink'); if(el){ try{ el.scrollIntoView({block:'center'}); }catch(e){} }
   });
 }
 function loadList(){

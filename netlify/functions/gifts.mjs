@@ -16,6 +16,8 @@
 //    {action:'order', person, name, items, note, email, pay} → {order}     without the email address or pay details
 //    {action:'list', key}                            → {orders}            list code only
 //    {action:'bought', key, person, bought}          → {order}             list code only
+//    {action:'unlink', key, person}                  → {order}             list code only: forget their self-made link
+//    {action:'claim', person}                        → {token, order}      make their own private link, once
 //  GET  /.netlify/functions/gifts                    → {ok:true, storage:true}   health check
 // ─────────────────────────────────────────────────────────────
 import { getStore } from '@netlify/blobs';
@@ -39,11 +41,18 @@ const LINK_SHA256 = {
   "jeannette": "75c4fdaaa96d78d16d02e7f2596171aff462a56504327f92ced3e1b228e9482d",
   "farrah": "99cb15aa347688482b4d2e4e8f5f82015598a6a6b94a82d016baff6031244555"
 };
-function linkOk(person, token) {
-  const want = LINK_SHA256[person];
-  if (!want || typeof token !== 'string' || token.length > 40) return false;
-  const got = createHash('sha256').update(token.toUpperCase().replace(/[^A-Z0-9]/g, '')).digest();
-  return timingSafeEqual(got, Buffer.from(want, 'hex'));
+// A person can also make their own link from the finished screen ("claim"). Its SHA-256 is kept in the store
+// under link/<person>, never the code itself, which is shown once to the browser that asked for it.
+const ALPHA = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+function rand(n) { const b = new Uint8Array(n); crypto.getRandomValues(b); let s = ''; for (const x of b) s += ALPHA[x % ALPHA.length]; return s; }
+const sha = token => createHash('sha256').update(token.toUpperCase().replace(/[^A-Z0-9]/g, '')).digest();
+async function linkOk(person, token, store) {
+  if (typeof token !== 'string' || token.length > 40) return false;
+  const got = sha(token);
+  const fixed = LINK_SHA256[person];
+  if (fixed && timingSafeEqual(got, Buffer.from(fixed, 'hex'))) return true;
+  const rec = await store.get('link/' + person, { type: 'json' });
+  return !!(rec && rec.hash && timingSafeEqual(got, Buffer.from(rec.hash, 'hex')));
 }
 
 const json = (o, status = 200) => new Response(JSON.stringify(o), {
@@ -114,7 +123,7 @@ export async function handle(method, origin, host, text, store, ip) {
   if (!body || typeof body !== 'object') return json({ error: 'Invalid JSON' }, 400);
   const { action } = body;
 
-  if (action === 'list' || action === 'bought') {
+  if (action === 'list' || action === 'bought' || action === 'unlink') {
     if (!keyOk(body.key)) {
       if (limited(ip, 'badkey', 8)) return json({ error: 'Too many tries. Wait a minute.' }, 429);
       return json({ error: 'That list link is not right.' }, 403);
@@ -128,6 +137,12 @@ export async function handle(method, origin, host, text, store, ip) {
     if (!personOk(body.person)) return json({ error: 'Who?' }, 400);
     const order = await store.get('order/' + body.person, { type: 'json' });
     if (!order) return json({ error: 'No order from them yet.' }, 404);
+    if (action === 'unlink') {
+      await store.delete('link/' + body.person);
+      order.verified = false; order.linkedAt = 0;
+      await store.setJSON('order/' + body.person, order);
+      return json({ order });
+    }
     order.bought = !!body.bought; order.boughtAt = order.bought ? Date.now() : 0;
     await store.setJSON('order/' + body.person, order);
     return json({ order });
@@ -146,7 +161,7 @@ export async function handle(method, origin, host, text, store, ip) {
 
   // A private link code, when sent, must be right. With it the person sees and changes their own saved details.
   const hasToken = typeof body.token === 'string' && body.token !== '';
-  if (hasToken && !linkOk(body.person, body.token)) {
+  if (hasToken && !(await linkOk(body.person, body.token, store))) {
     if (limited(ip, 'badlink', 8)) return json({ error: 'Too many tries. Wait a minute.' }, 429);
     return json({ error: 'That private link is not right. Ask Nick to send it again.', badLink: true }, 403);
   }
@@ -154,10 +169,22 @@ export async function handle(method, origin, host, text, store, ip) {
 
   if (action === 'mine') return json({ order: mine(old), linked: hasToken });
 
+  // Make this person's own private link. Only once per order, and only while nobody has one for it yet.
+  if (action === 'claim') {
+    if (limited(ip, 'claim', 6)) return json({ error: 'Too many tries. Wait a minute.' }, 429);
+    if (!old) return json({ error: 'Send your order first.' }, 400);
+    if (old.verified || (await store.get('link/' + body.person, { type: 'json' }))) return json({ error: 'There is already a private link for this order. If you lost it, ask Nick for help.', order: pub(old) }, 409);
+    const token = rand(16);
+    await store.setJSON('link/' + body.person, { hash: sha(token).toString('hex'), at: Date.now() });
+    old.verified = true; old.linkedAt = Date.now();
+    await store.setJSON(name, old);
+    return json({ token, order: { ...old, hasEmail: !!old.email, payMethod: (old.pay && old.pay.method) || '' } });
+  }
+
   if (action === 'order') {
     if (limited(ip, 'order', 12)) return json({ error: 'Too many orders. Wait a minute.' }, 429);
     if (old && old.bought) return json({ error: 'Your gift is already on its way, so the order is locked. Ask Nick if you need a change.', order: mine(old) }, 409);
-    if (old && old.verified && !hasToken) return json({ error: 'This order was made from a private link, so only that link can change it. Open the link Nick sent you.', order: pub(old) }, 409);
+    if (old && old.verified && !hasToken) return json({ error: 'This order was made from a private link, so only that link can change it. Open your private link.', order: pub(old) }, 409);
     const clean = cleanItems(body.items);
     if (typeof clean === 'string') return json({ error: clean }, 400);
     if (!old) { const { blobs } = await store.list({ prefix: 'order/' }); if (blobs.length >= MAX_PEOPLE) return json({ error: 'The order book is full.' }, 429); }
