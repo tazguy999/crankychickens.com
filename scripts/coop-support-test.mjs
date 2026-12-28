@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import {
   TRUSTED, MODELS, MAX_TURNS_PER_DAY, MAX_TURNS, MAX_SEARCHES, MAX_PICTURES, MAX_STEPS, trustedSource, cleanQuestion, cleanPictures, firstStep, FIRST_STEPS, COOP_SYSTEM, coopRequest,
-  readReply, readPic, PIC_ICONS, cleanDevice, deviceNote, DEVICE_KINDS, replyAsText, plainHandoff, askCoop, openTicket, runJob, loadJob, shareJob, loadShare, saveLesson, loadLesson, TEACH_WORDS, sweep, ticketFor, ID,
+  readReply, readPic, readMid, PIC_ICONS, cleanDevice, deviceNote, DEVICE_KINDS, replyAsText, plainHandoff, askCoop, openTicket, runJob, loadJob, shareJob, loadShare, saveLesson, loadLesson, TEACH_WORDS, sweep, ticketFor, ID,
 } from '../netlify/functions/lib/coop.mjs';
 
 let passed = 0;
@@ -283,6 +283,26 @@ await t('The lesson: five whys about their own question, each with an answer, a 
   assert.equal(readReply([said('TITLE: Go here\nWHY: Why?\nBECAUSE: See https://evil.example\nWHY: Why 2?\nBECAUSE: b\nWHY: Why 3?\nBECAUSE: c\nWHY: Why 4?\nBECAUSE: d')], TRUSTED, { teach: true }).lesson.whys.length, 3, 'an answer with a web address is dropped with its why');
   assert.match(replyAsText(r), /five-whys lesson called "Why your photos need a second home"/);
   for (const must of ['THE LESSON', 'Use the five whys', 'Pearl asks', 'out of 47', 'handle it themselves next time']) assert.ok(COOP_SYSTEM.includes(must), must);
+});
+
+await t('The middle of the lesson stage: seven kinds, about their own case, read strictly', () => {
+  assert.deepEqual(readMid('meter | Memory | 90'), { kind: 'meter', label: 'Memory', value: 90 });
+  assert.deepEqual(readMid('meter | Storage | 140%'), { kind: 'meter', label: 'Storage', value: 100 }, 'clamped');
+  assert.deepEqual(readMid('count | tabs | 14 | 3'), { kind: 'count', label: 'tabs', from: 14, to: 3 });
+  assert.deepEqual(readMid('count | photos | 9000 | 0'), { kind: 'count', label: 'photos', from: 24, to: 0 });
+  assert.deepEqual(readMid('move | phone | cloud | photos'), { kind: 'move', from: 'phone', to: 'cloud', label: 'photos' });
+  assert.equal(readMid('move | phone | apple-logo | photos'), null, 'both ends must be the page\'s own drawings');
+  assert.deepEqual(readMid('switch | "Memory Saver" | on'), { kind: 'switch', label: 'Memory Saver', on: true });
+  assert.deepEqual(readMid('switch | Sync this iPhone | off'), { kind: 'switch', label: 'Sync this iPhone', on: false });
+  assert.deepEqual(readMid('row | cloud | iCloud'), { kind: 'row', label: 'iCloud', icon: 'cloud' });
+  assert.deepEqual(readMid('row | Performance'), { kind: 'row', label: 'Performance', icon: '' });
+  assert.deepEqual(readMid('words | Two copies'), { kind: 'words', text: 'Two copies' });
+  assert.deepEqual(readMid('icon | lock'), { kind: 'icon', icon: 'lock' });
+  for (const bad of ['', 'meter', 'meter | Memory', 'count | tabs | many | few', 'video | x', 'words | see https://evil.example', 'words | <b>x</b>', 'icon | apple-logo', 'switch | on']) assert.equal(readMid(bad), null, bad);
+  const l = readReply([said('TITLE: T\nWHY: Why?\nBECAUSE: a\nMID: count | tabs | 14 | 3\nMID: icon | lock\nWHY: Why 2?\nBECAUSE: b\nMID: nonsense\nWHY: Why 3?\nBECAUSE: c\nDRAW: wifi')], TRUSTED, { teach: true }).lesson;
+  assert.deepEqual(l.whys.map(w => w.mid && w.mid.kind), ['count', null, null], 'one per answer; a bad one is dropped and the answer is kept');
+  assert.equal(l.whys[2].draw, 'wifi', 'the older single drawing still works');
+  for (const must of ['MID: meter', 'MID: count', 'MID: move', 'MID: switch', 'MID: row', 'MID: words', 'Make it about THEIR case']) assert.ok(COOP_SYSTEM.includes(must), must);
 });
 
 await t('Teach me why: it follows a finished turn, asks for the lesson, and the lesson can be saved for a year', async () => {

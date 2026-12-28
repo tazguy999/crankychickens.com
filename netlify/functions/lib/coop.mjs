@@ -286,7 +286,15 @@ TITLE: a name for the lesson, six words or fewer
 INTRO: one dry line from Reboot introducing it
 WHY: Pearl's question, starting with "Why" or "But why"
 BECAUSE: Scratchy's answer
-DRAW: one drawing name from the list above, for that answer. Optional.
+MID: what the stage shows in the middle while Scratchy gives that answer. Make it about THEIR case: their device, the exact names on their screen, their own numbers from this conversation. One of:
+  MID: meter | Memory | 90               (a bar filling to a percentage: storage, memory, battery)
+  MID: count | tabs | 14 | 3             (a pile of things going from one number to another)
+  MID: move | phone | cloud | photos     (something travelling from one drawing to another: a copy, a message, a backup)
+  MID: switch | Memory Saver | on        (the switch they flipped, by its real name, ending on or off)
+  MID: row | cloud | iCloud              (the line in the list they tapped, by its real name)
+  MID: words | Two copies                (two or three words that are the whole point)
+  MID: icon | lock                       (one drawing from the list above)
+Use a different MID for each answer where you can. Prefer the ones that move.
 Five WHY and BECAUSE pairs.
 NEXT: one sentence. What to do by themselves the next time this comes up.
 OUTRO: Scratchy scores the lesson out of 47 and says in one dry line where the points went.
@@ -354,11 +362,32 @@ export function readPic(text) {
   if (kind === 'row' && !['top', 'middle', 'bottom'].includes(pic.place)) pic.place = pic.place.split('-')[0];
   return pic;
 }
+// The middle of the lesson stage, read strictly. Returns one of
+//   { kind:'meter', label, value }  { kind:'count', label, from, to }  { kind:'move', from, to, label }
+//   { kind:'switch', label, on }    { kind:'row', label, icon }        { kind:'words', text }   { kind:'icon', icon }
+// or null. Drawings are only ever the page's own; numbers are clamped; labels are short and carry no web address.
+export const MID_KINDS = ['meter', 'count', 'move', 'switch', 'row', 'words', 'icon'];
+export function readMid(text) {
+  const parts = String(text).split('|').map(x => x.trim().replace(/^["\u201c]+|["\u201d]+$/g, '')).filter(Boolean);
+  const kind = (parts.shift() || '').toLowerCase();
+  if (!MID_KINDS.includes(kind) || !parts.length) return null;
+  const word = (t, n) => { const w = String(t || '').slice(0, n); return w && !hasAddress(w) && !/[<>]/.test(w) ? w : ''; };
+  const ic = (t) => { const w = String(t || '').toLowerCase().replace(/\s+/g, '-'); return PIC_ICONS.includes(w) ? w : ''; };
+  const num = (t, lo, hi) => { const n = parseInt(String(t).replace(/[^0-9]/g, ''), 10); return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : null; };
+  if (kind === 'meter') { const label = word(parts[0], 24), value = num(parts[1], 0, 100); return label && value !== null ? { kind, label, value } : null; }
+  if (kind === 'count') { const label = word(parts[0], 20), from = num(parts[1], 0, 24), to = num(parts[2], 0, 24); return label && from !== null && to !== null ? { kind, label, from, to } : null; }
+  if (kind === 'move') { const from = ic(parts[0]), to = ic(parts[1]); return from && to ? { kind, from, to, label: word(parts[2], 20) } : null; }
+  if (kind === 'switch') { const last = (parts[parts.length - 1] || '').toLowerCase(), label = word(parts[0], 28); return label && label.toLowerCase() !== 'on' && label.toLowerCase() !== 'off' ? { kind, label, on: last !== 'off' } : null; }
+  if (kind === 'row') { const icon = parts.length > 1 ? ic(parts[0]) : '', label = word(parts[icon ? 1 : 0], 28); return label ? { kind, label, icon } : null; }
+  if (kind === 'words') { const t = word(parts.join(' '), 28); return t ? { kind, text: t } : null; }
+  const icon = ic(parts[0]); return icon ? { kind: 'icon', icon } : null;
+}
+
 // "Scratchy says it keeps a copy" becomes "It keeps a copy": in a lesson the character is the one talking.
 const spoken = (t) => { const m = /^(?:Scratchy|Reboot|Pearl) says,?\s+(?:that\s+)?/i.exec(t); return m ? t.charAt(m[0].length).toUpperCase() + t.slice(m[0].length + 1) : t; };
 const picAsText = (p) => [p.kind, p.icon, p.label, p.kind === 'switch' ? (p.on ? 'on' : 'off') : p.kind === 'icon' ? '' : p.place, p.device === 'computer' ? 'computer' : ''].filter(Boolean).join(' | ');
 
-const LABEL = /^\s*(?:\*\*)?(REBOOT|SCRATCHY|STEP|PIC|SEE|WRONG|ASK|OPT|DONE|SHRUG|WHO|WHY|SAY|BRING|TITLE|INTRO|BECAUSE|DRAW|NEXT|OUTRO|SHOW)(?:\s*\d+)?\s*:\s*(?:\*\*)?/i;
+const LABEL = /^\s*(?:\*\*)?(REBOOT|SCRATCHY|STEP|PIC|SEE|WRONG|ASK|OPT|DONE|SHRUG|WHO|WHY|SAY|BRING|TITLE|INTRO|BECAUSE|DRAW|MID|NEXT|OUTRO|SHOW)(?:\s*\d+)?\s*:\s*(?:\*\*)?/i;
 
 // Turns the model's reply into what the page may show. Everything shown is decided here.
 //   reboot    Reboot's one line (first turn only)
@@ -446,9 +475,10 @@ export function readReply(content, list = TRUSTED, opts = {}) {
     else if (kind === 'DONE') { if (!out.done) out.done = body.slice(0, 260); }
     else if (kind === 'SHRUG') { if (!out.shrug) out.shrug = body.slice(0, 320); }
     else if (kind === 'WHO') { if (!hand.who) hand.who = body.replace(/[.]+$/, '').slice(0, 140); }
-    else if (kind === 'WHY' && opts.teach) { lastWhy = null; if (lesson.whys.length < 5) { lastWhy = { why: body.slice(0, 200), because: '', draw: '' }; lesson.whys.push(lastWhy); } }
+    else if (kind === 'WHY' && opts.teach) { lastWhy = null; if (lesson.whys.length < 5) { lastWhy = { why: body.slice(0, 200), because: '', draw: '', mid: null }; lesson.whys.push(lastWhy); } }
     else if (kind === 'WHY') { if (!hand.why) hand.why = body.slice(0, 320); }
     else if (kind === 'BECAUSE') { if (lastWhy && !lastWhy.because) lastWhy.because = spoken(body).slice(0, 360); }
+    else if (kind === 'MID') { if (lastWhy && !lastWhy.mid) lastWhy.mid = readMid(body); }
     else if (kind === 'DRAW') { const d = body.toLowerCase().replace(/[^a-z-]/g, ''); if (lastWhy && !lastWhy.draw && PIC_ICONS.includes(d)) lastWhy.draw = d; }
     else if (kind === 'SHOW') { const w = body.toLowerCase().replace(/[^a-z]/g, ''); if (!out.show && (w === 'this' || w === 'other')) out.show = w; }
     else if (kind === 'TITLE') { if (!lesson.title) lesson.title = body.replace(/[.]+$/, '').slice(0, 70); }
