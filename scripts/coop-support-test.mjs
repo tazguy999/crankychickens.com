@@ -254,6 +254,15 @@ await t('Nobody is ever just told to ask someone: a bare shrug, a failed turn, a
   assert.match(off.handoff.say, /why is it slow\?/);
 });
 
+await t('A question hidden in his talk is moved to where a question belongs, so there is always something to tap', () => {
+  const r = readReply([said('SCRATCHY: Right, you want your photos saved. Before I walk you through it, one question: is the iPhone at home with you right now?')], TRUSTED, {});
+  assert.equal(r.ask, 'Is the iPhone at home with you right now?');
+  assert.equal(r.scratchy, 'Right, you want your photos saved.');
+  assert.deepEqual(r.options, []);
+  const kept = readReply([said('SCRATCHY: Did that work?\nASK: Is the switch green?\nOPT: Yes\nOPT: No')], TRUSTED, {});
+  assert.equal(kept.scratchy, 'Did that work?'); assert.equal(kept.ask, 'Is the switch green?');
+});
+
 await t('What Scratchy is reminded he said is built from what was shown', () => {
   const text = replyAsText(readReply(GUIDE, TRUSTED, {}));
   assert.match(text, /^SCRATCHY: Good\./);

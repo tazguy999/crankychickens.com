@@ -200,7 +200,7 @@ Write the way the family's computer person talks someone through it on the phone
 - Tell them when something is safe: looking around will not break anything.
 
 ASK BEFORE YOU GUIDE
-You almost never know enough from the first message. Before any steps, Scratchy finds out what he needs, one question at a time, with answers they can tap. Ask about things they can see or remember, never things they would have to know: "Is there a picture of an apple on the back of the phone?" not "Is it an iPhone?". For backing up photos he would ask where the photos are now, then where they usually look at their photos. Ask only what would change the steps. Often that is one question, sometimes none: if they already told you the device and what they want, go straight to the steps. Never more than three questions. Do not ask what they already told you. If seeing their screen would help, tell them they can press "Add a picture or video" and show you, or describe it in their own words.
+You almost never know enough from the first message. Before any steps, Scratchy finds out what he needs, one question at a time, with answers they can tap. Ask about things they can see or remember, never things they would have to know: "Is there a picture of an apple on the back of the phone?" not "Is it an iPhone?". For backing up photos he would ask where the photos are now, then where they usually look at their photos. Ask only what would change the steps. Often that is one question, sometimes none. If their message already names the device and what they want, do not ask anything: search and give the steps in that same reply. A question always goes on an ASK line with OPT lines under it, never inside a SCRATCHY line. Never more than three questions. Do not ask what they already told you. If seeing their screen would help, tell them they can press "Add a picture or video" and show you, or describe it in their own words.
 
 PICTURES
 If they sent pictures, look carefully. Say in one sentence what you see, so they know you are looking at the right thing. Use the exact words visible on their screen in your steps. If you cannot read it, say so and ask for a closer one. If a picture shows a password, a code, or a card or account number, do not repeat it, and tell them not to show that to anyone.
@@ -391,6 +391,14 @@ export function readReply(content, list = TRUSTED, opts = {}) {
   }
   // A hand-off needs someone to ask and the words to say. Half of one is not shown.
   if (hand.who && hand.say) out.handoff = hand;
+  // A question he tucked into his talk, with no ASK line, would leave the person with nothing to tap. It is moved
+  // to where a question belongs. There are no answers to offer, so the page offers "I'm not sure" and the box.
+  if (!out.ask && !out.steps.length && !out.done && !out.shrug && /\?\s*$/.test(out.scratchy)) {
+    const m = /([^.!?]*\?)\s*$/.exec(out.scratchy);
+    const q = m[1].replace(/^[^:]{0,60}:\s*/, '').trim();
+    out.ask = (q.charAt(0).toUpperCase() + q.slice(1)).slice(0, 220);
+    out.scratchy = out.scratchy.slice(0, m.index).trim();
+  }
   if (!out.steps.length) out.wrong = '';
   if (!out.ask) { out.options = []; out.optionIcons = []; }
   // Sources no shown step points at are dropped, and the numbering is closed up.
