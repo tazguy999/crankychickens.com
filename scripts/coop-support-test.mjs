@@ -119,7 +119,7 @@ await t('The request: one capped search tool limited to the list, thinking off, 
   assert.deepEqual(last.map(b => b.type), ['image', 'image', 'text']);
   assert.deepEqual(last[0].source, { type: 'base64', media_type: 'image/jpeg', data: '/9j/AAA' });
   assert.match(last[2].text, /^On my phone \[They sent a short video\. You are shown 2 moments/);
-  assert.match(coopRequest({ question: 'scam?', first: firstStep('is this a scam') }, MODELS[0]).messages[0].content, /already shows this person hand-written first steps/);
+  assert.match(coopRequest({ question: 'scam?', first: firstStep('is this a scam') }, MODELS[0]).messages[0].content, /already shows this person ready-written first steps/);
 });
 
 await t('The brief: who it is for, how to write, ask first, look it up, and the rules that protect people', () => {
@@ -219,6 +219,21 @@ await t('The device they are typing on: only listed values get through, and it r
   const page = fs.readFileSync(root('hatch/consultancy/coop-support/index.html'), 'utf8');
   for (const k of DEVICE_KINDS) assert.ok(page.includes("'" + k + "'"), k);
   assert.ok(firstStep(deviceNote(dev)) === null);
+});
+
+await t('Asking to see the screen: Scratchy says whether it is this device or another, and the page has the instructions', () => {
+  const r = readReply([said('SCRATCHY: I need to see what it says.\nSHOW: this\nASK: Can you show me that screen?\nOPT: I sent it\nOPT: I would rather describe it')], TRUSTED, {});
+  assert.equal(r.show, 'this');
+  assert.match(replyAsText(r), /SHOW: this\nASK: Can you show me/);
+  assert.equal(readReply([said('SHOW: Other.\nASK: Can you photograph the television?')], TRUSTED, {}).show, 'other');
+  assert.equal(readReply([said('SHOW: the whole house\nASK: ok?')], TRUSTED, {}).show, '');
+  for (const must of ['ASKING TO SEE THE SCREEN', 'SHOW: this', 'SHOW: other', 'Do not explain how to take a screenshot']) assert.ok(COOP_SYSTEM.includes(must), must);
+  const page = fs.readFileSync(root('hatch/consultancy/coop-support/index.html'), 'utf8');
+  assert.match(page, /id="fileSnap" accept="image\/\*" capture="environment"/);
+  assert.match(page, /id="fileFilm" accept="video\/\*" capture="environment"/);
+  assert.match(page, /getDisplayMedia\(\{ video: true \}\)/);
+  assert.ok(!/getUserMedia/.test(page), 'the page never opens a live camera feed itself');
+  assert.ok(!/written by a person|wrote by hand|hand-written/.test(page), 'nothing on the page claims a person wrote the ready-made steps');
 });
 
 await t('Pictures: a step can carry one of four sketches, read strictly, and only from the page\'s own set of drawings', () => {

@@ -115,6 +115,10 @@
   .hand blockquote { background: var(--bg); border-left: 3px solid var(--accent); border-radius: 0 8px 8px 0; padding: 0.8rem 0.9rem; font-size: 1.12rem; line-height: 1.55; }
   .hand ul { margin: 0 0 0 1.2rem; font-weight: 300; font-size: 1.05rem; }
   .hand .share { margin-top: 0.7rem; }
+  .hand ol.whys { margin: 0.6rem 0 0 1.4rem; font-size: 1.08rem; }
+  .hand ol.whys li { margin-bottom: 0.45rem; font-weight: 300; }
+  .hand p.src { font-size: 0.76rem; margin-top: 0.7rem; }
+  .composer .tools .ghost { font-size: 0.78rem; padding: 0.6rem 0.75rem; }
   .lesson { border: 1.5px solid var(--accent); border-radius: 12px; padding: 1rem; margin: 0 0 0.9rem; background: #10130a; overflow-wrap: anywhere; }
   .lesson h3 { font-size: 1.35rem; font-weight: 700; margin: 0.2rem 0 0.7rem; line-height: 1.2; }
   .lesson canvas.stage { display: block; width: 100%; height: auto; border-radius: 10px; }
@@ -170,12 +174,17 @@
         <button id="go" type="submit">Send</button>
       </div>
       <div class="tools">
-        <button type="button" class="ghost" id="add">Add a picture or video</button>
+        <button type="button" class="ghost" id="snap" hidden>Take a picture</button>
+        <button type="button" class="ghost" id="film" hidden>Record a video</button>
+        <button type="button" class="ghost" id="screen" hidden>Show Scratchy my screen</button>
+        <button type="button" class="ghost" id="add">Choose a picture or video</button>
         <input type="file" id="file" accept="image/*,video/*" multiple hidden>
+        <input type="file" id="fileSnap" accept="image/*" capture="environment" hidden>
+        <input type="file" id="fileFilm" accept="video/*" capture="environment" hidden>
         <button type="button" class="linkish" id="restart" hidden>Start over with a new question</button>
       </div>
       <div id="tray" aria-label="Pictures you are about to send"></div>
-      <p class="fine" id="hint">A photo of the screen helps. You can also tap the microphone on your keyboard and say it.</p>
+      <p class="fine" id="hint">A picture of the screen helps. You can also tap the microphone on your keyboard and say it.</p>
     </form>
     <div class="chips" id="chips" aria-label="Things people ask Reboot every holiday"></div>
     <p class="src" style="margin-top:1rem">Never type or show a password, a code or a card number here.</p>
@@ -190,8 +199,9 @@
     <li>Scratchy asks before he guides: which device, where things are now, what the screen says. You tap an answer or say it your own way.</li>
     <li>Steps come with a sketch of the screen, with the thing to tap lit up. The sketches are drawn by this page from a small set of plain shapes. They are not photos of your screen.</li>
     <li>Before he gives steps, he must look it up, and he can only search the sources listed below. Each step says which page it came from. A step tied to no page is marked &ldquo;Scratchy's own words&rdquo;.</li>
-    <li>Questions about scams, lost money, hacked accounts or strangers in your computer get a first step that a person wrote by hand. You see it straight away.</li>
+    <li>Questions about scams, lost money, hacked accounts or strangers in your computer get a first step that was written ahead of time and checked against the FTC's pages, not generated on the spot. You see it straight away.</li>
     <li>He does not pick products. If a tester has a pick, he says which tester.</li>
+    <li>When seeing your screen would help, the page shows how: taking a screenshot on the phone you are holding, opening the camera for a different device, or sharing the screen on a computer. It never uses the camera or screen without you pressing the button.</li>
     <li>After the steps you can tap &ldquo;Why? Teach me how this works&rdquo;. Pearl asks why five times, Scratchy answers, and you can play it, read it and save it. A saved lesson is kept for a year.</li>
     <li>When something needs another person, such as the owner of the account or your bank, he does not stop at &ldquo;ask them&rdquo;. He explains what is going on and writes out what to say.</li>
   </ul>
@@ -203,7 +213,7 @@
     <li>That Scratchy read the page, or your picture, correctly. He can be wrong. If a step does not match what you see, stop and tell him, or send a picture.</li>
     <li>That a step marked &ldquo;Scratchy's own words&rdquo; is right. Nothing checked it.</li>
     <li>That the steps fit your exact device, version or country. Most of the sources are from the United States.</li>
-    <li>If money is moving or someone is inside your accounts right now, do the hand-written first step and call your bank. Do not wait for a chicken.</li>
+    <li>If money is moving or someone is inside your accounts right now, do that first step and call your bank. Do not wait for a chicken.</li>
   </ul>
 </section>
 
@@ -225,8 +235,8 @@
 
 <section>
   <h2>The fine print, in normal-size print</h2>
-  <p>What you type, and any picture you add, is sent to Anthropic's model service to be answered. So is the kind of device you are typing on (for example &ldquo;iPhone, Safari&rdquo;), which this page reads from your browser so Scratchy can ask one question fewer. He checks it with you, because it is only a guess. Your words and the reply are kept here for one hour so the conversation can continue. Pictures are deleted here as soon as the chickens have replied to that message. A video never leaves your phone: this page takes three still pictures from it and sends those. If you press Share, that one reply is kept for 48 hours at a link only you have, without your pictures. If you save a lesson, the lesson and the question it came from are kept for a year at a link only you have, and its name is remembered in this browser. No ads, no affiliate links, no sign-up.</p>
-  <p>The chickens answer a limited number of messages a day, and a conversation stops after twelve rounds. When the leftovers run out, the hand-written first steps still work.</p>
+  <p>What you type, and any picture you add, is sent to Anthropic's model service to be answered. So is the kind of device you are typing on (for example &ldquo;iPhone, Safari&rdquo;), which this page reads from your browser so Scratchy can ask one question fewer. He checks it with you, because it is only a guess. Your words and the reply are kept here for one hour so the conversation can continue. Pictures are deleted here as soon as the chickens have replied to that message. A video never leaves your phone: this page takes three still pictures from it and sends those. If you share your screen on a computer, the page takes one picture and stops. If you press Share, that one reply is kept for 48 hours at a link only you have, without your pictures. If you save a lesson, the lesson and the question it came from are kept for a year at a link only you have, and its name is remembered in this browser. No ads, no affiliate links, no sign-up.</p>
+  <p>The chickens answer a limited number of messages a day, and a conversation stops after twelve rounds. When the leftovers run out, the ready-written first steps still work.</p>
 </section>
 
 <footer>Part of <a href="../">Cranky Chickens Consulting</a> &middot; <a href="../../">Hatch</a> &middot; a Cranky Chickens production</footer>
@@ -355,8 +365,32 @@
     });
     if (pics.length) tray.appendChild(el('p', 'src', fromVideo ? 'Three moments from your video. The video itself stays on your phone.' : 'Ready to send with your next message.'));
   }
+  var onPhone = /iPhone|iPad|Android|Fire/.test(device.kind), canShare = !onPhone && !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia);
+  $('snap').hidden = $('film').hidden = !onPhone; $('screen').hidden = !canShare;
+  if (onPhone) $('add').textContent = 'Pick one I have';
   $('add').addEventListener('click', function () { file.click(); });
-  file.addEventListener('change', function () {
+  $('snap').addEventListener('click', function () { $('fileSnap').click(); });
+  $('film').addEventListener('click', function () { $('fileFilm').click(); });
+  // On a computer the browser can hand over one picture of the screen, if the person agrees in the browser's own box.
+  function shareScreen() {
+    if (!canShare) return;
+    navigator.mediaDevices.getDisplayMedia({ video: true }).then(function (stream) {
+      var v = document.createElement('video'), stopAll = function () { stream.getTracks().forEach(function (t) { t.stop(); }); };
+      v.muted = true; v.playsInline = true; v.srcObject = stream;
+      var grab = function () {
+        setTimeout(function () {
+          var d = null; try { d = shrink(v, v.videoWidth, v.videoHeight); } catch (e) {}
+          stopAll();
+          if (d) { if (fromVideo) { pics = []; fromVideo = false; } pics = pics.concat([d]).slice(0, MAX_PICS); drawTray(); tray.appendChild(el('p', 'src', 'That is one picture of your screen. I have stopped looking.')); }
+          else { drawTray(); tray.appendChild(el('p', 'err', 'That did not work. You can take a photo of the screen with your phone instead.')); }
+        }, 350);
+      };
+      v.onloadeddata = grab; v.play().catch(function () {});
+    }, function () { drawTray(); tray.appendChild(el('p', 'src', 'No picture was taken. That is fine. You can describe it in words.')); });
+  }
+  $('screen').addEventListener('click', shareScreen);
+  [file, $('fileSnap'), $('fileFilm')].forEach(function (inp) { inp.addEventListener('change', function () { takeFiles(inp); }); });
+  function takeFiles(file) {
     var files = Array.prototype.slice.call(file.files || []); file.value = '';
     if (!files.length) return;
     var note = el('p', 'src', 'Getting that ready\u2026'); tray.appendChild(note);
@@ -369,8 +403,9 @@
     work.then(function (n) {
       drawTray();
       if (!n) tray.appendChild(el('p', 'err', video ? 'That video would not open here. A photo of the screen works just as well.' : 'That picture would not open here. Try taking a new photo of the screen.'));
+      else bottom(tray);
     });
-  });
+  }
 
   // ── Pictures. Every drawing is made here from a small fixed set: plain sketches, never a company's logo. ──
   var NS = 'http://www.w3.org/2000/svg';
@@ -695,10 +730,63 @@
     });
   }
 
+  // ── How to show Scratchy the screen. Fixed instructions, chosen by the kind of device this page is on. ──
+  function buttonsSketch(kind, home) {
+    var s = sv('svg', { viewBox: '0 0 200 300', 'class': 'pic', role: 'img', 'aria-label': 'A sketch of the phone showing which two buttons to press together' });
+    s.appendChild(sv('rect', { x: 40, y: 10, width: 120, height: 280, rx: 22, fill: '#0d0d0d', stroke: '#444', 'stroke-width': 2 }));
+    s.appendChild(sv('rect', { x: 50, y: 24, width: 100, height: home ? 222 : 252, rx: 10, fill: '#161616' }));
+    var hot = function (x, y, w, h, label, lx, anchor) {
+      s.appendChild(sv('rect', { x: x - 3, y: y - 3, width: w + 6, height: h + 6, rx: 5, fill: 'none', stroke: 'currentColor', 'stroke-width': 2, 'class': 'hot pulse' }));
+      s.appendChild(sv('rect', { x: x, y: y, width: w, height: h, rx: 3, fill: 'currentColor', 'class': 'hot' }));
+      s.appendChild(sv('text', { x: lx, y: y + h / 2 + 4, 'text-anchor': anchor, 'font-size': 11, fill: '#c8f060' }, label));
+    };
+    var cold = function (x, y, w, h) { s.appendChild(sv('rect', { x: x, y: y, width: w, height: h, rx: 3, fill: '#444' })); };
+    if (kind === 'apple') {
+      if (home) { hot(160, 70, 7, 40, 'THIS', 172, 'start'); cold(33, 80, 7, 26); cold(33, 112, 7, 26); s.appendChild(sv('circle', { cx: 100, cy: 266, r: 15, fill: 'none', stroke: 'currentColor', 'stroke-width': 2, 'class': 'hot pulse' })); s.appendChild(sv('circle', { cx: 100, cy: 266, r: 11, fill: 'none', stroke: 'currentColor', 'stroke-width': 3, 'class': 'hot' })); s.appendChild(sv('text', { x: 122, y: 270, 'font-size': 11, fill: '#c8f060' }, 'AND')); }
+      else { hot(160, 80, 7, 44, 'THIS', 172, 'start'); hot(33, 80, 7, 26, 'AND', 28, 'end'); cold(33, 112, 7, 26); }
+    } else { cold(160, 64, 7, 28); hot(160, 94, 7, 28, 'THIS', 172, 'start'); hot(160, 136, 7, 34, 'AND', 172, 'start'); }
+    return s;
+  }
+  function showCard(which) {
+    var c = el('div', 'hand'), k = device.kind, apple = k === 'iPhone' || k === 'iPad', android = /Android|Fire/.test(k);
+    c.appendChild(el('span', 'tag dim', 'How to show me \u00b7 written ahead of time'));
+    var steps = el('ol', 'whys'), add = function (t) { steps.appendChild(el('li', '', t)); };
+    var go1 = function (label, fn) { var b = el('button', '', label); b.type = 'button'; b.addEventListener('click', fn); var bar = el('div', 'share'); bar.appendChild(b); c.appendChild(bar); };
+    if (which === 'this' && canShare) {
+      c.appendChild(el('h3', '', 'Let me see your screen'));
+      add('Press the button below.'); add('Your browser asks what to share. Pick \u201cEntire screen\u201d, or the window with the problem.'); add('Press \u201cShare\u201d. I take one picture, then stop looking.');
+      c.appendChild(steps); go1('Show Scratchy my screen', shareScreen);
+    } else if (which === 'this' && (apple || android)) {
+      c.appendChild(el('h3', '', 'Take a picture of your own screen'));
+      c.appendChild(el('p', '', 'This phone cannot photograph itself, so it takes a \u201cscreenshot\u201d: a picture of whatever is on the screen.'));
+      c.appendChild(buttonsSketch(apple ? 'apple' : 'android', false));
+      add('Go to the screen you want me to see.');
+      add(apple ? 'Press the button on the right side and the top button on the left side at the same moment. Then let go.' : 'Press the power button and the lower volume button at the same moment. Then let go. On most Android phones both are on the right side.');
+      add('The screen blinks. That is the picture being taken.');
+      add('Come back to this page and press the button below. Your screenshot is the newest picture.');
+      c.appendChild(steps);
+      if (apple) {
+        var older = el('details', 'checked'); older.appendChild(el('summary', '', 'My phone has a round button on the front'));
+        older.appendChild(buttonsSketch('apple', true)); older.appendChild(el('p', '', 'Then press the side button and the round front button at the same moment, and let go.')); c.appendChild(older);
+      }
+      go1('Choose my screenshot', function () { file.click(); });
+    } else if (which === 'other' && onPhone) {
+      c.appendChild(el('h3', '', 'Take a picture of the other screen'));
+      add('Press the button below. Your camera opens.'); add('Point it at the screen with the problem. Get the words in the picture.'); add('Tap the big round button to take the picture.'); add('Tap \u201cUse Photo\u201d, \u201cOK\u201d or the tick. You come back here.');
+      c.appendChild(steps); go1('Take a picture', function () { $('fileSnap').click(); });
+    } else {
+      c.appendChild(el('h3', '', 'Show me a picture'));
+      add('Take a photo of the screen with a phone.'); add('The easiest way to get it to me is to open this page on that phone and send it from there.'); add('Or, if the photo is already on this computer, press the button below.');
+      c.appendChild(steps); go1('Choose a picture', function () { file.click(); });
+    }
+    c.appendChild(el('p', 'src', 'Never show a screen with a password, a code or a card number on it. Or tell me in words what you see. That works too.'));
+    return c;
+  }
+
   // ── Showing a turn ──
   function firstCard(first) {
     var c = el('div', 'card first');
-    c.appendChild(el('div', 'tag warn', 'Do this first \u00b7 written by a person, not by the chickens'));
+    c.appendChild(el('div', 'tag warn', 'Do this first \u00b7 written ahead of time, not made up on the spot'));
     c.appendChild(el('h3', '', first.title));
     var ol = el('ol');
     (first.steps || []).forEach(function (s) { ol.appendChild(el('li', '', s)); });
@@ -746,7 +834,7 @@
     if (!r) {
       box0.appendChild(bubble('Reboot', 'The chickens are off shift.', 'reboot'));
       box0.appendChild(el('p', 'note', res.note || 'They did not answer this time.'));
-      if (res.first) box0.appendChild(el('p', 'src', 'The hand-written first step above does not depend on them.'));
+      if (res.first) box0.appendChild(el('p', 'src', 'The first step above was written ahead of time. It does not depend on them.'));
       if (res.handoff) box0.appendChild(handCard(res.handoff));
       return box0;
     }
@@ -788,6 +876,7 @@
       var say = el('button', 'ghost', 'Read this to me'); say.type = 'button';
       say.addEventListener('click', function () {
         try { speechSynthesis.cancel(); var u = new SpeechSynthesisUtterance(speak(r)); u.lang = 'en-US'; u.rate = 0.92; u.pitch = 0.8; speechSynthesis.speak(u); } catch (e) {}
+        if (!say.nextSibling || say.nextSibling.className !== 'src') foot.insertBefore(el('span', 'src', 'Hear nothing? Press the volume-up button on the side of the phone a few times. A web page is not allowed to turn the sound up for you.'), say.nextSibling);
       });
       foot.appendChild(say);
     }
@@ -799,6 +888,7 @@
     box0.appendChild(foot);
     if (r.ask) {
       box0.appendChild(bubble('Scratchy asks', r.ask));
+      if (live && r.show) box0.appendChild(showCard(r.show));
       if (live) {
         var opts = el('div', 'opts'), list = (r.options || []).slice();
         list.forEach(function (o, i) { var b = el('button'); b.type = 'button'; var ic = (r.optionIcons || [])[i]; if (ic && ICONS[ic]) b.appendChild(optionIcon(ic)); b.appendChild(document.createTextNode(o)); b.addEventListener('click', function () { send(o); }); opts.appendChild(b); });

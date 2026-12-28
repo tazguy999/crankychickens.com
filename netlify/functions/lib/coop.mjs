@@ -233,6 +233,12 @@ The first message may start with a note in square brackets saying what the page 
 - If they say it is a different one, ask which, the usual way.
 - Never read the note back as a list of details. "It looks like you are on an iPhone" is enough.
 
+ASKING TO SEE THE SCREEN
+Getting a picture to you is the hardest part for these people, so the page walks them through it. When seeing the screen would help, ask for it and add one SHOW line. The page then shows the right instructions and buttons for their device.
+SHOW: this     when the problem is on the device they are typing on. They cannot photograph its own screen, so the page teaches a screenshot (or, on a computer, offers to share the screen).
+SHOW: other    when the problem is on a different device: a television, a printer, the laptop when they are typing on the phone. The page opens the camera.
+Do not explain how to take a screenshot or a photo yourself. The page does that. Do not ask for a picture when a tapped answer would do.
+
 PICTURES
 If they sent pictures, look carefully. Say in one sentence what you see, so they know you are looking at the right thing. Use the exact words visible on their screen in your steps. If you cannot read it, say so and ask for a closer one. If a picture shows a password, a code, or a card or account number, do not repeat it, and tell them not to show that to anyone.
 
@@ -295,6 +301,7 @@ SEE: what they will see after the step above it. Optional, under its STEP.
 WRONG: one sentence on when these steps do not apply. Only with steps.
 ASK: one question. After steps, ask whether it worked.
 OPT: one answer they can tap, six words or fewer. Two to four OPT lines under an ASK.
+SHOW: this or other, with a question that asks to see the screen.
 WHO, WHY, SAY, BRING: the hand-off, when another person is needed. Always all of WHO, WHY and SAY together.
 DONE: one line from Scratchy when they say it is sorted. Then nothing else.
 SHRUG: one line when you cannot help. Follow it with a hand-off, unless you are declining to help someone get round a lock or watch another person.`;
@@ -310,7 +317,7 @@ export function coopRequest(turn, model, list = TRUSTED) {
     messages.push({ role: 'assistant', content: h.said || 'SCRATCHY: (no reply was shown)' });
   }
   const pics = (turn.pictures || []).slice(0, MAX_PICTURES);
-  const first = turn.first ? '\n\n(The page already shows this person hand-written first steps under the heading "' + turn.first.title + '". Do not repeat them. Say what comes after.)' : '';
+  const first = turn.first ? '\n\n(The page already shows this person ready-written first steps under the heading "' + turn.first.title + '". Do not repeat them. Say what comes after.)' : '';
   const teach = turn.teach ? ' [They tapped "Teach me why". Write THE LESSON now, about their question and the fix above, in the lesson\'s lines and nothing else.]' : '';
   const words = ((turn.history || []).length ? '' : note) + (turn.question || '(a picture, no words)') + picturesNote(pics.length, turn.video) + first + teach;
   messages.push({ role: 'user', content: pics.length ? [...pics.map(data => ({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data } })), { type: 'text', text: words }] : words });
@@ -351,7 +358,7 @@ export function readPic(text) {
 const spoken = (t) => { const m = /^(?:Scratchy|Reboot|Pearl) says,?\s+(?:that\s+)?/i.exec(t); return m ? t.charAt(m[0].length).toUpperCase() + t.slice(m[0].length + 1) : t; };
 const picAsText = (p) => [p.kind, p.icon, p.label, p.kind === 'switch' ? (p.on ? 'on' : 'off') : p.kind === 'icon' ? '' : p.place, p.device === 'computer' ? 'computer' : ''].filter(Boolean).join(' | ');
 
-const LABEL = /^\s*(?:\*\*)?(REBOOT|SCRATCHY|STEP|PIC|SEE|WRONG|ASK|OPT|DONE|SHRUG|WHO|WHY|SAY|BRING|TITLE|INTRO|BECAUSE|DRAW|NEXT|OUTRO)(?:\s*\d+)?\s*:\s*(?:\*\*)?/i;
+const LABEL = /^\s*(?:\*\*)?(REBOOT|SCRATCHY|STEP|PIC|SEE|WRONG|ASK|OPT|DONE|SHRUG|WHO|WHY|SAY|BRING|TITLE|INTRO|BECAUSE|DRAW|NEXT|OUTRO|SHOW)(?:\s*\d+)?\s*:\s*(?:\*\*)?/i;
 
 // Turns the model's reply into what the page may show. Everything shown is decided here.
 //   reboot    Reboot's one line (first turn only)
@@ -405,7 +412,7 @@ export function readReply(content, list = TRUSTED, opts = {}) {
   };
   const searched = lastResult >= 0;
   const maySteps = searched || !!opts.searchedBefore;
-  const out = { reboot: '', scratchy: '', steps: [], ask: '', options: [], optionIcons: [], wrong: '', done: '', shrug: '', handoff: null, lesson: null, held: 0, sources, searched };
+  const out = { reboot: '', scratchy: '', steps: [], ask: '', options: [], optionIcons: [], wrong: '', done: '', shrug: '', handoff: null, lesson: null, show: '', held: 0, sources, searched };
   const hand = { who: '', why: '', say: '', bring: [] };
   // In a lesson, WHY is Pearl's question. Elsewhere WHY belongs to a hand-off. opts.teach says which this is.
   const lesson = { title: '', intro: '', whys: [], next: '', outro: '' };
@@ -443,6 +450,7 @@ export function readReply(content, list = TRUSTED, opts = {}) {
     else if (kind === 'WHY') { if (!hand.why) hand.why = body.slice(0, 320); }
     else if (kind === 'BECAUSE') { if (lastWhy && !lastWhy.because) lastWhy.because = spoken(body).slice(0, 360); }
     else if (kind === 'DRAW') { const d = body.toLowerCase().replace(/[^a-z-]/g, ''); if (lastWhy && !lastWhy.draw && PIC_ICONS.includes(d)) lastWhy.draw = d; }
+    else if (kind === 'SHOW') { const w = body.toLowerCase().replace(/[^a-z]/g, ''); if (!out.show && (w === 'this' || w === 'other')) out.show = w; }
     else if (kind === 'TITLE') { if (!lesson.title) lesson.title = body.replace(/[.]+$/, '').slice(0, 70); }
     else if (kind === 'INTRO') { if (!lesson.intro) lesson.intro = spoken(body).slice(0, 220); }
     else if (kind === 'NEXT') { if (!lesson.next) lesson.next = spoken(body).slice(0, 300); }
@@ -485,6 +493,7 @@ export function replyAsText(r) {
   if (r.scratchy) lines.push('SCRATCHY: ' + r.scratchy);
   for (const st of r.steps || []) { lines.push('STEP: ' + st.text); if (st.pic) lines.push('PIC: ' + picAsText(st.pic)); if (st.see) lines.push('SEE: ' + st.see); }
   if (r.wrong) lines.push('WRONG: ' + r.wrong);
+  if (r.show) lines.push('SHOW: ' + r.show);
   if (r.ask) lines.push('ASK: ' + r.ask);
   (r.options || []).forEach((o, i) => lines.push('OPT: ' + ((r.optionIcons || [])[i] ? '[' + r.optionIcons[i] + '] ' : '') + o));
   if (r.done) lines.push('DONE: ' + r.done);
