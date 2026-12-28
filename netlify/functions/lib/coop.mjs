@@ -178,6 +178,26 @@ export function firstStep(question) {
   return null;
 }
 
+// ── The device they are typing on ────────────────────────────
+// The page reads what kind of device and browser it is running on and sends it with the first message, so Scratchy
+// can confirm it in one tap and not ask. It is a guess about the device with the problem, never a fact: people ask
+// about the laptop from their phone. Only values from these short lists get through.
+export const DEVICE_KINDS = ['iPhone', 'iPad', 'Android phone', 'Android tablet', 'Amazon Fire tablet', 'Windows computer', 'Mac', 'Chromebook', 'Linux computer'];
+export const DEVICE_BROWSERS = ['Safari', 'Chrome', 'Edge', 'Firefox', 'Samsung Internet', 'Silk'];
+export function cleanDevice(raw) {
+  if (!raw || typeof raw !== 'object' || !DEVICE_KINDS.includes(raw.kind)) return null;
+  const d = { kind: raw.kind, browser: DEVICE_BROWSERS.includes(raw.browser) ? raw.browser : '', model: '', os: '' };
+  if (typeof raw.model === 'string' && /^[A-Za-z0-9][A-Za-z0-9 ._()+-]{1,38}$/.test(raw.model.trim())) d.model = raw.model.trim();
+  if (typeof raw.os === 'string' && /^(Android \d{1,2}|Windows 1[01])$/.test(raw.os)) d.os = raw.os;
+  return d;
+}
+export function deviceNote(d) {
+  if (!d) return '';
+  const an = /^[AEIOU]/i.test(d.kind) ? 'an ' : 'a ';
+  const extra = [d.model && 'model ' + d.model, d.os].filter(Boolean).join(', ');
+  return '[The page can see this was typed on ' + an + d.kind + (extra ? ' (' + extra + ')' : '') + (d.browser ? ', in the ' + d.browser + ' browser' : '') + '. That may or may not be the device with the problem.] ';
+}
+
 // ── The chickens ─────────────────────────────────────────────
 export const COOP_SYSTEM = `You write both chickens at Coop Support, the family and friends help desk of Cranky Chickens Consulting, a consultancy run by chickens.
 
@@ -201,6 +221,14 @@ Write the way the family's computer person talks someone through it on the phone
 
 ASK BEFORE YOU GUIDE
 You almost never know enough from the first message. Before any steps, Scratchy finds out what he needs, one question at a time, with answers they can tap. Ask about things they can see or remember, never things they would have to know: "Is there a picture of an apple on the back of the phone?" not "Is it an iPhone?". For backing up photos he would ask where the photos are now, then where they usually look at their photos. Ask only what would change the steps. Often that is one question, sometimes none. If their message already names the device and what they want, do not ask anything: search and give the steps in that same reply. A question always goes on an ASK line with OPT lines under it, never inside a SCRATCHY line. Never more than three questions. Do not ask what they already told you. If seeing their screen would help, tell them they can press "Add a picture or video" and show you, or describe it in their own words.
+
+THE DEVICE THEY ARE TYPING ON
+The first message may start with a note in square brackets saying what the page can see: the kind of device and browser this was typed on. Treat it as a good guess, not a fact. People ask about the laptop from their phone.
+- If their own words name a device, believe their words over the note.
+- Otherwise, do not ask what kind of device they have. Confirm the guess in one tap, as your first question: ASK: It looks like you are on an iPhone. Is that the one giving you trouble? with OPT: [check] Yes, this one and OPT: No, a different one.
+- Once it is confirmed, never ask about the device again, and give steps for exactly that device. If the note has a model, use it when you search.
+- If they say it is a different one, ask which, the usual way.
+- Never read the note back as a list of details. "It looks like you are on an iPhone" is enough.
 
 PICTURES
 If they sent pictures, look carefully. Say in one sentence what you see, so they know you are looking at the right thing. Use the exact words visible on their screen in your steps. If you cannot read it, say so and ask for a closer one. If a picture shows a password, a code, or a card or account number, do not repeat it, and tell them not to show that to anyone.
@@ -257,13 +285,14 @@ const picturesNote = (n, video) => !n ? '' : video ? ' [They sent a short video.
 // turn: { question, first, history: [{ you, pics, video, said }], pictures: [base64 jpeg], video }
 export function coopRequest(turn, model, list = TRUSTED) {
   const messages = [];
-  for (const h of turn.history || []) {
-    messages.push({ role: 'user', content: (h.you || '(a picture, no words)') + picturesNote(h.pics, h.video) });
+  const note = deviceNote(turn.device);
+  for (const [i, h] of (turn.history || []).entries()) {
+    messages.push({ role: 'user', content: (i === 0 ? note : '') + (h.you || '(a picture, no words)') + picturesNote(h.pics, h.video) });
     messages.push({ role: 'assistant', content: h.said || 'SCRATCHY: (no reply was shown)' });
   }
   const pics = (turn.pictures || []).slice(0, MAX_PICTURES);
   const first = turn.first ? '\n\n(The page already shows this person hand-written first steps under the heading "' + turn.first.title + '". Do not repeat them. Say what comes after.)' : '';
-  const words = (turn.question || '(a picture, no words)') + picturesNote(pics.length, turn.video) + first;
+  const words = ((turn.history || []).length ? '' : note) + (turn.question || '(a picture, no words)') + picturesNote(pics.length, turn.video) + first;
   messages.push({ role: 'user', content: pics.length ? [...pics.map(data => ({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data } })), { type: 'text', text: words }] : words });
   return {
     // Thinking is on by default for these models and counts against max_tokens. On the first live run it used the
@@ -572,6 +601,7 @@ export async function openTicket(input, deps) {
   await deps.store.set('j:' + id, JSON.stringify({
     state: 'ticketed', at: deps.now(), question: q.text, removed: q.removed, first, pics: pictures.length, video: !!inp.video && pictures.length > 0,
     pictures, history, searchedBefore: !!(prev && prev.searched), firstShown: first ? [...shown, first.id] : shown,
+    device: prev ? prev.device || null : cleanDevice(inp.device),
   }));
   return { ...base, id, ticket: ticketFor(id, deps.key) };
 }
@@ -585,7 +615,7 @@ export async function runJob(id, ticket, deps) {
   if (deps.now() - job.at > 5 * 60000) return { ok: false, why: 'stale ticket' };
   await deps.store.set('j:' + id, JSON.stringify({ ...job, state: 'working' }));
   let r;
-  try { r = await deps.ask({ question: job.question, first: job.first, history: job.history, pictures: job.pictures, video: job.video, searchedBefore: job.searchedBefore }); }
+  try { r = await deps.ask({ question: job.question, first: job.first, history: job.history, pictures: job.pictures, video: job.video, searchedBefore: job.searchedBefore, device: job.device || null }); }
   catch { r = { skipped: 'Scratchy fell off his perch mid-answer. That one is on the chickens.', code: 'fetch_failed' }; }
   const reply = r.reply && !r.reply.empty ? r.reply : null;
   const fallback = plainHandoff(job.history.length ? job.history[0].you : job.question, job.history.length + 1);

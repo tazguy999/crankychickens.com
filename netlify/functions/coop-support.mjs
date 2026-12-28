@@ -6,7 +6,7 @@
 //  answer takes longer than this function is allowed to run, so the work is done by
 //  coop-support-background.mjs and collected from here.
 //
-//  POST /.netlify/functions/coop-support   {question, after?, pictures?, video?}
+//  POST /.netlify/functions/coop-support   {question, after?, pictures?, video?, device?}
 //                                                                 → {ok, question, removed, first, pics, turn, id, ticket} or {…, off}
 //       after is the id of the turn this one follows. pictures are JPEG data addresses, at most three.
 //       The page then POSTs {id, ticket} to coop-support-background to start Reboot's shift.
@@ -68,6 +68,6 @@ export default async (req, context) => {
     catch { return json({ ok: false, error: 'The answer could not be saved just now.' }, 500, origin); }
   }
   if (limited('ask:' + ip, 10)) return json({ ok: false, error: 'Slow down a little. Scratchy is one chicken. Try again in a minute.' }, 429, origin);
-  try { const r = await openTicket({ question: body.question, after: body.after, pictures: body.pictures, video: body.video === true }, await deps()); return json(r, r.status, origin); }
+  try { const r = await openTicket({ question: body.question, after: body.after, pictures: body.pictures, video: body.video === true, device: body.device }, await deps()); return json(r, r.status, origin); }
   catch { return json({ ok: false, error: 'The front desk dropped your question. That one is on the chickens.' }, 500, origin); }
 };

@@ -224,7 +224,7 @@
 
 <section>
   <h2>The fine print, in normal-size print</h2>
-  <p>What you type, and any picture you add, is sent to Anthropic's model service to be answered. Your words and the reply are kept here for one hour so the conversation can continue. Pictures are deleted here as soon as the chickens have replied to that message. A video never leaves your phone: this page takes three still pictures from it and sends those. If you press Share, that one reply is kept for 48 hours at a link only you have, without your pictures. No ads, no affiliate links, no sign-up.</p>
+  <p>What you type, and any picture you add, is sent to Anthropic's model service to be answered. So is the kind of device you are typing on (for example &ldquo;iPhone, Safari&rdquo;), which this page reads from your browser so Scratchy can ask one question fewer. He checks it with you, because it is only a guess. Your words and the reply are kept here for one hour so the conversation can continue. Pictures are deleted here as soon as the chickens have replied to that message. A video never leaves your phone: this page takes three still pictures from it and sends those. If you press Share, that one reply is kept for 48 hours at a link only you have, without your pictures. No ads, no affiliate links, no sign-up.</p>
   <p>The chickens answer a limited number of messages a day, and a conversation stops after twelve rounds. When the leftovers run out, the hand-written first steps still work.</p>
 </section>
 
@@ -279,6 +279,37 @@
   var more = el('button', 'chip', 'More ideas\u2026'); more.type = 'button';
   more.addEventListener('click', function () { Array.prototype.forEach.call(chips.children, function (c) { c.hidden = false; }); more.hidden = true; });
   chips.appendChild(more);
+
+  // ── What this page is running on. Sent with the first message so Scratchy can confirm it in one tap. ──
+  function whatDevice() {
+    var ua = navigator.userAgent || '', touch = (navigator.maxTouchPoints || 0) > 1, d = { kind: '', browser: '', model: '', os: '' };
+    if (/iPhone|iPod/.test(ua)) d.kind = 'iPhone';
+    else if (/iPad/.test(ua) || (/Macintosh/.test(ua) && touch)) d.kind = 'iPad';          // an iPad says it is a Mac
+    else if (/Silk|\bKF[A-Z]{2,}/.test(ua)) d.kind = 'Amazon Fire tablet';
+    else if (/Android/.test(ua)) d.kind = /Mobile/.test(ua) ? 'Android phone' : 'Android tablet';
+    else if (/CrOS/.test(ua)) d.kind = 'Chromebook';
+    else if (/Windows NT/.test(ua)) d.kind = 'Windows computer';
+    else if (/Macintosh/.test(ua)) d.kind = 'Mac';
+    else if (/Linux/.test(ua)) d.kind = 'Linux computer';
+    if (/SamsungBrowser/.test(ua)) d.browser = 'Samsung Internet';
+    else if (/Silk/.test(ua)) d.browser = 'Silk';
+    else if (/Edg(e|A|iOS)?\//.test(ua)) d.browser = 'Edge';
+    else if (/Firefox|FxiOS/.test(ua)) d.browser = 'Firefox';
+    else if (/Chrome|CriOS/.test(ua)) d.browser = 'Chrome';
+    else if (/Safari/.test(ua)) d.browser = 'Safari';
+    return d;
+  }
+  var device = whatDevice();
+  try {   // Some browsers will say more if asked: the phone's model, and a real version number.
+    if (navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) navigator.userAgentData.getHighEntropyValues(['model', 'platformVersion']).then(function (v) {
+      var major = parseInt(String(v.platformVersion || '').split('.')[0], 10);
+      var plat = String(navigator.userAgentData.platform || '');
+      if ((/Android/.test(device.kind) && plat !== 'Android') || (device.kind === 'Windows computer' && plat !== 'Windows')) return;   // the two accounts disagree, so trust neither
+      if (v.model && /Android/.test(device.kind)) device.model = String(v.model).slice(0, 38);
+      if (/Android/.test(device.kind) && major > 0 && major < 100) device.os = 'Android ' + major;
+      if (device.kind === 'Windows computer' && major >= 0) device.os = major >= 13 ? 'Windows 11' : 'Windows 10';
+    }, function () {});
+  } catch (e) {}
 
   // ── Pictures and video. Everything is shrunk to a JPEG in the browser before it goes anywhere. ──
   function shrink(source, w, h) {
@@ -605,7 +636,7 @@
     var done = function () { busy = false; go.disabled = false; };
     var fail = function (msg) { wait.remove(); turn.appendChild(el('p', 'err', msg)); done(); };
     var body = { question: text, pictures: sending, video: video };
-    if (lastJob) body.after = lastJob;
+    if (lastJob) body.after = lastJob; else if (device.kind) body.device = device;
     post(API, body).then(function (t) {
       if (!t.ok) { fail(t.error || 'The front desk did not answer.'); if (/cleared away/.test(t.error || '')) lastJob = ''; return; }
       if (t.removed) turn.insertBefore(el('p', 'note', 'Something that looked like a password or an account number was removed from what you typed before it went anywhere.'), wait);
