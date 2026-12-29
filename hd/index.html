@@ -43,6 +43,10 @@ h2{font-size:13px;letter-spacing:2.5px;color:rgba(255,226,190,0.6);margin:30px 0
 .what div{background:#110a1c;border-radius:12px;padding:14px;box-shadow:0 0 0 1px rgba(255,255,255,0.07);}
 .what b{display:block;font-weight:normal;color:#ffcc02;font-size:15px;margin-bottom:4px;}
 .what span{font-family:system-ui,sans-serif;font-size:13px;line-height:1.5;color:rgba(255,255,255,0.62);}
+.feature:focus,.row:focus,#top a:focus,.also a:focus{outline:4px solid #fff;outline-offset:3px;}
+.tv body{padding:4vh 5vw 8vh;}
+.tv .row{min-height:64px;}.tv .row .t{font-size:22px;}
+.tv .lede,.tv .what span{font-size:19px;}
 </style>
 </head>
 <body>
@@ -64,7 +68,8 @@ h2{font-size:13px;letter-spacing:2.5px;color:rgba(255,226,190,0.6);margin:30px 0
   <div><b>Picture</b><span>Widescreen and sharp at any size. The cast is the original drawings, untouched, just bigger. New backgrounds and lighting behind them.</span></div>
   <div><b>Camera</b><span>Close-ups, two-shots and slow push-ins instead of one fixed wide view.</span></div>
   <div><b>Sound</b><span>The same tunes played by a fuller band, with new sound effects. Music dips under the dialogue.</span></div>
-  <div><b>Words</b><span>Big captions under the picture instead of small speech bubbles. Full screen, keyboard and TV remote keys.</span></div>
+  <div><b>Words</b><span>Big captions under the picture instead of small speech bubbles. Full screen and keyboard keys.</span></div>
+  <div><b>On a TV</b><span>Open crankychickens.com/tv in the TV's browser. The remote works, and the voices are recorded, so the TV does not need its own.</span></div>
 </div>
 
 <h2>STILL IN THE ORIGINAL PICTURE</h2>
@@ -85,6 +90,20 @@ h2{font-size:13px;letter-spacing:2.5px;color:rgba(255,226,190,0.6);margin:30px 0
 <a class="row" href="/shows/episode-15.html"><span class="n">15</span><span class="t">The Christmas Carols</span><span class="q">Original</span></a>
 </div>
 </div>
+<script>
+// Remote control: Up and Down walk through the links, OK opens one, Back goes home.
+(function(){
+  var TV=false;try{TV=/[?&]tv=1/.test(location.search)||sessionStorage.getItem('cc_tv')==='1'||/SMART-TV|SmartTV|Tizen|Web0S|WebOS|NetCast|BRAVIA|HbbTV|VIDAA|AFT[A-Z]|Android TV|GoogleTV|CrKey|Viera|PhilipsTV|Hisense/i.test(navigator.userAgent);if(TV)sessionStorage.setItem('cc_tv','1');}catch(e){}
+  if(TV)document.documentElement.className+=' tv';
+  var links=Array.prototype.slice.call(document.querySelectorAll('a.feature,a.row'));
+  if(TV&&links[0])links[0].focus();
+  document.addEventListener('keydown',function(e){
+    var k=e.keyCode,i=links.indexOf(document.activeElement);
+    if(k===40||k===38){e.preventDefault();var n=links[i<0?0:Math.max(0,Math.min(links.length-1,i+(k===40?1:-1)))];n.focus();if(n.scrollIntoView)n.scrollIntoView({block:'center'});}
+    else if((k===10009||k===461)&&TV){e.preventDefault();location.href='/';}
+  });
+})();
+</script>
 <script src="/support.js" defer></script>
 </body>
 </html>
