@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Gantt Funeral: bury a project plan, leave with an outcome spec</title>
+<meta name="description" content="Drill 1 of The Molt, a bootcamp for project managers run by chickens. Paste an old project plan or status report. The chickens hold a funeral for it and hand back what it should have been: a one-page outcome spec with acceptance tests.">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,700;1,9..144,300&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0d0d; --surface: #141414; --border: #222; --accent: #c8f060; --accent2: #60c8f0;
+    --warn: #f0b860; --bad: #ff8080; --muted: #666; --text: #e8e8e0; --text-dim: #9a9a92;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'Fraunces', Georgia, serif; min-height: 100vh; padding: 3rem 1.5rem 5rem; max-width: 760px; margin: 0 auto; line-height: 1.6; }
+  .mono, .eyebrow, h2, label, button, .tag, .src, legend { font-family: 'DM Mono', ui-monospace, monospace; }
+  header { border-bottom: 1px solid var(--border); padding-bottom: 2rem; margin-bottom: 2.5rem; }
+  .eyebrow { font-size: 0.7rem; letter-spacing: 0.15em; text-transform: uppercase; color: var(--accent); margin-bottom: 1rem; }
+  .eyebrow a { color: inherit; }
+  h1 { font-size: clamp(2.2rem, 6vw, 3.5rem); font-weight: 700; line-height: 1.1; letter-spacing: -0.02em; text-wrap: balance; }
+  h1 em { font-style: italic; color: var(--accent); }
+  .subtitle { margin-top: 1rem; color: var(--text-dim); font-size: 1.1rem; font-weight: 300; font-style: italic; }
+  .subtitle strong { color: var(--text); font-style: normal; font-weight: 700; }
+  h2 { font-size: 0.72rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent2); margin-bottom: 0.9rem; font-weight: 500; }
+  section { margin-bottom: 3rem; }
+  p { font-weight: 300; font-size: 1.05rem; }
+  p + p { margin-top: 0.8rem; }
+  a { color: var(--accent); }
+
+  .tool { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 1.5rem; }
+  .step + .step { margin-top: 1.6rem; padding-top: 1.4rem; border-top: 1px solid var(--border); }
+  label, legend { display: block; font-size: 0.7rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-dim); margin-bottom: 0.6rem; }
+  fieldset { border: 0; }
+  label.ask, legend.ask { font-family: 'Fraunces', Georgia, serif; font-size: 1.08rem; font-weight: 700; letter-spacing: 0; text-transform: none; color: var(--text); margin-bottom: 0.5rem; }
+  .ask + input, .chips { margin-bottom: 1.1rem; }
+  textarea, input[type=text] { width: 100%; background: var(--bg); border: 1px solid #333; border-radius: 6px; color: var(--text); font-size: 0.95rem; padding: 0.8rem 0.9rem; font-family: 'DM Mono', ui-monospace, monospace; }
+  textarea { min-height: 13rem; resize: vertical; line-height: 1.5; }
+  textarea:focus-visible, input:focus-visible, button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  button { background: var(--accent); color: #111; border: 0; border-radius: 6px; font-size: 0.85rem; font-weight: 500; padding: 0.8rem 1.1rem; cursor: pointer; }
+  button[disabled] { opacity: 0.5; cursor: progress; }
+  button.quiet { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
+  .row { display: flex; gap: 0.6rem; flex-wrap: wrap; align-items: center; }
+  .row .src { flex: 1 1 12rem; }
+  .chips { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .chips button { background: var(--bg); color: var(--text); border: 1px solid #333; padding: 0.6rem 0.8rem; }
+  .chips button[aria-pressed=true] { border-color: var(--accent); color: var(--accent); }
+  .fine { margin-top: 0.9rem; font-size: 0.9rem; color: var(--text-dim); }
+  .strip { list-style: none; display: grid; gap: 0.35rem; margin: 0.2rem 0 1rem; }
+  .strip li { font-weight: 300; font-size: 0.98rem; padding-left: 1.4rem; position: relative; }
+  .strip li::before { content: '\2715'; position: absolute; left: 0; color: var(--warn); font-family: 'DM Mono', monospace; font-size: 0.8rem; top: 0.2rem; }
+  .src { font-size: 0.74rem; color: var(--text-dim); line-height: 1.5; }
+  .err { color: var(--bad); margin-top: 1rem; }
+  .tag { display: inline-block; font-size: 0.65rem; letter-spacing: 0.08em; text-transform: uppercase; border-radius: 4px; padding: 0.15rem 0.45rem; margin-left: 0.4rem; vertical-align: middle; background: rgba(240,184,96,0.12); color: var(--warn); }
+
+  #out { margin-top: 2.5rem; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 0.6rem; margin-bottom: 0.6rem; }
+  .stat { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 0.8rem 0.9rem; }
+  .stat b { display: block; font-size: 1.7rem; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .stat span { font-family: 'DM Mono', monospace; font-size: 0.66rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-dim); }
+  .stat.hot b { color: var(--warn); }
+  .stat.cold b { color: var(--bad); }
+
+  .stone { margin: 0 auto 0.5rem; max-width: 30rem; background: linear-gradient(#2a2a28, #1d1d1b); border: 1px solid #3a3a36; border-radius: 12rem 12rem 8px 8px / 9rem 9rem 8px 8px; padding: 3.2rem 2rem 2rem; text-align: center; }
+  .stone .rip { font-family: 'DM Mono', monospace; font-size: 0.7rem; letter-spacing: 0.3em; color: var(--text-dim); }
+  .stone .name { font-size: 1.5rem; font-weight: 700; line-height: 1.2; margin: 0.5rem 0 1rem; text-wrap: balance; }
+  .stone dl { display: grid; gap: 0.7rem; }
+  .stone dt { font-family: 'DM Mono', monospace; font-size: 0.62rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+  .stone dd { font-weight: 300; font-size: 1rem; }
+  .grass { height: 10px; max-width: 34rem; margin: 0 auto 1.5rem; background: repeating-linear-gradient(100deg, #3c5a1e 0 6px, #2c4416 6px 11px); border-radius: 0 0 6px 6px; }
+  .eulogy { border-left: 2px solid var(--accent2); background: rgba(96,200,240,0.05); border-radius: 0 6px 6px 0; padding: 0.8rem 1rem; margin-bottom: 1.5rem; }
+  .eulogy .who { font-family: 'DM Mono', monospace; font-size: 0.65rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent2); }
+  .eulogy p { font-style: italic; margin-top: 0.25rem; }
+  .wait { font-style: italic; color: var(--text-dim); margin-top: 1rem; }
+
+  .spec { background: #f6f4ec; color: #1a1a18; border-radius: 8px; padding: 2rem 1.8rem; margin-top: 1rem; font-family: Georgia, 'Times New Roman', serif; }
+  .spec h3 { font-size: 1.55rem; line-height: 1.2; margin-bottom: 1rem; text-wrap: balance; }
+  .spec h4 { font-family: 'DM Mono', ui-monospace, monospace; font-size: 0.68rem; letter-spacing: 0.12em; text-transform: uppercase; color: #5a5a52; font-weight: 500; margin: 1.4rem 0 0.5rem; }
+  .spec p, .spec li { font-size: 1rem; font-weight: 400; line-height: 1.55; color: #1a1a18; }
+  .spec ol, .spec ul { margin-left: 1.3rem; display: grid; gap: 0.45rem; }
+  .spec .for { margin-top: 0.6rem; color: #44443e; }
+  .spec .guess { background: #ffe9b8; border-radius: 3px; padding: 0 0.25rem; font-family: 'DM Mono', monospace; font-size: 0.68rem; white-space: nowrap; margin-left: 0.3rem; }
+  .spec .foot { margin-top: 1.6rem; padding-top: 0.9rem; border-top: 1px solid #d8d4c4; font-size: 0.8rem; color: #5a5a52; }
+  .keep { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 1rem; align-items: center; }
+  .next { display: grid; gap: 0.6rem; }
+  .next > div { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 0.9rem 1rem; }
+  .next b { display: block; }
+  .next span { font-weight: 300; font-size: 0.95rem; color: var(--text-dim); }
+  footer { border-top: 1px solid var(--border); padding-top: 1.5rem; font-family: 'DM Mono', monospace; font-size: 0.72rem; color: var(--muted); }
+  @media (max-width: 520px) { .spec { padding: 1.4rem 1.1rem; } .stone { padding: 2.6rem 1.2rem 1.5rem; } }
+  @media (prefers-reduced-motion: no-preference) { button:not([disabled]):hover { filter: brightness(1.08); } }
+  @media print {
+    body { background: #fff; padding: 0; max-width: none; }
+    body > *:not(main), main > *:not(#out), #out > *:not(.spec) { display: none !important; }
+    #out { margin: 0; }
+    .spec { background: #fff; padding: 0; border-radius: 0; }
+    .spec .guess { border: 1px solid #999; background: none; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="eyebrow"><a href="../">Cranky Chickens Consulting</a> &middot; Service No. 7 &middot; The Molt, drill 1</div>
+  <h1>The <em>Gantt</em> Funeral.</h1>
+  <p class="subtitle">Bring a project plan or status report that has stopped being useful. We bury it, and hand you back what it should have been: a one-page outcome spec with acceptance tests. <strong>The funeral is a joke. The spec is not.</strong></p>
+</header>
+
+<main>
+<section>
+  <form class="tool" id="f" novalidate>
+    <div class="step">
+      <h2>Before the service: take the names out</h2>
+      <p>An old plan can hold things that belong to your employer. Before you paste, replace these with plain words like &ldquo;the client&rdquo; or &ldquo;the vendor&rdquo;:</p>
+      <ul class="strip">
+        <li>Company, client and product names</li>
+        <li>People's names</li>
+        <li>Money figures and anything under a confidentiality agreement</li>
+      </ul>
+      <label for="plan">The deceased (a plan or status report, about a page)</label>
+      <textarea id="plan" maxlength="8000" spellcheck="false" placeholder="Paste it here. A dozen lines is plenty."></textarea>
+      <div class="row" style="margin-top:0.6rem">
+        <button type="button" class="quiet" id="sample">Use a made-up sample instead</button>
+        <span class="src" id="len"></span>
+      </div>
+    </div>
+
+    <div class="step">
+      <h2>Scratchy has three questions</h2>
+      <label class="ask" for="who">Who was it for?</label>
+      <input type="text" id="who" maxlength="200" autocomplete="off" placeholder="The people who were meant to be better off. For example: store cashiers">
+      <label class="ask" for="change">When it was done, what were they supposed to be able to do that they could not do before?</label>
+      <input type="text" id="change" maxlength="400" autocomplete="off" placeholder="One sentence. If nobody ever said, write: nobody ever said">
+      <fieldset>
+        <legend class="ask">How did it end?</legend>
+        <div class="chips" id="ended"></div>
+      </fieldset>
+      <button type="submit" id="go">Hold the service</button>
+      <p class="fine">One funeral is one call to an AI model. Emails, web addresses and phone numbers are taken out before your plan is stored or reaches the model. Your plan is deleted once the chickens have replied, and the reply is cleared after an hour.</p>
+      <p class="err" id="err" role="alert" hidden></p>
+    </div>
+  </form>
+
+  <div id="out" aria-live="polite"></div>
+</section>
+
+<section>
+  <h2>What this is</h2>
+  <p>The first drill of <strong>The Molt</strong>, a bootcamp for project managers who want to show they can run an AI production line themselves: write the outcome, have an agent build it, check it, ship it. A plan made of dates and status colours says when things were due. It does not say what would be different for anyone when they were done. This drill makes you say it.</p>
+  <p>The other drills are not built yet. <a href="../red-bead/">The Red Bead Experiment</a> is the closest thing to drill 2, and it is open now.</p>
+</section>
+
+<section>
+  <h2>The fine print, in normal-size print</h2>
+  <p>The spec is written by an AI model from what you pasted. It can be wrong. Anything it could not find in your plan is listed under assumptions and questions, and a number you did not type is marked. You are the only check on whether it is the right spec.</p>
+  <p>This drill does not get anyone a job, an interview or a pay rise, and we will not say it does. Graduates so far: none. Testimonials: none, and we will not write any ourselves.</p>
+  <p>The page counts how many funerals were held and how many specs somebody kept. It does not keep the plans, the specs or who asked.</p>
+</section>
+</main>
+
+<footer>Part of <a href="../">Cranky Chickens Consulting</a> &middot; <a href="../../">Hatch</a> &middot; a Cranky Chickens production</footer>
+
+<script>
+(function () {
+  'use strict';
+  var BASE = /^hatch\./.test(location.hostname) ? 'https://crankychickens.com/.netlify/functions/' : '/.netlify/functions/';
+  var API = BASE + 'gantt-funeral', SERVICE = BASE + 'gantt-funeral-background';
+  var ENDINGS = ['It shipped', 'It partly shipped', 'It was cancelled', 'It is still going', 'I would rather not say'];
+  // Made up for this page. Lumber & Cluck is the pretend store from The Flightless Migration.
+  var SAMPLE = [
+    'LOYALTY CARD ROLLOUT - WEEKLY STATUS - WEEK 14',
+    'Overall status: AMBER (was GREEN last week)',
+    '',
+    'Milestones',
+    '1. Requirements sign-off - due 3/4 - COMPLETE',
+    '2. Vendor selection - due 3/18 - COMPLETE',
+    '3. Card design approved - due 4/1 - COMPLETE (2 weeks late)',
+    '4. Till software update - due 5/6 - IN PROGRESS, 60%',
+    '5. Staff training - due 5/20 - NOT STARTED',
+    '6. Pilot in 3 stores - due 6/3 - AT RISK',
+    '7. Full rollout to 40 stores - due 7/15 - AT RISK',
+    '',
+    'This week',
+    '- Till update is 60% complete, same as last week',
+    '- Steering committee moved to Thursday',
+    '- Risk log updated, 14 open risks, 3 red',
+    '',
+    'Next week',
+    '- Chase vendor for revised date',
+    '- Update the plan',
+    '- Book training rooms'
+  ].join('\n');
+  var WAITING = ['Scratchy is reading the plan. He has put on the small black hat.', 'Counting the status colours.', 'Pearl has brought a casserole. Nobody asked what is in it.', 'Scratchy is writing down what it should have said.', 'Lowering the milestones, one at a time.'];
+
+  var form = document.getElementById('f'), plan = document.getElementById('plan'), who = document.getElementById('who'), change = document.getElementById('change');
+  var go = document.getElementById('go'), err = document.getElementById('err'), out = document.getElementById('out'), len = document.getElementById('len'), chips = document.getElementById('ended');
+  var ended = '', usedSample = false, jobId = '', keptSent = false, timer = null;
+
+  // Everything that came from a person or the model goes on the page as text, never as markup.
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function add(parent) { for (var i = 1; i < arguments.length; i++) if (arguments[i]) parent.appendChild(arguments[i]); return parent; }
+  function fail(msg) { err.textContent = msg; err.hidden = false; }
+
+  ENDINGS.forEach(function (label) {
+    var b = el('button', '', label); b.type = 'button'; b.setAttribute('aria-pressed', 'false');
+    b.addEventListener('click', function () {
+      ended = ended === label ? '' : label;
+      Array.prototype.forEach.call(chips.children, function (c) { c.setAttribute('aria-pressed', String(c.textContent === ended)); });
+    });
+    chips.appendChild(b);
+  });
+  function count() { len.textContent = plan.value.length ? plan.value.length + ' of 8000 characters' : ''; }
+  plan.addEventListener('input', function () { usedSample = false; count(); });
+  document.getElementById('sample').addEventListener('click', function () {
+    plan.value = SAMPLE; usedSample = true; count();
+    if (!who.value) who.value = 'Shoppers at a hardware and farm store';
+    if (!change.value) change.value = 'Nobody ever said';
+  });
+
+  function stats(c) {
+    var s = el('div', 'stats');
+    function stat(n, label, cls) { return add(el('div', 'stat' + (cls ? ' ' + cls : '')), el('b', '', String(n)), el('span', '', label)); }
+    add(s, stat(c.lines, 'lines'), stat(c.dates, 'dates', c.dates ? 'hot' : ''), stat(c.percents, 'percentages', c.percents ? 'hot' : ''), stat(c.status, 'status words', c.status ? 'hot' : ''), stat(c.change, 'lines saying what changes for someone', c.change ? '' : 'cold'));
+    return s;
+  }
+  function casket(r) {
+    var b = el('div');
+    add(b, el('h2', '', 'What was in the casket'), stats(r.counts));
+    add(b, el('p', 'src', 'Counted by plain word rules, not by the model, so you can check them against your paste. The last one looks for phrases like "so that" and "able to" and can miss a line worded another way.' + (r.removed ? ' ' + r.removed + (r.removed === 1 ? ' email, web address or phone number was' : ' emails, web addresses or phone numbers were') + ' taken out before it reached the model.' : '')));
+    return b;
+  }
+  function flagged(x, tag) {
+    var e = el(tag, '', x.text);
+    if (x.guess) add(e, el('span', 'guess', 'number not from your plan'));
+    return e;
+  }
+  function specCard(spec) {
+    var c = el('div', 'spec');
+    add(c, el('h3', '', spec.title), el('h4', '', 'Outcome'), flagged(spec.outcome, 'p'));
+    if (spec.who) add(c, el('p', 'for', 'For: ' + spec.who));
+    function list(title, items, ordered, make) {
+      if (!items || !items.length) return;
+      var l = el(ordered ? 'ol' : 'ul');
+      items.forEach(function (it) { l.appendChild(make(it)); });
+      add(c, el('h4', '', title), l);
+    }
+    list('Acceptance tests', spec.tests, true, function (t) { return flagged(t, 'li'); });
+    list('Measures after launch', spec.measures, false, function (m) { return flagged({ text: m.what + (m.how ? ': ' + m.how : ''), guess: m.guess }, 'li'); });
+    list('Not in scope', spec.not, false, function (s) { return el('li', '', s); });
+    list('Assumptions to confirm', spec.assume, false, function (s) { return el('li', '', s); });
+    list('Questions for the sponsor', spec.ask, false, function (s) { return el('li', '', s); });
+    if (spec.first) add(c, el('h4', '', 'Smallest first release'), flagged(spec.first, 'p'));
+    add(c, el('p', 'foot', 'Drafted by an AI model from my own project plan. The assumptions and questions above are the parts it could not find in the plan.'));
+    return c;
+  }
+  function kept() {
+    if (keptSent || !jobId || usedSampleAtSend) return;
+    keptSent = true;
+    fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'kept', job: jobId }) }).catch(function () {});
+  }
+  var usedSampleAtSend = false;
+  function keepRow(r) {
+    var row = el('div', 'keep'), said = el('span', 'src');
+    var copy = el('button', '', 'Copy as Markdown'), down = el('button', 'quiet', 'Download .md'), print = el('button', 'quiet', 'Print');
+    copy.type = down.type = print.type = 'button';
+    copy.addEventListener('click', function () {
+      var done = function () { said.textContent = 'Copied. Paste it wherever you keep such things.'; kept(); };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(r.md).then(done, function () { said.textContent = 'Your browser would not copy it. Use Download instead.'; });
+      else said.textContent = 'Your browser would not copy it. Use Download instead.';
+    });
+    down.addEventListener('click', function () {
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([r.md], { type: 'text/markdown' })); a.download = 'outcome-spec.md';
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000); kept();
+    });
+    print.addEventListener('click', function () { kept(); window.print(); });
+    return add(row, copy, down, print, said);
+  }
+  function show(r) {
+    out.textContent = '';
+    if (r.funeral) {
+      var stone = el('div', 'stone'), dl = el('dl');
+      add(stone, el('div', 'rip', 'HERE LIES'), el('div', 'name', 'The Plan'));
+      if (r.funeral.cause) add(dl, add(el('div'), el('dt', '', 'Cause of death'), el('dd', '', r.funeral.cause)));
+      if (r.funeral.survived) add(dl, add(el('div'), el('dt', '', 'Survived by'), el('dd', '', r.funeral.survived)));
+      add(out, add(stone, dl), el('div', 'grass'));
+      if (r.funeral.eulogy) add(out, add(el('div', 'eulogy'), el('div', 'who', 'Scratchy, officiating'), el('p', '', r.funeral.eulogy)));
+    }
+    add(out, casket(r));
+    if (r.notAPlan) add(out, el('p', 'err', 'Scratchy will not bury this one. ' + r.notAPlan + ' Paste a project plan or a status report.'));
+    if (r.note) add(out, el('p', 'err', r.note));
+    if (!r.spec) return;
+    var h = el('h2', '', 'What it should have been'); h.style.marginTop = '2rem';
+    add(out, h, el('p', 'src', 'No chickens below this line. This part is yours.' + (r.flagged ? ' ' + r.flagged + (r.flagged === 1 ? ' line carries' : ' lines carry') + ' a number you did not type. Those are marked: replace them or strike them.' : '')));
+    add(out, specCard(r.spec), keepRow(r));
+    var nx = el('div', 'next'); nx.style.marginTop = '2rem';
+    add(nx, el('h2', '', 'What to do with it'));
+    add(nx, add(el('div'), el('b', '', '1. Answer the sponsor questions yourself.'), el('span', '', 'If you cannot, that is the finding. Write down who could.')));
+    add(nx, add(el('div'), el('b', '', '2. Read the acceptance tests to someone who was on the project.'), el('span', '', 'If they say "that is not what we were building", the plan and the project had already parted ways.')));
+    add(nx, add(el('div'), el('b', '', '3. Keep the smallest first release.'), el('span', '', 'Drill 3 is where you build it. Drill 3 is not open yet.')));
+    add(out, nx);
+    try { localStorage.setItem('cc_molt_spec', JSON.stringify({ at: Date.now(), md: r.md })); } catch (e) { /* nothing depends on it */ }
+    out.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function waitFor(id, first) {
+    var started = Date.now(), n = 0;
+    out.textContent = '';
+    var line = el('p', 'wait', WAITING[0]);
+    add(out, casket(first), line);
+    timer = setInterval(function () {
+      n++; line.textContent = WAITING[n % WAITING.length];
+      if (Date.now() - started > 120000) { done(); line.className = 'err'; line.textContent = 'The service ran past two minutes and the chickens went home. Your plan has not been kept. Try once more.'; return; }
+      fetch(API + '?job=' + encodeURIComponent(id)).then(function (r) { return r.json(); }).then(function (j) {
+        if (!timer) return;
+        if (j && j.ok && j.state === 'done') { done(); show(j.result); }
+        else if (!j || !j.ok) { done(); line.className = 'err'; line.textContent = (j && j.error) || 'The service was lost. Try once more.'; }
+      }).catch(function () { /* try again on the next tick */ });
+    }, 2500);
+  }
+  function done() { if (timer) { clearInterval(timer); timer = null; } go.disabled = false; go.textContent = 'Hold the service'; }
+
+  form.addEventListener('submit', function (e) {
+    e.preventDefault(); err.hidden = true;
+    if (timer) return;
+    if (plan.value.trim().length < 60) { fail('That is too short to bury. Paste the plan or status report itself: a dozen lines is plenty.'); plan.focus(); return; }
+    go.disabled = true; go.textContent = 'The service is under way'; jobId = ''; keptSent = false; usedSampleAtSend = usedSample;
+    fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ plan: plan.value, who: who.value, change: change.value, ended: ended, sample: usedSample }) })
+      .then(function (r) { return r.json(); })
+      .then(function (t) {
+        if (!t || !t.ok) { done(); fail((t && t.error) || 'The front desk did not answer. Try again in a minute.'); return; }
+        if (t.off || !t.id) { done(); out.textContent = ''; add(out, casket(t), el('p', 'err', t.off || 'The chickens are not holding services just now.')); return; }
+        jobId = t.id;
+        fetch(SERVICE, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ id: t.id, ticket: t.ticket }) }).catch(function () {});
+        waitFor(t.id, t);
+      })
+      .catch(function () { done(); fail('The front desk did not answer. Check your connection and try again.'); });
+  });
+})();
+</script>
+</body>
+</html>

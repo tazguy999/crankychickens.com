@@ -36,6 +36,7 @@ outside any run has `run_id: null`.
 | `mission-control` | `mission-control.html` |
 | `candling` | the Candling checker; set on the server, never by the client |
 | `coop-support` | Coop Support (Reboot's answers); set on the server, never by the client |
+| `gantt-funeral` | The Gantt Funeral (the funeral and the outcome spec); set on the server, never by the client |
 | `ci` | a scripted or automated run |
 | `unknown` | the request carried no door, or one not in this list |
 
@@ -128,7 +129,7 @@ no field takes free text.
 
 **Skill names** (call records): `write-spec`, `type-resolution`, `sprite-gen`, `feature-build`,
 `orbital`, `new-screen`, `config-entry`, `episode-draft`, `build-it`, `submission-interpret`,
-`scribe-brief`, `scribe-chat`, `config-gen`, `jaguar-review`, `reboot-answer`, `other`.
+`scribe-brief`, `scribe-chat`, `config-gen`, `jaguar-review`, `reboot-answer`, `funeral-spec`, `other`.
 
 **Step names** (call records): `interpret`, `generate`, `generate-2`, `generate-new`, `repair`,
 `review`, `act`, `patch`, `brief`, `chat`, `other`.
@@ -169,6 +170,7 @@ Skill and step names in use: `nick` → `config-gen` / `generate`, `generate-2`;
 `portal:dragon-scribe` → `scribe-brief` / `brief`, `scribe-chat` / `chat`, `write-spec` / `generate`;
 `candling` → `jaguar-review` / `review`.
 `coop-support` → `reboot-answer` / `generate`. Its cost covers model tokens only; the per-search fee is not in the record.
+`gantt-funeral` → `funeral-spec` / `generate`.
 `mission-control` → `write-spec` / `interpret`; `sprite-gen` / `generate-new`, `generate`, `repair`, `review`;
 `orbital` / `generate`; `new-screen` / `generate`; `config-entry` / `generate`; `episode-draft` / `act`;
 `build-it` / `patch`. `type-resolution` and `feature-build` make no model call today, so they have

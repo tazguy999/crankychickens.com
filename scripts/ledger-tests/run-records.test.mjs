@@ -1132,7 +1132,7 @@ test('The browser tags a model call with other when the skill or step is not one
   assert.equal(payload.run_id, null);
 });
 
-test('Every skill and step name the pages, the Candling checker and Coop Support use is on the server\'s lists, and nothing else is', async () => {
+test('Every skill and step name the pages, the Candling checker, Coop Support and the Gantt Funeral use is on the server\'s lists, and nothing else is', async () => {
   // Gather the Party
   const { createRequire } = await import('node:module');
   const ledger = createRequire(import.meta.url)('../../netlify/functions/lib/ledger.js');
@@ -1144,13 +1144,13 @@ test('Every skill and step name the pages, the Candling checker and Coop Support
     for (const m of read(page).matchAll(/meta:\{door:'[^']+',skill:'([^']+)',step:'([^']+)'\}/g)) { used.skills.add(m[1]); used.steps.add(m[2]); }
   }
   for (const m of read('mission-control.html').matchAll(/ledgerMeta\('([^']+)','([^']+)'\)/g)) { used.skills.add(m[1]); used.steps.add(m[2]); }
-  for (const f of ['netlify/functions/candle.mjs', 'netlify/functions/coop-support-background.mjs']) {
+  for (const f of ['netlify/functions/candle.mjs', 'netlify/functions/coop-support-background.mjs', 'netlify/functions/gantt-funeral-background.mjs']) {
     for (const m of read(f).matchAll(/skill: '([^']+)', step: '([^']+)'/g)) { used.skills.add(m[1]); used.steps.add(m[2]); }
   }
   for (const s of PIPELINE_STEPS) used.skills.add(s);        // type-resolution and feature-build: run-record skills with no model call
 
   // Claim the Treasure
-  assert.equal(used.skills.size, 15, 'the scan found the fifteen skill names');
+  assert.equal(used.skills.size, 16, 'the scan found the sixteen skill names');
   assert.deepEqual([...ledger.CALL_SKILLS].sort(), [...used.skills, 'other'].sort());
   assert.deepEqual([...ledger.CALL_STEPS].sort(), [...used.steps, 'other'].sort());
   const lib = loadRunLib();
