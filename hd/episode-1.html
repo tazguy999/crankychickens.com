@@ -130,9 +130,9 @@ let PW=1280,PH=720;
 let voicesOn=true,lastSpokenLine=null;
 // ══ TV MODE ══ a TV browser (or ?tv=1): full-screen picture, remote keys, recorded voices, lighter picture
 let TV=false;
-try{TV=/[?&]tv=1/.test(location.search)||sessionStorage.getItem('cc_tv')==='1'||/SMART-TV|SmartTV|Tizen|Web0S|WebOS|NetCast|BRAVIA|HbbTV|VIDAA|AFT[A-Z]|Android TV|GoogleTV|CrKey|Viera|PhilipsTV|Hisense/i.test(navigator.userAgent);}catch(e){}
+try{TV=/[?&]tv=1/.test(location.search)||/SMART-TV|SmartTV|Tizen|Web0S|WebOS|NetCast|BRAVIA|HbbTV|VIDAA|AFT[A-Z]|Android TV|GoogleTV|CrKey|Viera|PhilipsTV|Hisense/i.test(navigator.userAgent);}catch(e){}
 if(/[?&]tv=0/.test(location.search))TV=false;
-try{if(TV)sessionStorage.setItem('cc_tv','1');else sessionStorage.removeItem('cc_tv');}catch(e){}
+try{sessionStorage.removeItem('cc_tv');}catch(e){}   // TV mode no longer sticks to a tab: it comes from the TV itself or from ?tv=1 on this address
 if(TV)document.documentElement.className+=' tv';
 
 // ══ VOICE ENGINE (Web Speech API) ══
@@ -195,7 +195,9 @@ const VO_DIR='/hd/audio/episode-1/';
 const VO={"0-0":3.77,"0-1":3.44,"0-3":1.32,"2-0":4.88,"2-2":1.75,"2-4":3.79,"3-0":1.95,"3-1":4.13,"3-2":1.67,"3-3":2.68,"3-4":1.8,"3-5":1.17,"4-0":1.47,"4-1":1.82,"4-2":1.4,"4-3":3.23,"5-0":4.01,"5-1":1.17,"5-3":1.43,"6-0":0.92,"6-1":0.81,"6-2":1.61,"6-3":1.14,"6-4":3.63,"6-5":1.6,"7-0":2.6,"7-1":1.19,"7-2":1.42,"8-0":1.07,"8-1":3.22,"8-2":1.84,"9-0":3.88,"9-1":1.19,"9-2":1.5,"10-0":1.29,"10-1":5.88,"10-2":3.65,"11-0":2.47,"11-1":1.4,"11-2":4.28,"11-3":3.45,"11-4":1.22,"11-5":1.55,"12-0":3.63,"12-1":1.11,"13-1":4.24,"13-3":0.69,"14-0":1.94,"14-1":1.11,"15-0":2.84,"15-1":1.36,"15-2":1.64,"15-3":1.85,"16-0":3.64,"16-1":3.0,"16-3":0.98,"16-4":1.53,"16-5":2.12,"16-6":2.21,"17-0":1.52,"17-1":2.16,"17-3":1.06,"17-4":1.19,"17-5":1.49,"17-6":1.84,"18-0":1.35,"18-1":1.66,"18-2":1.56,"19-0":2.75,"19-2":1.5,"19-3":1.79,"20-0":1.29,"20-1":1.91,"20-2":1.38,"21-0":2.47,"21-1":0.86,"21-2":2.43,"21-3":1.22,"21-4":1.54,"22-0":0.82,"22-1":1.76,"22-2":1.38,"22-4":2.23,"22-5":2.29,"22-6":2.96,"23-0":0.94,"23-1":1.81,"23-2":1.22,"23-3":1.78,"23-4":0.75,"24-0":1.56,"24-1":1.5,"24-2":1.58,"24-3":3.2,"24-4":1.89,"24-5":1.61,"24-6":1.56,"25-0":0.93,"25-1":4.47,"25-2":4.2,"26-0":3.32,"26-1":1.67,"26-2":1.47,"26-3":0.7,"27-0":2.09,"27-1":2.26,"27-2":1.44,"27-3":1.83,"27-4":3.55,"27-5":0.69,"28-0":1.41,"28-1":1.39,"28-2":1.12,"28-3":1.69,"29-0":0.86,"29-1":0.9,"29-3":3.03,"29-4":1.43,"29-5":0.56,"30-0":1.54,"30-1":1.21,"31-0":2.34,"31-1":4.05,"31-2":4.15,"31-3":1.93,"31-4":1.6,"32-0":1.75,"32-2":2.74,"32-3":3.59,"32-5":1.86,"33-0":3.22,"33-1":4.27,"33-2":3.12,"33-3":1.02,"34-1":2.09,"34-2":2.98,"34-3":0.71,"34-4":1.73,"35-0":1.64,"35-1":0.88,"35-2":1.72,"35-3":0.86,"35-4":1.76,"35-5":1.45,"35-6":1.25,"35-7":3.27,"35-8":0.69,"36-0":2.13,"36-2":0.9,"36-3":3.43,"36-4":2.93,"36-5":2.11,"37-0":4.46,"37-1":1.95,"37-2":2.77,"37-3":0.61,"37-4":0.73,"37-5":0.7,"38-0":1.7,"38-1":1.42};            // "scene-line": seconds, for every recorded line
 const voBuf={},voBusy={};let voSrc=null,voEndAt=0,voBus=null,voWait=null;
 let voicePref=null;try{voicePref=(/[?&]voices=(studio|device|off)/.exec(location.search)||[])[1]||localStorage.getItem('cc_hd_voices');}catch(e){}
-function deviceVoicesOK(){return ('speechSynthesis' in window)&&voicePool.length>0;}
+// A phone, tablet or computer has its own voices even when the browser has not listed them yet (the list often arrives late or empty).
+const KNOWN_TALKER=/Android|iPhone|iPad|iPod|Macintosh|Mac OS X|Windows NT|CrOS/i.test(navigator.userAgent)&&!/SMART-TV|SmartTV|Tizen|Web0S|WebOS|NetCast|BRAVIA|HbbTV|VIDAA|AFT[A-Z]|Android TV|GoogleTV|CrKey|Viera|PhilipsTV|Hisense/i.test(navigator.userAgent);
+function deviceVoicesOK(){return ('speechSynthesis' in window)&&!!window.speechSynthesis&&(voicePool.length>0||KNOWN_TALKER);}
 function voiceMode(){
   if(voicePref==='off')return 'off';
   if(voicePref==='studio')return 'studio';
@@ -1131,9 +1133,9 @@ function toggle(){ac();if(T>=TOTAL)T=0;setPlaying(!playing);}
 function jump(t){T=Math.max(0,Math.min(TOTAL-0.01,t));stopSpeech();voStop();lastSpokenLine=null;SC.forEach(s=>{(s.events||[]).forEach(ev=>ev._fired=T-s.start>ev.t);});}
 playBtn.addEventListener('click',toggle);big.addEventListener('click',toggle);C.addEventListener('click',toggle);
 const voiceBtn=document.getElementById('voiceBtn'),muteBtn=document.getElementById('muteBtn'),ccBtn=document.getElementById('ccBtn'),fsBtn=document.getElementById('fsBtn'),stage=document.getElementById('stage');
-function voiceLabel(){const m=voiceMode();voiceBtn.textContent='VOICES: '+(m==='off'?'OFF':m==='studio'?'STUDIO':'DEVICE');voiceBtn.classList.toggle('off',m==='off');}
+function voiceLabel(){const m=voiceMode();voiceBtn.textContent='VOICES: '+(m==='off'?'OFF':m==='studio'?'STUDIO':'ORIGINAL');voiceBtn.classList.toggle('off',m==='off');}
 voiceBtn.addEventListener('click',()=>{
-  const order=deviceVoicesOK()&&!TV?['device','studio','off']:['studio','off'];
+  const order=deviceVoicesOK()?['device','studio','off']:['studio','off'];
   voicePref=order[(order.indexOf(voiceMode())+1)%order.length];
   try{localStorage.setItem('cc_hd_voices',voicePref);}catch(e){}
   stopSpeech();voStop();lastSpokenLine=null;voiceLabel();
@@ -1179,7 +1181,7 @@ document.addEventListener('keydown',e=>{
   showBar();
   if(k===10009||k===461||key==='Escape'||key==='GoBack'||key==='BrowserBack'){
     if(inBar&&TV){f.blur();e.preventDefault();return;}
-    if(TV){e.preventDefault();location.href='/hd/';}
+    if(TV){e.preventDefault();location.href='/hd/?tv=1';}
     return;
   }
   if(k===415){e.preventDefault();if(!playing)toggle();return;}

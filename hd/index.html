@@ -93,9 +93,10 @@ h2{font-size:13px;letter-spacing:2.5px;color:rgba(255,226,190,0.6);margin:30px 0
 <script>
 // Remote control: Up and Down walk through the links, OK opens one, Back goes home.
 (function(){
-  var TV=false;try{TV=/[?&]tv=1/.test(location.search)||sessionStorage.getItem('cc_tv')==='1'||/SMART-TV|SmartTV|Tizen|Web0S|WebOS|NetCast|BRAVIA|HbbTV|VIDAA|AFT[A-Z]|Android TV|GoogleTV|CrKey|Viera|PhilipsTV|Hisense/i.test(navigator.userAgent);if(TV)sessionStorage.setItem('cc_tv','1');}catch(e){}
+  var TV=false;try{sessionStorage.removeItem('cc_tv');TV=/[?&]tv=1/.test(location.search)||/SMART-TV|SmartTV|Tizen|Web0S|WebOS|NetCast|BRAVIA|HbbTV|VIDAA|AFT[A-Z]|Android TV|GoogleTV|CrKey|Viera|PhilipsTV|Hisense/i.test(navigator.userAgent);}catch(e){}
   if(TV)document.documentElement.className+=' tv';
   var links=Array.prototype.slice.call(document.querySelectorAll('a.feature,a.row'));
+  if(TV){var f=document.querySelector('a.feature');if(f)f.href=f.getAttribute('href')+'?tv=1';}
   if(TV&&links[0])links[0].focus();
   document.addEventListener('keydown',function(e){
     var k=e.keyCode,i=links.indexOf(document.activeElement);
