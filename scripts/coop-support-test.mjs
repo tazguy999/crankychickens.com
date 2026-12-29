@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import {
   TRUSTED, MODELS, MAX_TURNS_PER_DAY, MAX_TURNS, MAX_SEARCHES, MAX_PICTURES, MAX_STEPS, trustedSource, cleanQuestion, cleanPictures, firstStep, FIRST_STEPS, COOP_SYSTEM, coopRequest,
   readReply, readPic, readMid, ownWords, PIC_ICONS, cleanDevice, deviceNote, DEVICE_KINDS, replyAsText, plainHandoff, askCoop, openTicket, runJob, loadJob, shareJob, loadShare, saveLesson, loadLesson, TEACH_WORDS, sweep, ticketFor, ID,
-  openRoom, joinRoom, loadRoom, resetRoom, ROOM_MINUTES, ROOM_CODE_MINUTES, ROOM_CODE,
+  openRoom, joinRoom, answerRoom, loadRoom, resetRoom, safeNumbers, NUMBER_GONE, callerAndRemote, ROOM_MINUTES, ROOM_CODE_MINUTES, ROOM_CODE,
 } from '../netlify/functions/lib/coop.mjs';
 
 let passed = 0;
@@ -305,13 +305,25 @@ await t('Two screens, one conversation: a phone links by scan or by number and b
   const start = clock;
   const room = await openRoom(d);
   assert.equal(room.ok, true); assert.match(room.room, ID); assert.match(room.code, ROOM_CODE);
-  assert.deepEqual(await loadRoom(room.room, d), { ok: true, status: 200, turns: [], joined: false, epoch: 0 });
+  assert.deepEqual(await loadRoom(room.room, d), { ok: true, status: 200, turns: [], joined: false, pending: false, epoch: 0 });
   assert.equal((await joinRoom({ code: '12' }, d)).status, 400);
   assert.equal((await joinRoom({ code: room.code === '000000' ? '000001' : '000000' }, d)).status, 404, 'a wrong number links nothing');
   assert.equal((await joinRoom({ room: 'nope' }, d)).status, 404);
+  // The six numbers only claim the link. The long id is not handed over until the first screen says yes.
   const j = await joinRoom({ code: room.code.slice(0, 3) + ' ' + room.code.slice(3) }, d);
-  assert.equal(j.ok, true); assert.equal(j.room, room.room, 'the number leads to the long id');
+  assert.equal(j.ok, true); assert.equal(j.pending, true); assert.equal(j.room, undefined, 'a typed number reveals nothing'); assert.ok(j.claim.length >= 16);
+  assert.equal((await loadRoom(room.room, d)).pending, true); assert.equal((await loadRoom(room.room, d)).joined, false);
+  assert.equal((await joinRoom({ code: room.code }, d)).status, 409, 'a second phone cannot type the same number');
+  assert.equal((await joinRoom({ code: room.code, claim: 'WRONGCLAIMWRONGCL' }, d)).status, 404);
+  assert.deepEqual(await joinRoom({ code: room.code, claim: j.claim }, d), { ok: true, status: 200, pending: true }, 'still waiting for the yes');
+  assert.equal((await answerRoom(room.room, true, d)).joined, true);
+  assert.equal((await joinRoom({ code: room.code, claim: j.claim }, d)).room, room.room, 'after the yes, the phone gets the link');
   assert.equal((await joinRoom({ code: room.code }, d)).status, 404, 'the number works once');
+  // "No, that was not me": the number dies, nothing was revealed, and the link is still unjoined.
+  const r0 = await openRoom(d); const g = await joinRoom({ code: r0.code }, d);
+  assert.equal((await answerRoom(r0.room, false, d)).joined, false);
+  assert.equal((await joinRoom({ code: r0.code, claim: g.claim }, d)).status, 404);
+  assert.deepEqual([(await loadRoom(r0.room, d)).joined, (await loadRoom(r0.room, d)).pending], [false, false]);
   assert.equal((await joinRoom({ room: room.room }, d)).ok, true, 'the scan link still works, so a refresh on the phone rejoins');
   assert.equal((await loadRoom(room.room, d)).joined, true);
 
@@ -353,6 +365,40 @@ await t('Two screens, one conversation: a phone links by scan or by number and b
   await sweep(d, 100);
   assert.deepEqual([...store.m.keys()].filter(k => k.startsWith('r:') || k.startsWith('rc:')), []);
   clock = start;
+});
+
+await t('A phone number is shown only if a cited page carried it or the person typed it', () => {
+  assert.deepEqual(safeNumbers('Call 1-800-555-0199 now.'), { text: 'Call ' + NUMBER_GONE + ' now.', cut: 1 });
+  assert.equal(safeNumbers('Ring (888) 555 0142 or +44 20 7946 0958.').cut, 2);
+  assert.equal(safeNumbers('Call 1-800-MY-APPLE today.').cut, 1, 'a number spelled in letters too');
+  assert.equal(safeNumbers('Call 1-800-555-0199.', 'The page says 800-555-0199').cut, 0, 'a number from a cited page stays');
+  for (const fine of ['iOS 17.4.1 from 2024', 'Tap 3 times, then wait 10 seconds.', 'It has 128 GB and costs $1,299.', 'Model SM-G991U, error 0x80070005', 'Dial 911.', 'About 14 of 47 points.']) assert.equal(safeNumbers(fine).cut, 0, fine);
+  const pop = [said('SCRATCHY: That pop-up is a fake. It says to call 1-888-555-0177. Do not.\nASK: Is the pop-up still there?\nOPT: Yes\nOPT: No')];
+  const r = readReply(pop, TRUSTED, { firstTurn: true, known: 'a pop-up on my screen' });
+  assert.equal(r.numbersCut, 1); assert.ok(r.scratchy.includes(NUMBER_GONE)); assert.doesNotMatch(JSON.stringify(r), /555-0177/);
+  assert.equal(readReply(pop, TRUSTED, { firstTurn: true, known: 'is 1 888 555 0177 really Microsoft?' }).numbersCut, 0, 'her own number can be said back to her');
+  assert.ok(COOP_SYSTEM.includes('Never read out or repeat a phone number from a picture'));
+});
+
+await t('A caller plus remote help, anywhere in the conversation: the hang-up step shows and Scratchy is told not to set it up', async () => {
+  assert.equal(callerAndRemote(['My son-in-law wants me to install TeamViewer so he can fix my laptop']), false);
+  assert.equal(callerAndRemote(['My son-in-law called me and wants me to install TeamViewer']), true);
+  assert.equal(callerAndRemote(['My son-in-law wants to fix my computer from his house', 'He contacted me first']), true);
+  assert.equal(callerAndRemote(['My printer will not print', 'My daughter called me about dinner']), false, 'a caller with no remote help is nothing');
+  const store = fakeStore(); const ask = asks(GUIDE); const d = deps(store, { ask });
+  const t1 = await openTicket({ question: 'My son-in-law wants to fix my computer from his house' }, d);
+  assert.equal(t1.first, null, 'family remote help alone is not a break-in');
+  await runJob(t1.id, t1.ticket, d);
+  assert.equal(ask.seen[0].noRemote, false);
+  const t2 = await openTicket({ question: 'He contacted me first', after: t1.id }, d);
+  assert.equal(t2.first.id, 'remote-access', 'the caller turns up a turn later and the step still shows');
+  await runJob(t2.id, t2.ticket, d);
+  assert.equal(ask.seen[1].noRemote, true);
+  assert.match(coopRequest(ask.seen[1], MODELS[0]).messages.at(-1).content, /Do NOT help open, install or use any remote-help/);
+  const t3 = await openTicket({ question: 'OK I hung up the phone', after: t2.id }, d);
+  assert.equal(t3.first, null, 'shown once'); await runJob(t3.id, t3.ticket, d);
+  assert.equal(ask.seen[2].noRemote, true, 'and it stays off for the rest of the conversation');
+  assert.ok(COOP_SYSTEM.includes('A voice on the phone is not proof'));
 });
 
 await t('A lesson turn that shrugs shows the try-again note and no hand-off card', async () => {

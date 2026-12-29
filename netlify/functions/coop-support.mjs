@@ -17,7 +17,10 @@
 //  POST /.netlify/functions/coop-support   {action:'save-lesson', job} → {ok, id, title}   (kept a year)
 //  GET  /.netlify/functions/coop-support?lesson=ID                → {ok, lesson, topic, savedAt}
 //  POST /.netlify/functions/coop-support   {action:'room', after?} → {ok, room, code}   link a phone: a long id for the scan code, six digits to type
-//  POST /.netlify/functions/coop-support   {action:'join', room | code} → {ok, room}
+//  POST /.netlify/functions/coop-support   {action:'join', room} → {ok, room}          the scan link: links at once
+//  POST /.netlify/functions/coop-support   {action:'join', code} → {ok, pending, claim} the six numbers: only a claim, until the first screen says yes
+//  POST /.netlify/functions/coop-support   {action:'join', code, claim} → {ok, pending} or {ok, room}
+//  POST /.netlify/functions/coop-support   {action:'answer', room, yes} → {ok, joined}  the first screen's answer to "Was that you?"
 //  POST /.netlify/functions/coop-support   {action:'reset', room} → {ok, epoch}        start over on both screens
 //  GET  /.netlify/functions/coop-support?room=ID                  → {ok, turns:[job ids], joined, epoch}
 //       A question sent with {room} follows the room's last turn, so both screens share one conversation.
@@ -26,7 +29,7 @@
 //  What is kept: each turn and its reply for an hour, so the page can collect it and the next turn can follow
 //  it. Pictures only until the model has replied. A shared answer for 48 hours. Nothing else. The rules for what Reboot may say are in lib/coop.mjs.
 // ─────────────────────────────────────────────────────────────
-import { openTicket, openRoom, joinRoom, loadRoom, resetRoom, loadJob, shareJob, loadShare, saveLesson, loadLesson, secretKey, coopStore, MAX_QUESTION, MAX_PICTURES, MAX_PICTURE_CHARS } from './lib/coop.mjs';
+import { openTicket, openRoom, joinRoom, answerRoom, loadRoom, resetRoom, loadJob, shareJob, loadShare, saveLesson, loadLesson, secretKey, coopStore, MAX_QUESTION, MAX_PICTURES, MAX_PICTURE_CHARS } from './lib/coop.mjs';
 
 const ALLOWED_ORIGINS = new Set(['https://hatch.crankychickens.com', 'https://crankychickens.com', 'https://www.crankychickens.com']);
 const json = (o, status = 200, origin = '') => new Response(JSON.stringify(o), {
@@ -75,10 +78,10 @@ export default async (req, context) => {
     try { const r = await shareJob(body.job, await deps()); return json(r, r.status, origin); }
     catch { return json({ ok: false, error: 'The answer could not be saved just now.' }, 500, origin); }
   }
-  if (body.action === 'room' || body.action === 'join' || body.action === 'reset') {
+  if (body.action === 'room' || body.action === 'join' || body.action === 'reset' || body.action === 'answer') {
     // Joining by number is guessable in principle (six digits, fifteen minutes, one use), so it gets the tightest limit.
-    if (limited('room:' + ip, body.action === 'join' ? 8 : 6)) return json({ ok: false, error: 'Slow down a little. Try again in a minute.' }, 429, origin);
-    try { const d = await deps(); const r = body.action === 'room' ? await openRoom(d, body.after) : body.action === 'join' ? await joinRoom({ room: body.room, code: body.code }, d) : await resetRoom(body.room, d); return json(r, r.status, origin); }
+    if (limited((body.action === 'join' && body.claim == null ? 'join:' : body.action === 'join' ? 'claim:' : 'room:') + ip, body.action === 'join' ? (body.claim == null ? 8 : 80) : 6)) return json({ ok: false, error: 'Slow down a little. Try again in a minute.' }, 429, origin);
+    try { const d = await deps(); const r = body.action === 'room' ? await openRoom(d, body.after) : body.action === 'join' ? await joinRoom({ room: body.room, code: body.code, claim: body.claim }, d) : body.action === 'answer' ? await answerRoom(body.room, body.yes === true, d) : await resetRoom(body.room, d); return json(r, r.status, origin); }
     catch { return json({ ok: false, error: 'The two screens could not be linked just now.' }, 500, origin); }
   }
   if (body.action === 'save-lesson') {

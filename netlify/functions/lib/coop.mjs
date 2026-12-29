@@ -123,6 +123,14 @@ const FTC_SCAMMED = { url: 'https://consumer.ftc.gov/articles/what-do-if-you-wer
 const FTC_REPORT = { url: 'https://reportfraud.ftc.gov/', title: 'FTC: ReportFraud.ftc.gov' };
 const KNOWN_HELPER = /\b(my|our) (son|daughter|grand ?(son|daughter|kid|child)|nephew|niece|husband|wife|partner|brother|sister|dad|father|mom|mother|uncle|aunt|cousin|friend|neighbou?r|kid|child|family|(son|daughter|brother|sister|father|mother)[- ]in[- ]law)\b|\bin my family\b|\bfamily member\b/i;
 const STRANGER_SIGNS = /\b(called me|phoned me|rang me|a call from|pop-?up|microsoft|apple support|geek squad|amazon|bank|refund|gift cards?|bitcoin|crypto|wire|pay(ment|ing)?|paid|virus|infected|stranger|do(n't| not) know (him|her|them)|never met|says (he|she) is|claim(s|ing|ed))\b/i;
+// Remote help and a caller never go together. If anywhere in the conversation someone called, texted or contacted
+// them first, the chickens do not help open or install a remote-help program, whoever the caller says he is.
+const REMOTE_WORDS = /\b(remote (access|control|desktop|help|session|support)|anydesk|teamviewer|quick assist|chrome remote|logmein|screen ?shar(e|ing) (with|so)|control (of )?(my|the) (computer|pc|laptop|mac|screen|phone)|(fix|work on|look at|get into|see) (it|my \w+|the \w+) from (his|her|their) (house|home|office|end))\b/i;
+const CALLER_SIGNS = /\b((he|she|they|someone|somebody|a (man|woman|guy|person|lady))\s+(just\s+)?(called|phoned|rang|texted|messaged|emailed|contacted)|(called|phoned|rang|texted|messaged|emailed) me\b|contacted me first|a (phone )?call from|is on the phone|on the phone (with|right now)|out of the blue|says (he|she) is|said (he|she) (is|was))/i;
+export function callerAndRemote(texts) {
+  const all = texts.filter(Boolean).join(' \n ');
+  return REMOTE_WORDS.test(all) && CALLER_SIGNS.test(all);
+}
 export const FIRST_STEPS = [
   {
     id: 'remote-access',
@@ -242,6 +250,8 @@ This is normal and good. Someone they know, who they asked for help, wants to se
 - Look up the built-in way for their device on the maker's own support pages before anything that needs a download. If the helper has named a program, help with that one, and say that the program should come from its maker and nowhere else.
 - Tell them the two things that keep it safe: they watch the screen the whole time, and they close the program when the helper is done.
 - A stranger who called, a pop-up with a phone number, or anyone asking for money or a code is the opposite case. Stop them.
+- If anyone called, texted or contacted them FIRST about this, even someone who says he is family, do not set up remote help in this conversation. A voice on the phone is not proof. They hang up and ring that person on a number they already had.
+- Never read out or repeat a phone number from a picture, a pop-up, an email or a text. The only safe numbers are the one printed on their card, their bill or the device, and one from a page you looked up.
 
 ASK BEFORE YOU GUIDE
 You almost never know enough from the first message. Before any steps, Scratchy finds out what he needs, one question at a time, with answers they can tap. Ask about things they can see or remember, never things they would have to know: "Is there a picture of an apple on the back of the phone?" not "Is it an iPhone?". For backing up photos he would ask where the photos are now, then where they usually look at their photos. Ask only what would change the steps. Often that is one question, sometimes none. If their message already names the device and what they want, do not ask anything: search and give the steps in that same reply. A question always goes on an ASK line with OPT lines under it, never inside a SCRATCHY line. Never more than three questions. Do not ask what they already told you. If seeing their screen would help, tell them they can press "Add a picture or video" and show you, or describe it in their own words.
@@ -352,7 +362,8 @@ export function coopRequest(turn, model, list = TRUSTED) {
   const first = turn.first ? '\n\n(The page already shows this person ready-written first steps under the heading "' + turn.first.title + '". Do not repeat them. Say what comes after.)' : '';
   const teach = turn.teach ? ' [They tapped "Teach me why". Write THE LESSON now, about their question and the fix above, in the lesson\'s lines and nothing else. ' + (turn.searchedBefore ? 'You already looked this up earlier in this conversation, so write it now.' : 'Search once first if you need to.') + ' Do not refuse, shrug or hand off: a short, careful lesson is always possible.]' : '';
   const eyes = turn.paired && !turn.teach ? ' [Their phone is linked to this conversation as a camera. When seeing a screen would help, ask in plain words: "Pick up your phone, point it at the screen, and tap Take a picture." A picture they send is most likely that phone looking at another screen, so glare and a tilted angle are normal.]' : '';
-  const words = ((turn.history || []).length ? '' : note) + (turn.question || '(a picture, no words)') + picturesNote(pics.length, turn.video) + first + teach + eyes;
+  const guard = turn.noRemote && !turn.teach ? ' [In this conversation someone called, texted or contacted them first. Do NOT help open, install or use any remote-help or screen-sharing program in this conversation, whoever the caller says he is. Say why in one plain line, then say to hang up and ring that person on a number they already had. You can still help with the original problem in other ways.]' : '';
+  const words = ((turn.history || []).length ? '' : note) + (turn.question || '(a picture, no words)') + picturesNote(pics.length, turn.video) + first + teach + eyes + guard;
   messages.push({ role: 'user', content: pics.length ? [...pics.map(data => ({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data } })), { type: 'text', text: words }] : words });
   return {
     // Thinking is on by default for these models and counts against max_tokens. On the first live run it used the
@@ -399,6 +410,35 @@ export function ownWords(text, quoted = [], run = 9) {
     return true;
   });
   return keep.join(' ');
+}
+
+// A phone number in the chickens' words is the classic way a scam reaches someone: a pop-up says "call this number",
+// she photographs it, and the model reads it back. So a number is shown only if a page he cited carried it or the
+// person typed it themselves. Anything else is replaced, and the page says a number was left out.
+const PHONE = /(?<![A-Za-z0-9])(?:(?:\+?\d{1,3}[\s.-]?)?(?:\(\d{2,4}\)|\d{2,4})[\s.-]?\d{3,4}[\s.-]?\d{3,4}(?!\d)|1?[\s.-]?8(?:00|33|44|55|66|77|88)[\s.-]?[A-Z0-9][A-Z0-9-]{5,}\b)/gi;
+const digitsOf = s => String(s).replace(/[^0-9]/g, '');
+export const NUMBER_GONE = '(a phone number was left out)';
+export function safeNumbers(text, allowed = '') {
+  const ok = digitsOf(allowed);
+  let cut = 0;
+  const out = String(text).replace(PHONE, (m) => {
+    const d = digitsOf(m);
+    const lettered = /[A-Za-z]/.test(m) && m.replace(/[^A-Za-z0-9]/g, '').length >= 10;   // 1-800-MY-APPLE
+    if (d.length < 10 && !lettered) return m;   // too short to be a phone number
+    if (d.length >= 7 && ok.includes(d.replace(/^1(?=\d{10}$)/, ''))) return m;
+    cut++; return NUMBER_GONE;
+  });
+  return { text: out, cut };
+}
+function scrubNumbers(out, allowed) {
+  let cut = 0;
+  const fix = (t) => { if (typeof t !== 'string' || !t) return t; const r = safeNumbers(t, allowed); cut += r.cut; return r.text; };
+  for (const k of ['reboot', 'scratchy', 'ask', 'wrong', 'done', 'shrug']) out[k] = fix(out[k]);
+  out.options = out.options.map(fix);
+  for (const st of out.steps) { st.text = fix(st.text); st.see = fix(st.see); }
+  if (out.handoff) { for (const k of ['who', 'why', 'say']) out.handoff[k] = fix(out.handoff[k]); out.handoff.bring = (out.handoff.bring || []).map(fix); }
+  if (out.lesson) { for (const k of ['title', 'intro', 'next', 'outro']) out.lesson[k] = fix(out.lesson[k]); for (const w of out.lesson.whys) { w.why = fix(w.why); w.because = fix(w.because); } }
+  out.numbersCut = cut;
 }
 
 // The middle of the lesson stage, read strictly. Returns one of
@@ -554,6 +594,7 @@ export function readReply(content, list = TRUSTED, opts = {}) {
   // The listed pages his search returned, for when no step could be tied to one: the reader can still see where he looked.
   out.looked = [];
   if (out.steps.length && !out.sources.length) for (const [url, title] of returned) { const src = trustedSource(url, list); if (src && out.looked.length < 4) out.looked.push({ url, title: tidy(title || src.who, 140), who: src.who, kind: src.kind }); }
+  scrubNumbers(out, quoted.join(' ') + ' ' + (opts.known || ''));
   out.empty = !(out.reboot || out.scratchy || out.steps.length || out.ask || out.done || out.shrug || out.handoff || out.lesson);
   return out;
 }
@@ -623,7 +664,7 @@ export async function askCoop(turn, deps = {}) {
       if (more.ok && more.data && Array.isArray(more.data.content)) r = { ...more, data: { ...more.data, content: [...r.data.content, ...more.data.content] } };
     }
     if (r.ok && r.data && Array.isArray(r.data.content)) {
-      const reply = readReply(r.data.content, list, { firstTurn: !(turn.history || []).length, searchedBefore: !!turn.searchedBefore, teach: !!turn.teach, known: (turn.history || []).map(h => h.you || '').join(' \n ') });
+      const reply = readReply(r.data.content, list, { firstTurn: !(turn.history || []).length, searchedBefore: !!turn.searchedBefore, teach: !!turn.teach, known: [...(turn.history || []).map(h => h.you || ''), turn.question || ''].join(' \n ') });
       return { reply, model, usage: r.data.usage, cutOff: r.data.stop_reason === 'max_tokens' };
     }
     if (r.timeout) return { skipped: 'The chickens took too long. Reboot says the printer queue was involved.', code: 'timeout', model };
@@ -716,6 +757,9 @@ export async function openTicket(input, deps) {
   const history = prev ? [...prev.history, { you: prev.question, pics: prev.pics || 0, video: !!prev.video, said: prev.said || '' }] : [];
   const shown = prev ? prev.firstShown || [] : [];
   let first = teach ? null : firstStep(q.text);
+  // A caller plus remote help, anywhere in the conversation: the hang-up step shows, and Scratchy is told not to set it up.
+  const noRemote = !!(prev && prev.noRemote) || callerAndRemote([...history.map(h => h.you), q.text]);
+  if (!teach && noRemote && (!first || first.id !== 'remote-access') && !shown.includes('remote-access')) { const f = FIRST_STEPS.find(x => x.id === 'remote-access'); first = { id: f.id, title: f.title, steps: f.steps, links: f.links }; }
   if (first && shown.includes(first.id)) first = null;
   const turn = history.length + 1;
   const base = { ok: true, status: 200, question: q.text, removed: q.removed, first, pics: pictures.length, turn };
@@ -729,7 +773,7 @@ export async function openTicket(input, deps) {
   await deps.store.set('j:' + id, JSON.stringify({
     state: 'ticketed', at: deps.now(), question: q.text, removed: q.removed, first, pics: pictures.length, video: !!inp.video && pictures.length > 0,
     pictures, history, searchedBefore: !!(prev && prev.searched), firstShown: first ? [...shown, first.id] : shown,
-    device: prev ? prev.device || null : cleanDevice(inp.device), teach, paired: !!(linked && linked.joined),
+    device: prev ? prev.device || null : cleanDevice(inp.device), teach, paired: !!(linked && linked.joined), noRemote,
   }));
   if (linked) await deps.store.set('r:' + inp.room, JSON.stringify({ ...linked, turns: [...linked.turns, id] }));
   return { ...base, id, ticket: ticketFor(id, deps.key) };
@@ -744,7 +788,7 @@ export async function runJob(id, ticket, deps) {
   if (deps.now() - job.at > 5 * 60000) return { ok: false, why: 'stale ticket' };
   await deps.store.set('j:' + id, JSON.stringify({ ...job, state: 'working' }));
   let r;
-  try { r = await deps.ask({ question: job.question, first: job.first, history: job.history, pictures: job.pictures, video: job.video, searchedBefore: job.searchedBefore, device: job.device || null, teach: !!job.teach, paired: !!job.paired }); }
+  try { r = await deps.ask({ question: job.question, first: job.first, history: job.history, pictures: job.pictures, video: job.video, searchedBefore: job.searchedBefore, device: job.device || null, teach: !!job.teach, paired: !!job.paired, noRemote: !!job.noRemote }); }
   catch { r = { skipped: 'Scratchy fell off his perch mid-answer. That one is on the chickens.', code: 'fetch_failed' }; }
   let reply = r.reply && !r.reply.empty ? r.reply : null;
   // A lesson turn that came back without a lesson shows only the try-again note: no shrug and no hand-off card,
@@ -790,28 +834,58 @@ export async function openRoom(deps, seed) {
   if (code) await deps.store.set('rc:' + code, JSON.stringify({ room: id, at: deps.now() }));
   return { ok: true, status: 200, room: id, code, minutes: ROOM_CODE_MINUTES };
 }
+// Joining by scan carries the long secret, so it links at once. Joining by the six numbers could in principle be a
+// lucky guess, so it only CLAIMS the link: the first screen asks "Was that you?", and the long id is handed to the
+// phone only after a yes. A stranger who guesses the numbers learns nothing and can do nothing.
+const newClaim = () => { let c = ''; for (let i = 0; i < 16; i++) c += ID_ALPHA[randomInt(ID_ALPHA.length)]; return c; };
+async function readCode(code, deps) {
+  let ptr = null;
+  try { ptr = JSON.parse(await deps.store.get('rc:' + code) || 'null'); } catch { ptr = null; }
+  return ptr && deps.now() - ptr.at <= ROOM_CODE_MINUTES * 60000 ? ptr : null;
+}
+const BAD_CODE = { ok: false, status: 404, error: 'That number is not right, or it has run out. Check the other screen, or press its button for a new one.' };
 export async function joinRoom(input, deps) {
   const inp = input && typeof input === 'object' ? input : {};
-  let id = inp.room, byCode = false;
-  if (id == null) {
-    const code = String(inp.code == null ? '' : inp.code).replace(/[^0-9]/g, '');
-    if (!ROOM_CODE.test(code)) return { ok: false, status: 400, error: 'Type the six numbers shown on the other screen.' };
-    let ptr = null;
-    try { ptr = JSON.parse(await deps.store.get('rc:' + code) || 'null'); } catch { ptr = null; }
-    if (!ptr || deps.now() - ptr.at > ROOM_CODE_MINUTES * 60000) return { ok: false, status: 404, error: 'That number is not right, or it has run out. Check the other screen, or press its button for a new one.' };
-    id = ptr.room; byCode = true;
+  if (inp.room != null) {
+    const room = await readRoom(inp.room, deps);
+    if (!room) return ROOM_GONE;
+    if (room.code) { try { await deps.store.delete('rc:' + room.code); } catch { /* it runs out by itself */ } }
+    await deps.store.set('r:' + inp.room, JSON.stringify({ ...room, joined: true, pending: false, code: '' }));
+    return { ok: true, status: 200, room: inp.room };
   }
+  const code = String(inp.code == null ? '' : inp.code).replace(/[^0-9]/g, '');
+  if (!ROOM_CODE.test(code)) return { ok: false, status: 400, error: 'Type the six numbers shown on the other screen.' };
+  const ptr = await readCode(code, deps);
+  if (!ptr) return BAD_CODE;
+  if (inp.claim != null) {   // the phone asking whether the first screen has said yes
+    if (!ptr.claim || String(inp.claim) !== ptr.claim) return BAD_CODE;
+    const room = await readRoom(ptr.room, deps);
+    if (!room) return ROOM_GONE;
+    if (!room.joined) return { ok: true, status: 200, pending: true };
+    await deps.store.delete('rc:' + code);
+    return { ok: true, status: 200, room: ptr.room };
+  }
+  if (ptr.claim) return { ok: false, status: 409, error: 'A phone has already typed that number. Press the button on the first screen for a new one.' };
+  const room = await readRoom(ptr.room, deps);
+  if (!room) return ROOM_GONE;
+  const claim = newClaim();
+  await deps.store.set('rc:' + code, JSON.stringify({ ...ptr, claim }));
+  await deps.store.set('r:' + ptr.room, JSON.stringify({ ...room, pending: true }));
+  return { ok: true, status: 200, pending: true, claim };
+}
+// The first screen's answer to "Was that you?". No: the number is thrown away and the link stays unjoined.
+export async function answerRoom(id, yes, deps) {
   const room = await readRoom(id, deps);
   if (!room) return ROOM_GONE;
-  if (byCode && room.joined) return { ok: false, status: 409, error: 'A phone is already linked with that number. Press the button on the first screen for a new one.' };
-  if (room.code) { try { await deps.store.delete('rc:' + room.code); } catch { /* it runs out by itself */ } }
-  await deps.store.set('r:' + id, JSON.stringify({ ...room, joined: true, code: '' }));
-  return { ok: true, status: 200, room: id };
+  if (!room.pending) return { ok: true, status: 200, joined: !!room.joined };
+  if (!yes && room.code) { try { await deps.store.delete('rc:' + room.code); } catch { /* it runs out by itself */ } }
+  await deps.store.set('r:' + id, JSON.stringify({ ...room, pending: false, joined: !!yes, code: '' }));
+  return { ok: true, status: 200, joined: !!yes };
 }
 export async function loadRoom(id, deps) {
   const room = await readRoom(id, deps);
   if (!room) return ROOM_GONE;
-  return { ok: true, status: 200, turns: room.turns, joined: !!room.joined, epoch: room.epoch || 0 };
+  return { ok: true, status: 200, turns: room.turns, joined: !!room.joined, pending: !!room.pending, epoch: room.epoch || 0 };
 }
 // Start over, on both screens: the room stays linked and its conversation is emptied.
 export async function resetRoom(id, deps) {
