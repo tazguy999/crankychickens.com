@@ -202,7 +202,8 @@ function voiceMode(){
   if(voicePref==='device'&&deviceVoicesOK())return 'device';
   return (TV||!deviceVoicesOK())?'studio':'device';
 }
-function voUrl(key){const p=key.split('-');return VO_DIR+'s'+('0'+p[0]).slice(-2)+'-'+p[1]+'.mp3';}
+const VO_VER='2';               // bump whenever the clips are re-recorded: phones keep the old files for a week otherwise
+function voUrl(key){const p=key.split('-');return VO_DIR+'s'+('0'+p[0]).slice(-2)+'-'+p[1]+'.mp3?v='+VO_VER;}
 function voLoad(key){
   if(voBuf[key]||voBusy[key]||!VO[key])return;voBusy[key]=1;
   fetch(voUrl(key)).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer();}).then(ab=>new Promise((res,rej)=>{ac().decodeAudioData(ab,res,rej);})).then(b=>{voBuf[key]=b;voBusy[key]=0;}).catch(()=>{voBusy[key]=0;});
