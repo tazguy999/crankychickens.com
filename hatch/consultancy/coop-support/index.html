@@ -841,7 +841,11 @@
     c.appendChild(el('span', 'tag dim', 'How to show me \u00b7 written ahead of time'));
     var steps = el('ol', 'whys'), add = function (t) { steps.appendChild(el('li', '', t)); };
     var go1 = function (label, fn) { var b = el('button', '', label); b.type = 'button'; b.addEventListener('click', fn); var bar = el('div', 'share'); bar.appendChild(b); c.appendChild(bar); };
-    if (role === 'host' && phoneIn) {
+    if (role === 'eyes') {   // on the linked phone, "the screen" is always the other one
+      c.appendChild(el('h3', '', 'Point this phone at it'));
+      add('Tap the button below. Your camera opens.'); add('Point it at the screen with the problem. Get the words in the picture.'); add('Take the picture, then tap \u201cUse Photo\u201d, \u201cOK\u201d or the tick.'); add('That is all. It goes to me by itself.');
+      c.appendChild(steps); go1('Take a picture', function () { $('fileSnap').click(); });
+    } else if (role === 'host' && phoneIn) {
       c.appendChild(el('h3', '', 'Pick up your phone'));
       add('It is already linked to this screen.'); add('Tap \u201cTake a picture\u201d. Your camera opens.'); add('Point it at the screen with the problem. Get the words in the picture, then take it.'); add('That is all. The picture comes to me by itself, and my answer shows up here.');
       c.appendChild(steps);
@@ -1180,7 +1184,7 @@
         p.textContent = ''; p.className = '';
         p.appendChild(el('h3', '', 'Type the six numbers from your other screen'));
         var row = el('div', 'join'), inp = document.createElement('input'), ok = el('button', '', 'Link');
-        inp.type = 'text'; inp.inputMode = 'numeric'; inp.autocomplete = 'one-time-code'; inp.maxLength = 7; inp.setAttribute('aria-label', 'The six numbers from your other screen'); ok.type = 'button';
+        inp.type = 'text'; inp.inputMode = 'numeric'; inp.autocomplete = 'off'; inp.maxLength = 7; inp.setAttribute('aria-label', 'The six numbers from your other screen'); ok.type = 'button';
         var err = el('p', 'err', ''); err.hidden = true;
         var tryIt = function () { ok.disabled = true; joinWith({ action: 'join', code: inp.value }, function (msg) { ok.disabled = false; err.textContent = msg; err.hidden = false; }); };
         ok.addEventListener('click', tryIt); inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); tryIt(); } });
