@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Cranky Chickens: Cast Model Sheet</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:#f6efe0;color:#2a1a10;font-family:system-ui,sans-serif;padding:20px 16px 50px;display:flex;justify-content:center;}
+#wrap{width:100%;max-width:1000px;}
+h1{font-family:'Fredoka One',cursive;font-size:clamp(26px,6vw,44px);line-height:1.05;color:#b3261e;}
+.lede{font-size:15px;line-height:1.55;max-width:660px;margin:10px 0 6px;}
+.rules{margin:14px 0 26px;padding:14px 16px 14px 34px;background:#fff8e8;border:2px solid #2a1a10;border-radius:12px;font-size:14px;line-height:1.6;max-width:700px;}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:14px;}
+.card{background:#fffdf7;border:2px solid #2a1a10;border-radius:14px;overflow:hidden;}
+.card canvas{display:block;width:100%;background:repeating-linear-gradient(0deg,#eef3f6 0 19px,#dbe6ec 19px 20px),#eef3f6;border-bottom:2px solid #2a1a10;}
+.card .tx{padding:12px 14px 14px;}
+.card h2{font-family:'Fredoka One',cursive;font-size:20px;}
+.card code{font-size:12px;color:#7a5a40;}
+.card p{font-size:13px;line-height:1.5;margin-top:6px;}
+.sw{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;}
+.sw span{display:inline-flex;align-items:center;gap:5px;font:11px ui-monospace,monospace;border:1px solid rgba(42,26,16,0.25);border-radius:6px;padding:2px 6px 2px 3px;background:#fff;}
+.sw i{width:14px;height:14px;border-radius:3px;border:1px solid rgba(0,0,0,0.3);display:inline-block;}
+</style>
+</head>
+<body>
+<div id="wrap">
+<h1>THE CAST. ETCHED IN STONE.</h1>
+<p class="lede">These are the Cranky Chickens characters. Each picture below is drawn live by the one canonical file, <code>/brand/cast.js</code>, so this page can never drift from the real thing.</p>
+<ol class="rules">
+<li>Never change a shape, a proportion or a color.</li>
+<li>Bigger or sharper is fine: scale the canvas around the drawing. Do not redraw it.</li>
+<li>No added outlines, shading, eyelashes, tails or new angles. Front view only.</li>
+<li>Backgrounds, props, camera, music and lighting are free to improve.</li>
+<li>A new character gets added to <code>cast.js</code> first, then it is locked too.</li>
+<li>Before a push: <code>python3 scripts/cast-check.py</code>.</li>
+</ol>
+<div class="grid" id="grid"></div>
+</div>
+<canvas id="hidden" width="4" height="4" style="display:none"></canvas>
+<script>var ctx=document.getElementById('hidden').getContext('2d');</script>
+<script src="/brand/cast.js"></script>
+<script>
+var CASTLIST=[
+ {n:'Scratchy',f:'dChicken',h:44,d:'The cranky one. Orange body, red three-point comb, angry red brows that never relax.',c:['#ff9f1c','#ffcc6e','#ff3333','#cc2200','#ff6b00','#e08010','#1a1a2e']},
+ {n:'Pearl',f:'dHen',h:38,d:'The optimist. Cream body, two round pink comb bumps, no brows.',c:['#f8f0e0','#fff8ee','#ff6688','#ffaa33','#e8ddc8','#1a1a2e']},
+ {n:'El Jaguar (Ernesto)',f:'dJaguar',h:54,d:'Tan with five brown spots, pointed ears, a tail that swishes and pupils that circle.',c:['#f4a261','#8b4513','#e07840','#5c3317','#1a1a2e']},
+ {n:'Aunt Barb',f:'dBarb',h:50,d:'Blue dress, grey bun, dot eyes, small smile.',c:['#7799cc','#ffddbb','#ddd8d0','#cc6666','#556688','#1a1a2e']},
+ {n:'Kevin',f:'dKevin',h:28,d:'Brown dog, darker ears, red collar. Tongue out when excited. Only barks.',c:['#a0714a','#7a5030','#cc3333','#332211','#ff8888','#8a5f3d']},
+ {n:'Reginald',f:'dIguana',h:22,d:'Checkpoint iguana. Green, five back spikes, one yellow eye.',c:['#66aa44','#88cc55','#559933','#ffee66','#447722']},
+ {n:'The Crab',f:'dCrab',h:16,d:'Red, two claws, lowercase attitude.',c:['#dd4433','#cc3322','#aa2211','#1a1a2e']},
+ {n:'The Corn',f:'dCorn',h:16,d:'47 pieces. 46 after the incident. Noted. Forever.',c:['#ffcc02','#ffd700','#90e050']}
+];
+var grid=document.getElementById('grid'),cv=[];
+CASTLIST.forEach(function(ch){
+  var card=document.createElement('div');card.className='card';
+  var c=document.createElement('canvas');c.width=580;c.height=360;card.appendChild(c);
+  var tx=document.createElement('div');tx.className='tx';
+  tx.innerHTML='<h2>'+ch.n+'</h2><code>'+ch.f+'()</code><p>'+ch.d+'</p><div class="sw">'+ch.c.map(function(x){return '<span><i style="background:'+x+'"></i>'+x+'</span>';}).join('')+'</div>';
+  card.appendChild(tx);grid.appendChild(card);cv.push({c:c,ch:ch});
+});
+var fr=0;
+function draw(){
+  fr++;
+  cv.forEach(function(o){
+    ctx=o.c.getContext('2d');var ch=o.ch,k=Math.min(5.6,250/ch.h);
+    ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,580,360);
+    ctx.strokeStyle='rgba(42,26,16,0.35)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(30,318);ctx.lineTo(550,318);ctx.stroke();
+    // left: at rest, facing right. right: talking, facing left.
+    [[165,1,false],[415,-1,true]].forEach(function(p){
+      ctx.save();ctx.translate(p[0],318);ctx.scale(k,k);
+      if(ch.f==='dCrab')window[ch.f](0,0,fr);
+      else if(ch.f==='dCorn')window[ch.f](0,-7,0,1);
+      else if(ch.f==='dKevin')window[ch.f](0,0,fr,p[1],p[2]);
+      else window[ch.f](0,0,fr,p[1],p[2],false);
+      ctx.restore();
+    });
+  });
+  requestAnimationFrame(draw);
+}
+draw();
+</script>
+</body>
+</html>
