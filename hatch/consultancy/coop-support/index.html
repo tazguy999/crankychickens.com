@@ -150,6 +150,22 @@
   details.checked summary { cursor: pointer; font-family: 'DM Mono', monospace; font-size: 0.74rem; color: var(--text-dim); padding: 0.3rem 0; }
   footer { border-top: 1px solid var(--border); padding-top: 1.5rem; font-family: 'DM Mono', monospace; font-size: 0.72rem; color: var(--muted); }
   @media (max-width: 520px) { header { grid-template-columns: 1fr; } header canvas { width: 96px; } }
+  /* Linking a phone: the phone becomes Scratchy's eyes */
+  #pair { margin-bottom: 1.1rem; padding: 1rem 1.1rem; border: 1px solid var(--accent); border-radius: 12px; }
+  #pair h3 { font-family: 'Fraunces', Georgia, serif; font-size: 1.25rem; margin: 0 0 0.35rem; }
+  #pair p { margin: 0.35rem 0; }
+  #pair .big { width: 100%; font-size: 1.05rem; padding: 0.95rem 1rem; }
+  #pair .scan { display: flex; gap: 1.1rem; align-items: center; flex-wrap: wrap; margin: 0.7rem 0; }
+  #pair canvas { background: #fff; border-radius: 10px; width: 190px; height: 190px; image-rendering: pixelated; flex: 0 0 auto; }
+  #pair ol { margin: 0; padding-left: 1.2rem; flex: 1 1 14rem; font-size: 1.05rem; }
+  #pair ol li { margin: 0.3rem 0; }
+  #pair .code { font-family: 'DM Mono', ui-monospace, monospace; font-size: 1.7rem; letter-spacing: 0.14em; color: var(--accent); white-space: nowrap; }
+  #pair .join { display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap; margin-top: 0.6rem; }
+  #pair input { font-family: 'DM Mono', ui-monospace, monospace; font-size: 1.6rem; letter-spacing: 0.12em; width: 8.5ch; padding: 0.5rem 0.6rem; background: #0c0c0c; color: var(--text); border: 1px solid var(--accent); border-radius: 8px; }
+  #pair.done { border-color: rgba(255,255,255,0.18); padding: 0.65rem 0.9rem; }
+  #pair.quiet { border: 0; padding: 0; }
+  body.eyes header p, body.eyes section ~ section, body.eyes footer, body.eyes #mine, body.eyes #chips, body.eyes #hint { display: none !important; }
+  body.eyes .composer .tools #snap { flex: 1 1 100%; font-size: 1.2rem; font-weight: 700; padding: 1.15rem 1rem; background: var(--accent); color: #0b0b0b; }
 </style>
 </head>
 <body>
@@ -165,6 +181,7 @@
 
 <section>
   <div class="tool">
+    <div id="pair" hidden></div>
     <div id="mine" hidden></div>
     <div id="out" aria-live="polite"></div>
     <form id="f" class="composer">
@@ -196,6 +213,7 @@
   <p>The person in your family who is &ldquo;good with computers&rdquo; mostly does not know the answer. They ask what you are looking at, they look it up on pages they trust, and they talk you through it. The chickens do the same thing.</p>
   <ul class="plain">
     <li>Reboot and Scratchy are one small AI model. Each thing you send is one turn.</li>
+      <li>You can link your phone to this screen. The phone becomes Scratchy’s eyes: it takes the pictures, and both screens show the same conversation. The page does not use the phone’s camera by itself. Each picture is one you take.</li>
     <li>Scratchy asks before he guides: which device, where things are now, what the screen says. You tap an answer or say it your own way.</li>
     <li>Steps come with a sketch of the screen, with the thing to tap lit up. The sketches are drawn by this page from a small set of plain shapes. They are not photos of your screen.</li>
     <li>Before he gives steps, he must look it up, and he can only search the sources listed below. Each step says which page it came from. A step tied to no page is marked &ldquo;Scratchy's own words&rdquo;.</li>
@@ -235,7 +253,7 @@
 
 <section>
   <h2>The fine print, in normal-size print</h2>
-  <p>What you type, and any picture you add, is sent to Anthropic's model service to be answered. So is the kind of device you are typing on (for example &ldquo;iPhone, Safari&rdquo;), which this page reads from your browser so Scratchy can ask one question fewer. He checks it with you, because it is only a guess. Your words and the reply are kept here for one hour so the conversation can continue. Pictures are deleted here as soon as the chickens have replied to that message. A video never leaves your phone: this page takes three still pictures from it and sends those. If you share your screen on a computer, the page takes one picture and stops. If you press Share, that one reply is kept for 48 hours at a link only you have, without your pictures. If you save a lesson, the lesson and the question it came from are kept for a year at a link only you have, and its name is remembered in this browser. No ads, no affiliate links, no sign-up.</p>
+  <p>What you type, and any picture you add, is sent to Anthropic's model service to be answered. So is the kind of device you are typing on (for example &ldquo;iPhone, Safari&rdquo;), which this page reads from your browser so Scratchy can ask one question fewer. He checks it with you, because it is only a guess. Your words and the reply are kept here for one hour so the conversation can continue. Pictures are deleted here as soon as the chickens have replied to that message. A video never leaves your phone: this page takes three still pictures from it and sends those. If you share your screen on a computer, the page takes one picture and stops. If you link your phone, both screens show the same conversation for up to two hours. Anyone who has the scan code, or the link inside it, can read that conversation and add to it, so do not pass it on. If you press Share, that one reply is kept for 48 hours at a link only you have, without your pictures. If you save a lesson, the lesson and the question it came from are kept for a year at a link only you have, and its name is remembered in this browser. No ads, no affiliate links, no sign-up.</p>
   <p>The chickens answer a limited number of messages a day, and a conversation stops after twelve rounds. When the leftovers run out, the ready-written first steps still work.</p>
 </section>
 
@@ -274,6 +292,8 @@
   var $ = function (id) { return document.getElementById(id); };
   var out = $('out'), form = $('f'), box = $('q'), go = $('go'), tray = $('tray'), chips = $('chips'), file = $('file');
   var busy = false, lastJob = '', pics = [], fromVideo = false;
+  // Two screens, one conversation: room is the link's id, role is 'host' (the first screen) or 'eyes' (the phone).
+  var room = '', role = '', epoch = 0, phoneIn = false, seen = {}, queue = [], roomTimer = 0, roomMisses = 0, pairCode = '';
 
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   function link(url, text) {
@@ -407,6 +427,7 @@
       drawTray();
       if (!n) tray.appendChild(el('p', 'err', video ? 'That video would not open here. A photo of the screen works just as well.' : 'That picture would not open here. Try taking a new photo of the screen.'));
       else bottom(tray);
+      if (n && role === 'eyes' && !busy) send(box.value);   // on the linked phone a picture goes straight to Scratchy
     });
   }
 
@@ -820,7 +841,11 @@
     c.appendChild(el('span', 'tag dim', 'How to show me \u00b7 written ahead of time'));
     var steps = el('ol', 'whys'), add = function (t) { steps.appendChild(el('li', '', t)); };
     var go1 = function (label, fn) { var b = el('button', '', label); b.type = 'button'; b.addEventListener('click', fn); var bar = el('div', 'share'); bar.appendChild(b); c.appendChild(bar); };
-    if (which === 'this' && canShare) {
+    if (role === 'host' && phoneIn) {
+      c.appendChild(el('h3', '', 'Pick up your phone'));
+      add('It is already linked to this screen.'); add('Tap \u201cTake a picture\u201d. Your camera opens.'); add('Point it at the screen with the problem. Get the words in the picture, then take it.'); add('That is all. The picture comes to me by itself, and my answer shows up here.');
+      c.appendChild(steps);
+    } else if (which === 'this' && canShare) {
       c.appendChild(el('h3', '', 'Let me see your screen'));
       add('Press the button below.'); add('Your browser asks what to share. Pick \u201cEntire screen\u201d, or the window with the problem.'); add('Press \u201cShare\u201d. I take one picture, then stop looking.');
       c.appendChild(steps); go1('Show Scratchy my screen', shareScreen);
@@ -849,6 +874,49 @@
     }
     c.appendChild(el('p', 'src', 'Never show a screen with a password, a code or a card number on it. Or tell me in words what you see. That works too.'));
     return c;
+  }
+
+  // A scan code, drawn by this page. One fixed size (version 5, 37 squares a side, lowest error correction, up to
+  // 106 characters), which is all a link to this page needs. Returns rows of true (dark) and false, or null if too long.
+  function scanCode(text) {
+    var bytes = []; for (var i = 0; i < text.length; i++) { var ch = text.charCodeAt(i); if (ch > 126 || ch < 32) return null; bytes.push(ch); }
+    var N = 37, DATA = 108, EC = 26; if (bytes.length > DATA - 2) return null;
+    var bits = []; var put = function (v, n) { for (var b = n - 1; b >= 0; b--) bits.push((v >>> b) & 1); };
+    put(4, 4); put(bytes.length, 8); bytes.forEach(function (b) { put(b, 8); });
+    put(0, Math.min(4, DATA * 8 - bits.length)); while (bits.length % 8) bits.push(0);
+    var cw = []; for (i = 0; i < bits.length; i += 8) { var v = 0; for (var k = 0; k < 8; k++) v = (v << 1) | bits[i + k]; cw.push(v); }
+    for (var pad = 0xEC; cw.length < DATA; pad ^= 0xEC ^ 0x11) cw.push(pad);
+    var mul = function (x, y) { var z = 0; for (var b = 7; b >= 0; b--) { z = (z << 1) ^ ((z >>> 7) * 0x11D); z ^= ((y >>> b) & 1) * x; } return z; };
+    var gen = []; for (i = 0; i < EC - 1; i++) gen.push(0); gen.push(1);
+    var rootv = 1; for (i = 0; i < EC; i++) { for (var j = 0; j < EC; j++) { gen[j] = mul(gen[j], rootv); if (j + 1 < EC) gen[j] ^= gen[j + 1]; } rootv = mul(rootv, 2); }
+    var rem = []; for (i = 0; i < EC; i++) rem.push(0);
+    cw.forEach(function (b) { var f = b ^ rem.shift(); rem.push(0); gen.forEach(function (c, x) { rem[x] ^= mul(c, f); }); });
+    var all = cw.concat(rem);
+    var m = [], fn = []; for (i = 0; i < N; i++) { m.push([]); fn.push([]); for (j = 0; j < N; j++) { m[i].push(false); fn[i].push(false); } }
+    var set = function (x, y, dark) { m[y][x] = !!dark; fn[y][x] = true; };
+    for (i = 0; i < N; i++) { set(6, i, i % 2 === 0); set(i, 6, i % 2 === 0); }
+    [[3, 3], [N - 4, 3], [3, N - 4]].forEach(function (c) {
+      for (var dy = -4; dy <= 4; dy++) for (var dx = -4; dx <= 4; dx++) { var x = c[0] + dx, y = c[1] + dy, d = Math.max(Math.abs(dx), Math.abs(dy)); if (x >= 0 && x < N && y >= 0 && y < N) set(x, y, d !== 2 && d !== 4); }
+    });
+    for (var ay = -2; ay <= 2; ay++) for (var ax = -2; ax <= 2; ax++) set(30 + ax, 30 + ay, Math.max(Math.abs(ax), Math.abs(ay)) !== 1);
+    var fmt = 1 << 3, r = fmt; for (i = 0; i < 10; i++) r = (r << 1) ^ ((r >>> 9) * 0x537);   // error level L, mask 0
+    var f15 = ((fmt << 10) | r) ^ 0x5412, bit = function (n) { return ((f15 >>> n) & 1) === 1; };
+    for (i = 0; i <= 5; i++) set(8, i, bit(i));
+    set(8, 7, bit(6)); set(8, 8, bit(7)); set(7, 8, bit(8));
+    for (i = 9; i < 15; i++) set(14 - i, 8, bit(i));
+    for (i = 0; i < 8; i++) set(N - 1 - i, 8, bit(i));
+    for (i = 8; i < 15; i++) set(8, N - 15 + i, bit(i));
+    set(8, N - 8, true);
+    var n = 0;
+    for (var right = N - 1; right >= 1; right -= 2) {
+      if (right === 6) right = 5;
+      for (var vert = 0; vert < N; vert++) for (j = 0; j < 2; j++) {
+        var x = right - j, up = ((right + 1) & 2) === 0, y = up ? N - 1 - vert : vert;
+        if (!fn[y][x]) { if (n < all.length * 8) m[y][x] = ((all[n >>> 3] >>> (7 - (n & 7))) & 1) === 1; n++; }
+      }
+    }
+    for (var yy = 0; yy < N; yy++) for (var xx = 0; xx < N; xx++) if (!fn[yy][xx] && (xx + yy) % 2 === 0) m[yy][xx] = !m[yy][xx];
+    return m;
   }
 
   // ── Showing a turn ──
@@ -996,7 +1064,144 @@
     box.placeholder = on ? 'e.g. I don\u2019t see that button. It says something else.' : 'e.g. I want to make sure my photos are saved somewhere safe';
   }
   drawMine();
-  $('restart').addEventListener('click', function () { if (busy) return; lastJob = ''; out.textContent = ''; pics = []; fromVideo = false; drawTray(); talking(false); box.value = ''; box.focus(); try { speechSynthesis.cancel(); } catch (e) {} });
+  function wipe() { lastJob = ''; out.textContent = ''; pics = []; fromVideo = false; drawTray(); talking(false); box.value = ''; try { speechSynthesis.cancel(); } catch (e) {} }
+  $('restart').addEventListener('click', function () {
+    if (busy) return;
+    if (!room) { wipe(); box.focus(); return; }
+    post(API, { action: 'reset', room: room }).then(function (r) { if (r.ok) { epoch = r.epoch; seen = {}; queue = []; } wipe(); }, function () { wipe(); });
+  });
+
+  // Waits for one turn's reply and draws it. Used for a turn this screen sent and for one the other screen sent.
+  function collect(turn, wait, t, teach, done, fail) {
+    var began = Date.now(), n = 0;
+    (function poll() {
+      if (Date.now() - began > 90000) { wait.remove(); turn.appendChild(replyNodes({ reply: null, note: 'The chickens took longer than a minute and a half, so the page stopped waiting. Send it again.', first: t.first }, true)); done(); return; }
+      var k = Math.floor((Date.now() - began) / 6000) + (t.turn > 1 ? 1 : 0);
+      wait.textContent = teach ? (k < 3 ? 'Pearl is warming up her whys.' : 'Scratchy is answering them. All five. Under protest.') : WAITS[Math.min(WAITS.length - 1, k)];
+      setTimeout(function () {
+        fetch(API + '?job=' + encodeURIComponent(t.id)).then(function (r) { return r.json(); }).then(function (j) {
+          if (j.ok && j.state === 'done') {
+            wait.remove();
+            var nodes = replyNodes(j.result, true); turn.appendChild(nodes);
+            if (j.result.reply) { lastJob = t.id; if ((j.result.reply.steps || []).length || j.result.reply.handoff) shareButton(nodes, t.id); if (j.result.reply.lesson) saveButton(nodes.querySelector('.lesson'), t.id); }
+            bottom(nodes.firstChild || nodes); done(); return;
+          }
+          if (!j.ok && ++n > 3) { fail(j.error || 'The reply went missing.'); return; }
+          poll();
+        }, function () { if (++n > 5) { fail('The page lost touch with the coop. Check your connection and send it again.'); return; } poll(); });
+      }, t.quick ? 0 : 1600);
+      t.quick = false;
+    })();
+  }
+
+  // ── Two screens, one conversation ──
+  function unlink(why) { clearInterval(roomTimer); room = ''; role = ''; phoneIn = false; seen = {}; queue = []; document.body.classList.remove('eyes'); try { sessionStorage.removeItem('cc_coop_room'); } catch (e) {} drawPair(why || ''); }
+  function remember() { try { sessionStorage.setItem('cc_coop_room', JSON.stringify({ room: room, role: role, code: pairCode })); } catch (e) {} }
+  function pump() { if (busy || !queue.length) return; follow(queue.shift()); }
+  // A turn the other screen sent: draw what was asked, then wait for the same reply it is waiting for.
+  function follow(id) {
+    busy = true; go.disabled = true; retire(); talking(true);
+    var turn = el('div', 'turn'); out.appendChild(turn);
+    var wait = el('p', 'wait', 'Your ' + (role === 'eyes' ? 'other screen' : 'phone') + ' sent something.'); turn.appendChild(wait); bottom(wait);
+    var done = function () { busy = false; go.disabled = false; pump(); };
+    var fail = function (msg) { wait.remove(); turn.appendChild(el('p', 'err', msg)); done(); };
+    fetch(API + '?job=' + encodeURIComponent(id)).then(function (r) { return r.json(); }).then(function (j) {
+      if (!j.ok) { turn.remove(); done(); return; }   // older than an hour: nothing to show
+      var q = j.state === 'done' ? j.result : j, teach = j.state === 'done' ? !!(j.result.reply && j.result.reply.lesson) || j.result.question === 'Teach me why' : !!j.teach;
+      var you = el('div', 'you'); you.appendChild(el('span', 'who', role === 'eyes' ? 'From your other screen' : 'From your phone'));
+      you.appendChild(document.createTextNode(q.question || (q.video ? '(a video)' : q.pics > 1 ? '(' + q.pics + ' pictures)' : '(a picture)')));
+      if (q.question && q.pics) you.appendChild(el('span', 'src', q.video ? ' with a video' : q.pics > 1 ? ' with ' + q.pics + ' pictures' : ' with a picture'));
+      turn.insertBefore(you, wait);
+      if (q.first) turn.insertBefore(firstCard(q.first), wait);
+      collect(turn, wait, { id: id, turn: q.turn || 2, first: q.first, quick: true }, teach, done, fail);
+    }, function () { fail('The page lost touch with the coop. It will try again.'); delete seen[id]; });
+  }
+  function watchRoom() {
+    clearInterval(roomTimer); roomMisses = 0;
+    var look = function () {
+      if (!room || document.hidden) return;
+      fetch(API + '?room=' + encodeURIComponent(room)).then(function (r) { return r.json(); }).then(function (r) {
+        if (!room) return;
+        if (!r.ok) { if (++roomMisses > 2) unlink('The link between your two screens ran out. Everything you have here still works on this screen.'); return; }
+        roomMisses = 0;
+        if (r.epoch !== epoch) { epoch = r.epoch; seen = {}; queue = []; if (!busy) wipe(); }
+        if (r.joined && !phoneIn) { phoneIn = true; drawPair(''); }
+        if (busy) return;   // this screen is sending or drawing; the next look catches up
+        (r.turns || []).forEach(function (id) { if (!seen[id]) { seen[id] = 1; queue.push(id); } });
+        pump();
+      }, function () {});
+    };
+    roomTimer = setInterval(look, 2500); look();
+  }
+  function joinWith(body, onFail) {
+    post(API, body).then(function (r) {
+      if (!r.ok) { onFail(r.error || 'That did not link. Try once more.'); return; }
+      room = r.room; role = 'eyes'; phoneIn = true; epoch = 0; seen = {}; queue = []; remember();
+      document.body.classList.add('eyes'); wipe(); drawPair(''); watchRoom();
+    }, function () { onFail('The page could not reach the coop. Check your connection and try once more.'); });
+  }
+  function hostRoom() {
+    var seed = lastJob;
+    post(API, seed ? { action: 'room', after: seed } : { action: 'room' }).then(function (r) {
+      if (!r.ok) { drawPair(r.error || 'The phone could not be linked just now.'); return; }
+      room = r.room; role = 'host'; pairCode = r.code || ''; phoneIn = false; epoch = 0; if (seed) seen[seed] = 1; remember();
+      drawPair(''); watchRoom();
+    }, function () { drawPair('The page could not reach the coop. Check your connection and try once more.'); });
+  }
+  function drawPair(note) {
+    var p = $('pair'); p.textContent = ''; p.hidden = false; p.className = '';
+    var say = function (cls, t) { var e = el('p', cls, t); p.appendChild(e); return e; };
+    if (role === 'eyes') {
+      p.className = 'done'; say('', '\u2713 This phone is Scratchy\u2019s eyes. It is linked to your other screen.');
+      say('src', 'When he asks to see something, tap \u201cTake a picture\u201d and point the phone at it. The picture goes to him by itself.');
+      var off = el('button', 'linkish', 'Unlink this phone'); off.type = 'button'; off.addEventListener('click', function () { unlink(''); wipe(); }); p.appendChild(off);
+    } else if (role === 'host' && phoneIn) {
+      p.className = 'done'; say('', '\u2713 Your phone is linked. Keep it in your hand. When Scratchy asks to see something, tap \u201cTake a picture\u201d on the phone.');
+    } else if (role === 'host') {
+      p.appendChild(el('h3', '', 'Get your phone'));
+      var here = location.origin + location.pathname + '?join=' + room, grid = scanCode(here), wrap = el('div', 'scan');
+      if (grid) {
+        var cv = document.createElement('canvas'), Q = 3, S = 6, W = (grid.length + Q * 2) * S; cv.width = cv.height = W;
+        cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', 'A square code to scan with your phone\u2019s camera');
+        var cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, W, W); cx.fillStyle = '#000';
+        grid.forEach(function (row, y) { row.forEach(function (dark, x) { if (dark) cx.fillRect((x + Q) * S, (y + Q) * S, S, S); }); });
+        wrap.appendChild(cv);
+        var ol = el('ol'); ['Open the camera on your phone.', 'Point it at this square.', 'Tap the link that pops up.'].forEach(function (t) { ol.appendChild(el('li', '', t)); }); wrap.appendChild(ol);
+        p.appendChild(wrap);
+      }
+      if (pairCode) {
+        var alt = say('', grid ? 'No luck? On your phone, go to ' : 'On your phone, go to '); alt.appendChild(el('strong', '', 'crankychickens.com/eyes')); alt.appendChild(document.createTextNode(' and type:'));
+        say('code', pairCode.slice(0, 3) + ' ' + pairCode.slice(3));
+      }
+      say('wait', 'Waiting for your phone\u2026');
+      var stop = el('button', 'linkish', 'Never mind, I will use this screen only'); stop.type = 'button'; stop.addEventListener('click', function () { unlink(''); }); p.appendChild(stop);
+    } else {
+      var typing = function (focus) {
+        p.textContent = ''; p.className = '';
+        p.appendChild(el('h3', '', 'Type the six numbers from your other screen'));
+        var row = el('div', 'join'), inp = document.createElement('input'), ok = el('button', '', 'Link');
+        inp.type = 'text'; inp.inputMode = 'numeric'; inp.autocomplete = 'one-time-code'; inp.maxLength = 7; inp.setAttribute('aria-label', 'The six numbers from your other screen'); ok.type = 'button';
+        var err = el('p', 'err', ''); err.hidden = true;
+        var tryIt = function () { ok.disabled = true; joinWith({ action: 'join', code: inp.value }, function (msg) { ok.disabled = false; err.textContent = msg; err.hidden = false; }); };
+        ok.addEventListener('click', tryIt); inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); tryIt(); } });
+        row.appendChild(inp); row.appendChild(ok); p.appendChild(row); p.appendChild(err);
+        say('src', 'The numbers show on the other screen after you press \u201cUse your phone as Scratchy\u2019s eyes\u201d there.');
+        if (focus) try { inp.focus(); } catch (e) {}
+      };
+      if (WANT_CODE) { typing(true); return; }
+      if (!onPhone) {
+        p.appendChild(el('h3', '', 'Easiest way: let your phone show him'));
+        say('src', 'Your phone\u2019s camera becomes Scratchy\u2019s eyes. Nothing to install.');
+        var b1 = el('button', 'big', '\ud83d\udcf1 Use your phone as Scratchy\u2019s eyes'); b1.type = 'button'; b1.addEventListener('click', function () { b1.disabled = true; hostRoom(); }); p.appendChild(b1);
+      } else {
+        p.className = 'quiet';
+        var a1 = el('button', 'linkish', 'I have numbers from another screen'); a1.type = 'button'; a1.addEventListener('click', function () { typing(true); }); p.appendChild(a1);
+        p.appendChild(document.createTextNode(' \u00b7 '));
+        var a2 = el('button', 'linkish', 'Use a different phone as the camera'); a2.type = 'button'; a2.addEventListener('click', function () { a2.disabled = true; hostRoom(); }); p.appendChild(a2);
+      }
+    }
+    if (note) say('err', note);
+  }
 
   function send(text, teach) {
     if (busy) return;
@@ -1011,41 +1216,40 @@
     turn.appendChild(you);
     var wait = el('p', 'wait', 'Taking that to the front desk.'); turn.appendChild(wait); bottom(wait);
     if (!teach) { box.value = ''; pics = []; fromVideo = false; drawTray(); }
-    var done = function () { busy = false; go.disabled = false; };
+    var done = function () { busy = false; go.disabled = false; pump(); };
     var fail = function (msg) { wait.remove(); turn.appendChild(el('p', 'err', msg)); done(); };
     var body = teach ? { teach: true } : { question: text, pictures: sending, video: video };
-    if (lastJob) body.after = lastJob; else if (device.kind) body.device = device;
+    // The linked phone is the camera, not the patient, so its own make is not sent as the device with the problem.
+    if (lastJob) body.after = lastJob; else if (device.kind && role !== 'eyes') body.device = device;
+    if (room) body.room = room;
     post(API, body).then(function (t) {
-      if (!t.ok) { fail(t.error || 'The front desk did not answer.'); if (/cleared away/.test(t.error || '')) lastJob = ''; return; }
+      if (!t.ok) { fail(t.error || 'The front desk did not answer.'); if (/cleared away/.test(t.error || '')) lastJob = ''; if (/has run out/.test(t.error || '')) unlink(); return; }
+      if (t.id) seen[t.id] = 1;
       if (t.removed) turn.insertBefore(el('p', 'note', 'Something that looked like a password or an account number was removed from what you typed before it went anywhere.'), wait);
       if (t.first) turn.insertBefore(firstCard(t.first), wait);
       if (t.off || !t.id) { wait.remove(); turn.appendChild(replyNodes({ reply: null, note: t.off, first: t.first, handoff: t.handoff }, true)); done(); return; }
       wait.textContent = teach ? 'Pearl is warming up her whys.' : WAITS[t.turn > 1 ? 1 : 0];
       // Start the shift. Sent as plain text so the browser needs no permission check; the reply is empty by design.
       fetch(SHIFT, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ id: t.id, ticket: t.ticket }) }).catch(function () {});
-      var began = Date.now(), n = 0;
-      (function poll() {
-        if (Date.now() - began > 90000) { wait.remove(); turn.appendChild(replyNodes({ reply: null, note: 'The chickens took longer than a minute and a half, so the page stopped waiting. Send it again.', first: t.first }, true)); done(); return; }
-        var k = Math.floor((Date.now() - began) / 6000) + (t.turn > 1 ? 1 : 0);
-        wait.textContent = teach ? (k < 3 ? 'Pearl is warming up her whys.' : 'Scratchy is answering them. All five. Under protest.') : WAITS[Math.min(WAITS.length - 1, k)];
-        setTimeout(function () {
-          fetch(API + '?job=' + encodeURIComponent(t.id)).then(function (r) { return r.json(); }).then(function (j) {
-            if (j.ok && j.state === 'done') {
-              wait.remove();
-              var nodes = replyNodes(j.result, true); turn.appendChild(nodes);
-              if (j.result.reply) { lastJob = t.id; if ((j.result.reply.steps || []).length || j.result.reply.handoff) shareButton(nodes, t.id); if (j.result.reply.lesson) saveButton(nodes.querySelector('.lesson'), t.id); }
-              bottom(nodes.firstChild || nodes); done(); return;
-            }
-            if (!j.ok && ++n > 3) { fail(j.error || 'The reply went missing.'); return; }
-            poll();
-          }, function () { if (++n > 5) { fail('The page lost touch with the coop. Check your connection and send it again.'); return; } poll(); });
-        }, 1600);
-      })();
+      collect(turn, wait, t, teach, done, fail);
     }, function () { fail('The page could not reach the coop. Check your connection and send it again.'); });
   }
 
   form.addEventListener('submit', function (e) { e.preventDefault(); send(box.value); });
   box.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(box.value); } });
+
+  var QS = new URLSearchParams(location.search), WANT_CODE = QS.get('eyes') === '1';
+  (function boot() {
+    var join = QS.get('join');
+    if (join) { $('pair').hidden = false; $('pair').appendChild(el('p', 'wait', 'Linking this phone to your other screen\u2026')); joinWith({ action: 'join', room: join }, function (msg) { drawPair(msg); }); return; }
+    var kept = null; try { kept = JSON.parse(sessionStorage.getItem('cc_coop_room') || 'null'); } catch (e) {}
+    if (kept && kept.room && !QS.get('lesson') && !QS.get('a')) {   // a refresh keeps the link
+      room = kept.room; role = kept.role === 'eyes' ? 'eyes' : 'host'; pairCode = kept.code || ''; phoneIn = role === 'eyes';
+      if (role === 'eyes') document.body.classList.add('eyes');
+      drawPair(''); watchRoom(); return;
+    }
+    if (!QS.get('lesson') && !QS.get('a')) drawPair('');
+  })();
 
   var lessonId = new URLSearchParams(location.search).get('lesson');
   if (lessonId) {

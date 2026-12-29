@@ -46,6 +46,13 @@ export const SHARE_HOURS = 48;
 export const LESSON_DAYS = 365;                 // a saved lesson is the person's own; it is kept a year
 export const MAX_LESSONS_PER_DAY = 100;
 export const TEACH_WORDS = 'Teach me why';
+// Two screens, one conversation. The person opens the page on one device and links their phone, which becomes
+// Scratchy's eyes: it takes the pictures, and both screens show the same conversation.
+export const ROOM_MINUTES = 120;
+export const ROOM_CODE_MINUTES = 15;            // the typed number works for this long, and once
+export const MAX_ROOMS_PER_DAY = 300;
+export const MAX_ROOM_TURNS = 40;
+export const ROOM_CODE = /^[0-9]{6}$/;
 
 // The sources. kind: maker = the company that makes the thing, gov = a government consumer or security
 // agency, tester = an independent tester or nonprofit. An entry may carry a path.
@@ -344,7 +351,8 @@ export function coopRequest(turn, model, list = TRUSTED) {
   const pics = (turn.pictures || []).slice(0, MAX_PICTURES);
   const first = turn.first ? '\n\n(The page already shows this person ready-written first steps under the heading "' + turn.first.title + '". Do not repeat them. Say what comes after.)' : '';
   const teach = turn.teach ? ' [They tapped "Teach me why". Write THE LESSON now, about their question and the fix above, in the lesson\'s lines and nothing else. ' + (turn.searchedBefore ? 'You already looked this up earlier in this conversation, so write it now.' : 'Search once first if you need to.') + ' Do not refuse, shrug or hand off: a short, careful lesson is always possible.]' : '';
-  const words = ((turn.history || []).length ? '' : note) + (turn.question || '(a picture, no words)') + picturesNote(pics.length, turn.video) + first + teach;
+  const eyes = turn.paired && !turn.teach ? ' [Their phone is linked to this conversation as a camera. When seeing a screen would help, ask in plain words: "Pick up your phone, point it at the screen, and tap Take a picture." A picture they send is most likely that phone looking at another screen, so glare and a tilted angle are normal.]' : '';
+  const words = ((turn.history || []).length ? '' : note) + (turn.question || '(a picture, no words)') + picturesNote(pics.length, turn.video) + first + teach + eyes;
   messages.push({ role: 'user', content: pics.length ? [...pics.map(data => ({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data } })), { type: 'text', text: words }] : words });
   return {
     // Thinking is on by default for these models and counts against max_tokens. On the first live run it used the
@@ -690,9 +698,17 @@ export async function openTicket(input, deps) {
   const teach = inp.teach === true;
   const q = teach ? { text: TEACH_WORDS, removed: false } : cleanQuestion(inp.question);
   const pictures = teach ? [] : cleanPictures(inp.pictures);
-  let prev = null;
-  if (inp.after != null) {
-    prev = await readJob(inp.after, deps);
+  let prev = null, linked = null, after = inp.after;
+  if (inp.room != null) {
+    linked = await readRoom(inp.room, deps);
+    if (!linked) return { ok: false, status: 409, error: 'The link between your two screens has run out. Start again from the top.' };
+    // The room's last turn is the one to follow, whatever this screen thinks: the other screen may have moved on.
+    if (linked.turns.length) after = linked.turns[linked.turns.length - 1];
+    if (linked.turns.length) { const last = await readJob(after, deps); if (last && last.state !== 'done') return { ok: false, status: 409, busy: true, error: 'Scratchy is still answering what your other screen sent. Wait for him, then send.' }; }
+    if (linked.turns.length >= MAX_ROOM_TURNS) return { ok: false, status: 409, error: 'This conversation is full. Press “Start over”.' };
+  }
+  if (after != null) {
+    prev = await readJob(after, deps);
     if (!prev || prev.state !== 'done') return { ok: false, status: 409, error: 'That conversation has been cleared away. Start again from the top.' };
   }
   if (teach && !prev) return { ok: false, status: 400, error: 'There is nothing to teach yet. Ask Reboot something first.' };
@@ -713,8 +729,9 @@ export async function openTicket(input, deps) {
   await deps.store.set('j:' + id, JSON.stringify({
     state: 'ticketed', at: deps.now(), question: q.text, removed: q.removed, first, pics: pictures.length, video: !!inp.video && pictures.length > 0,
     pictures, history, searchedBefore: !!(prev && prev.searched), firstShown: first ? [...shown, first.id] : shown,
-    device: prev ? prev.device || null : cleanDevice(inp.device), teach,
+    device: prev ? prev.device || null : cleanDevice(inp.device), teach, paired: !!(linked && linked.joined),
   }));
+  if (linked) await deps.store.set('r:' + inp.room, JSON.stringify({ ...linked, turns: [...linked.turns, id] }));
   return { ...base, id, ticket: ticketFor(id, deps.key) };
 }
 
@@ -727,7 +744,7 @@ export async function runJob(id, ticket, deps) {
   if (deps.now() - job.at > 5 * 60000) return { ok: false, why: 'stale ticket' };
   await deps.store.set('j:' + id, JSON.stringify({ ...job, state: 'working' }));
   let r;
-  try { r = await deps.ask({ question: job.question, first: job.first, history: job.history, pictures: job.pictures, video: job.video, searchedBefore: job.searchedBefore, device: job.device || null, teach: !!job.teach }); }
+  try { r = await deps.ask({ question: job.question, first: job.first, history: job.history, pictures: job.pictures, video: job.video, searchedBefore: job.searchedBefore, device: job.device || null, teach: !!job.teach, paired: !!job.paired }); }
   catch { r = { skipped: 'Scratchy fell off his perch mid-answer. That one is on the chickens.', code: 'fetch_failed' }; }
   let reply = r.reply && !r.reply.empty ? r.reply : null;
   // A lesson turn that came back without a lesson shows only the try-again note: no shrug and no hand-off card,
@@ -745,11 +762,70 @@ export async function runJob(id, ticket, deps) {
   return { ok: true, result, outcome: r };
 }
 
+// ── Two screens, one conversation ────────────────────────────
+// r:<id>   { at, turns:[job ids in order], joined, epoch, code }   kept ROOM_MINUTES
+// rc:<six digits>  { room, at }   the number to type on the phone; works once, for ROOM_CODE_MINUTES
+// The long id is the secret: whoever has it (the scan code carries it) can read and add to the conversation.
+async function readRoom(id, deps) {
+  if (!ID.test(String(id))) return null;
+  let room;
+  try { room = JSON.parse(await deps.store.get('r:' + id) || 'null'); } catch { room = null; }
+  return room && deps.now() - room.at <= ROOM_MINUTES * 60000 ? room : null;
+}
+const ROOM_GONE = { ok: false, status: 404, error: 'That link between your two screens has run out. Press the button on the first screen for a new one.' };
+export async function openRoom(deps, seed) {
+  // A conversation already under way on the first screen comes along: its latest turn is the room's first.
+  const first = seed != null ? await readJob(seed, deps) : null;
+  if (!(await bump(deps.store, 'rooms', deps.now(), MAX_ROOMS_PER_DAY))) return { ok: false, status: 429, error: 'The coop has linked its fill of phones for today. You can still take a picture and add it here.' };
+  const id = newId(deps.now());
+  let code = '';
+  for (let i = 0; i < 6; i++) {
+    code = String(randomInt(1000000)).padStart(6, '0');
+    let taken = null;
+    try { taken = JSON.parse(await deps.store.get('rc:' + code) || 'null'); } catch { taken = null; }
+    if (!taken || deps.now() - taken.at > ROOM_CODE_MINUTES * 60000) break;
+    code = '';
+  }
+  await deps.store.set('r:' + id, JSON.stringify({ at: deps.now(), turns: first ? [String(seed)] : [], joined: false, epoch: 0, code }));
+  if (code) await deps.store.set('rc:' + code, JSON.stringify({ room: id, at: deps.now() }));
+  return { ok: true, status: 200, room: id, code, minutes: ROOM_CODE_MINUTES };
+}
+export async function joinRoom(input, deps) {
+  const inp = input && typeof input === 'object' ? input : {};
+  let id = inp.room, byCode = false;
+  if (id == null) {
+    const code = String(inp.code == null ? '' : inp.code).replace(/[^0-9]/g, '');
+    if (!ROOM_CODE.test(code)) return { ok: false, status: 400, error: 'Type the six numbers shown on the other screen.' };
+    let ptr = null;
+    try { ptr = JSON.parse(await deps.store.get('rc:' + code) || 'null'); } catch { ptr = null; }
+    if (!ptr || deps.now() - ptr.at > ROOM_CODE_MINUTES * 60000) return { ok: false, status: 404, error: 'That number is not right, or it has run out. Check the other screen, or press its button for a new one.' };
+    id = ptr.room; byCode = true;
+  }
+  const room = await readRoom(id, deps);
+  if (!room) return ROOM_GONE;
+  if (byCode && room.joined) return { ok: false, status: 409, error: 'A phone is already linked with that number. Press the button on the first screen for a new one.' };
+  if (room.code) { try { await deps.store.delete('rc:' + room.code); } catch { /* it runs out by itself */ } }
+  await deps.store.set('r:' + id, JSON.stringify({ ...room, joined: true, code: '' }));
+  return { ok: true, status: 200, room: id };
+}
+export async function loadRoom(id, deps) {
+  const room = await readRoom(id, deps);
+  if (!room) return ROOM_GONE;
+  return { ok: true, status: 200, turns: room.turns, joined: !!room.joined, epoch: room.epoch || 0 };
+}
+// Start over, on both screens: the room stays linked and its conversation is emptied.
+export async function resetRoom(id, deps) {
+  const room = await readRoom(id, deps);
+  if (!room) return ROOM_GONE;
+  await deps.store.set('r:' + id, JSON.stringify({ ...room, turns: [], epoch: (room.epoch || 0) + 1 }));
+  return { ok: true, status: 200, epoch: (room.epoch || 0) + 1 };
+}
+
 export async function loadJob(id, deps) {
   const gone = { ok: false, status: 404, error: 'That question has been cleared away. Ask it again.' };
   const job = await readJob(id, deps);
   if (!job) return gone;
-  if (job.state !== 'done') return { ok: true, status: 200, state: 'working' };
+  if (job.state !== 'done') return { ok: true, status: 200, state: 'working', question: job.question, pics: job.pics || 0, video: !!job.video, first: job.first || null, teach: !!job.teach, turn: (job.history || []).length + 1 };
   return { ok: true, status: 200, state: 'done', result: job.result };
 }
 
@@ -798,13 +874,20 @@ export async function loadLesson(id, deps) {
 export async function sweep(deps, max = 40) {
   let gone = 0;
   try {
-    for (const [prefix, ms] of [['j:', JOB_MINUTES * 60000], ['s:', SHARE_HOURS * 3600000], ['l:', LESSON_DAYS * 86400000]]) {
+    for (const [prefix, ms] of [['j:', JOB_MINUTES * 60000], ['s:', SHARE_HOURS * 3600000], ['l:', LESSON_DAYS * 86400000], ['r:', ROOM_MINUTES * 60000]]) {
       const { blobs } = await deps.store.list({ prefix });
       for (const b of blobs || []) {
         if (gone >= max) return gone;
         const id = b.key.slice(prefix.length);
         if (ID.test(id) && deps.now() - idTime(id) > ms + 60000) { await deps.store.delete(b.key); gone++; }
       }
+    }
+    const { blobs: codes } = await deps.store.list({ prefix: 'rc:' });
+    for (const b of codes || []) {
+      if (gone >= max) return gone;
+      let ptr = null;
+      try { ptr = JSON.parse(await deps.store.get(b.key) || 'null'); } catch { ptr = null; }
+      if (!ptr || deps.now() - ptr.at > ROOM_CODE_MINUTES * 60000 + 60000) { await deps.store.delete(b.key); gone++; }
     }
   } catch { /* sweeping is a courtesy */ }
   return gone;

@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import {
   TRUSTED, MODELS, MAX_TURNS_PER_DAY, MAX_TURNS, MAX_SEARCHES, MAX_PICTURES, MAX_STEPS, trustedSource, cleanQuestion, cleanPictures, firstStep, FIRST_STEPS, COOP_SYSTEM, coopRequest,
   readReply, readPic, readMid, ownWords, PIC_ICONS, cleanDevice, deviceNote, DEVICE_KINDS, replyAsText, plainHandoff, askCoop, openTicket, runJob, loadJob, shareJob, loadShare, saveLesson, loadLesson, TEACH_WORDS, sweep, ticketFor, ID,
+  openRoom, joinRoom, loadRoom, resetRoom, ROOM_MINUTES, ROOM_CODE_MINUTES, ROOM_CODE,
 } from '../netlify/functions/lib/coop.mjs';
 
 let passed = 0;
@@ -297,6 +298,61 @@ await t('The lesson: five whys about their own question, each with an answer, a 
   assert.equal(readReply([said('TITLE: Go here\nWHY: Why?\nBECAUSE: See https://evil.example\nWHY: Why 2?\nBECAUSE: b\nWHY: Why 3?\nBECAUSE: c\nWHY: Why 4?\nBECAUSE: d')], TRUSTED, { teach: true }).lesson.whys.length, 3, 'an answer with a web address is dropped with its why');
   assert.match(replyAsText(r), /five-whys lesson called "Why your photos need a second home"/);
   for (const must of ['THE LESSON', 'Use the five whys', 'Pearl asks', 'out of 47', 'handle it themselves next time']) assert.ok(COOP_SYSTEM.includes(must), must);
+});
+
+await t('Two screens, one conversation: a phone links by scan or by number and both follow the same turns', async () => {
+  const store = fakeStore(); const ask = asks(GUIDE); const d = deps(store, { ask });
+  const start = clock;
+  const room = await openRoom(d);
+  assert.equal(room.ok, true); assert.match(room.room, ID); assert.match(room.code, ROOM_CODE);
+  assert.deepEqual(await loadRoom(room.room, d), { ok: true, status: 200, turns: [], joined: false, epoch: 0 });
+  assert.equal((await joinRoom({ code: '12' }, d)).status, 400);
+  assert.equal((await joinRoom({ code: room.code === '000000' ? '000001' : '000000' }, d)).status, 404, 'a wrong number links nothing');
+  assert.equal((await joinRoom({ room: 'nope' }, d)).status, 404);
+  const j = await joinRoom({ code: room.code.slice(0, 3) + ' ' + room.code.slice(3) }, d);
+  assert.equal(j.ok, true); assert.equal(j.room, room.room, 'the number leads to the long id');
+  assert.equal((await joinRoom({ code: room.code }, d)).status, 404, 'the number works once');
+  assert.equal((await joinRoom({ room: room.room }, d)).ok, true, 'the scan link still works, so a refresh on the phone rejoins');
+  assert.equal((await loadRoom(room.room, d)).joined, true);
+
+  // The first screen asks. The phone sends a picture with no idea what the last turn was: the room knows.
+  const t1 = await openTicket({ question: 'My printer will not print', room: room.room }, d);
+  assert.deepEqual((await loadRoom(room.room, d)).turns, [t1.id]);
+  const w = await loadJob(t1.id, d);
+  assert.equal(w.state, 'working'); assert.equal(w.question, 'My printer will not print'); assert.equal(w.turn, 1);
+  const early = await openTicket({ question: '', pictures: [JPEG], room: room.room }, d);
+  assert.equal(early.status, 409); assert.equal(early.busy, true, 'the other screen waits its turn; nothing forks');
+  await runJob(t1.id, t1.ticket, d);
+  const t2 = await openTicket({ question: '', pictures: [JPEG], room: room.room, after: 'something-stale' }, d);
+  assert.equal(t2.ok, true); assert.equal(t2.turn, 2);
+  assert.deepEqual((await loadRoom(room.room, d)).turns, [t1.id, t2.id]);
+  await runJob(t2.id, t2.ticket, d);
+  assert.equal(ask.seen[1].paired, true); assert.deepEqual(ask.seen[1].history.map(h => h.you), ['My printer will not print']);
+  assert.match(coopRequest(ask.seen[1], MODELS[0]).messages.at(-1).content.at(-1).text, /Their phone is linked to this conversation as a camera/);
+  assert.doesNotMatch(JSON.stringify(coopRequest({ question: 'x', history: [] }, MODELS[0]).messages), /linked to this conversation/);
+
+  // Start over empties it for both; a ticket for a room that is gone is refused, never quietly unlinked.
+  assert.equal((await resetRoom(room.room, d)).epoch, 1);
+  assert.deepEqual((await loadRoom(room.room, d)).turns, []);
+  assert.equal((await openTicket({ question: 'A new question entirely', room: room.room }, d)).turn, 1);
+  assert.equal((await openTicket({ question: 'A new question entirely', room: '0'.repeat(9) + 'A'.repeat(12) }, d)).status, 409);
+
+  // A conversation already under way comes along when the phone is linked later.
+  const solo = await openTicket({ question: 'My printer will not print' }, d); await runJob(solo.id, solo.ticket, d);
+  const late = await openRoom(d, solo.id);
+  assert.deepEqual((await loadRoom(late.room, d)).turns, [solo.id]);
+  assert.equal((await openTicket({ question: 'Still nothing', room: late.room }, d)).turn, 2);
+  assert.deepEqual((await loadRoom((await openRoom(d, 'not-a-job')).room, d)).turns, []);
+
+  // Numbers and rooms run out and are swept.
+  const r2 = await openRoom(d);
+  clock = start + (ROOM_CODE_MINUTES + 1) * 60000;
+  assert.equal((await joinRoom({ code: r2.code }, d)).status, 404, 'the number runs out');
+  clock = start + (ROOM_MINUTES + 5) * 60000;
+  assert.equal((await loadRoom(room.room, d)).status, 404);
+  await sweep(d, 100);
+  assert.deepEqual([...store.m.keys()].filter(k => k.startsWith('r:') || k.startsWith('rc:')), []);
+  clock = start;
 });
 
 await t('A lesson turn that shrugs shows the try-again note and no hand-off card', async () => {

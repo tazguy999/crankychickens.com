@@ -16,12 +16,17 @@
 //  POST /.netlify/functions/coop-support   {teach:true, after}    → as a question: the next turn is a five-whys lesson
 //  POST /.netlify/functions/coop-support   {action:'save-lesson', job} → {ok, id, title}   (kept a year)
 //  GET  /.netlify/functions/coop-support?lesson=ID                → {ok, lesson, topic, savedAt}
+//  POST /.netlify/functions/coop-support   {action:'room', after?} → {ok, room, code}   link a phone: a long id for the scan code, six digits to type
+//  POST /.netlify/functions/coop-support   {action:'join', room | code} → {ok, room}
+//  POST /.netlify/functions/coop-support   {action:'reset', room} → {ok, epoch}        start over on both screens
+//  GET  /.netlify/functions/coop-support?room=ID                  → {ok, turns:[job ids], joined, epoch}
+//       A question sent with {room} follows the room's last turn, so both screens share one conversation.
 //  GET  /.netlify/functions/coop-support                          → {ok:true}
 //
 //  What is kept: each turn and its reply for an hour, so the page can collect it and the next turn can follow
 //  it. Pictures only until the model has replied. A shared answer for 48 hours. Nothing else. The rules for what Reboot may say are in lib/coop.mjs.
 // ─────────────────────────────────────────────────────────────
-import { openTicket, loadJob, shareJob, loadShare, saveLesson, loadLesson, secretKey, coopStore, MAX_QUESTION, MAX_PICTURES, MAX_PICTURE_CHARS } from './lib/coop.mjs';
+import { openTicket, openRoom, joinRoom, loadRoom, resetRoom, loadJob, shareJob, loadShare, saveLesson, loadLesson, secretKey, coopStore, MAX_QUESTION, MAX_PICTURES, MAX_PICTURE_CHARS } from './lib/coop.mjs';
 
 const ALLOWED_ORIGINS = new Set(['https://hatch.crankychickens.com', 'https://crankychickens.com', 'https://www.crankychickens.com']);
 const json = (o, status = 200, origin = '') => new Response(JSON.stringify(o), {
@@ -52,11 +57,11 @@ export default async (req, context) => {
   const deps = async () => ({ store: await coopStore(), now: Date.now, key: secretKey(), hasModel: !!process.env.ANTHROPIC_API_KEY });
   if (req.method === 'GET') {
     const params = new URL(req.url).searchParams;
-    const job = params.get('job'), share = params.get('share'), lessonId = params.get('lesson');
-    if (!job && !share && !lessonId) return json({ ok: true }, 200, origin);
-    if (limited('get:' + ip, 90)) return json({ ok: false, error: 'Slow down a little.' }, 429, origin);
+    const job = params.get('job'), share = params.get('share'), lessonId = params.get('lesson'), roomId = params.get('room');
+    if (!job && !share && !lessonId && !roomId) return json({ ok: true }, 200, origin);
+    if (limited('get:' + ip, 120)) return json({ ok: false, error: 'Slow down a little.' }, 429, origin);
     try {
-      const r = job ? await loadJob(job, await deps()) : share ? await loadShare(share, await deps()) : await loadLesson(lessonId, await deps());
+      const r = roomId ? await loadRoom(roomId, await deps()) : job ? await loadJob(job, await deps()) : share ? await loadShare(share, await deps()) : await loadLesson(lessonId, await deps());
       return json(r, r.status, origin);
     } catch { return json({ ok: false, error: 'The answer could not be fetched just now.' }, 500, origin); }
   }
@@ -70,12 +75,18 @@ export default async (req, context) => {
     try { const r = await shareJob(body.job, await deps()); return json(r, r.status, origin); }
     catch { return json({ ok: false, error: 'The answer could not be saved just now.' }, 500, origin); }
   }
+  if (body.action === 'room' || body.action === 'join' || body.action === 'reset') {
+    // Joining by number is guessable in principle (six digits, fifteen minutes, one use), so it gets the tightest limit.
+    if (limited('room:' + ip, body.action === 'join' ? 8 : 6)) return json({ ok: false, error: 'Slow down a little. Try again in a minute.' }, 429, origin);
+    try { const d = await deps(); const r = body.action === 'room' ? await openRoom(d, body.after) : body.action === 'join' ? await joinRoom({ room: body.room, code: body.code }, d) : await resetRoom(body.room, d); return json(r, r.status, origin); }
+    catch { return json({ ok: false, error: 'The two screens could not be linked just now.' }, 500, origin); }
+  }
   if (body.action === 'save-lesson') {
     if (limited('share:' + ip, 6)) return json({ ok: false, error: 'That is a lot of saving. Try again in a minute.' }, 429, origin);
     try { const r = await saveLesson(body.job, await deps()); return json(r, r.status, origin); }
     catch { return json({ ok: false, error: 'The lesson could not be saved just now.' }, 500, origin); }
   }
   if (limited('ask:' + ip, 10)) return json({ ok: false, error: 'Slow down a little. Scratchy is one chicken. Try again in a minute.' }, 429, origin);
-  try { const r = await openTicket({ question: body.question, after: body.after, pictures: body.pictures, video: body.video === true, device: body.device, teach: body.teach === true }, await deps()); return json(r, r.status, origin); }
+  try { const r = await openTicket({ question: body.question, after: body.after, pictures: body.pictures, video: body.video === true, device: body.device, teach: body.teach === true, room: body.room }, await deps()); return json(r, r.status, origin); }
   catch { return json({ ok: false, error: 'The front desk dropped your question. That one is on the chickens.' }, 500, origin); }
 };
