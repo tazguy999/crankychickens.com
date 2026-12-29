@@ -101,7 +101,7 @@ await t('First steps: the risky questions get the right hand-written step, and o
 });
 
 await t('Help from someone they know is set up, not treated as a break-in; the brief answers first', () => {
-  for (const must of ['A FAMILY MEMBER OR FRIEND HELPING FROM THEIR OWN HOUSE', 'are they talking to them on a number or chat they already had', 'they watch the screen the whole time', 'Answer first.', 'An opinion is fine if he calls it one']) assert.ok(COOP_SYSTEM.includes(must), must);
+  for (const must of ['A FAMILY MEMBER OR FRIEND HELPING FROM THEIR OWN HOUSE', 'Your FIRST question, before the device and before any step, is the check that it really is that person', 'unless they told you so in their own words', 'they watch the screen the whole time', 'Answer first.', 'An opinion is fine if he calls it one']) assert.ok(COOP_SYSTEM.includes(must), must);
   assert.ok(COOP_SYSTEM.includes('Never recommend a product, brand or model yourself'), 'answering first does not lift the no-picks rule');
 });
 
