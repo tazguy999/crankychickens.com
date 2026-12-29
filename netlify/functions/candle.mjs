@@ -95,7 +95,7 @@ export function isPrivateAddress(ip) {
   return /^(fc|fd|fe[89ab]|ff|64:ff9b)/.test(s);
 }
 
-async function safeUrl(u, deps) {
+export async function safeUrl(u, deps) {
   let p;
   try { p = new URL(u); } catch { return { ok: false, why: 'That is not a web address.' }; }
   if (p.protocol !== 'http:' && p.protocol !== 'https:') return { ok: false, why: 'Only http and https addresses can be checked.' };

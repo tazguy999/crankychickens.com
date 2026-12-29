@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Am I Evil? Cranky Chickens Consulting observes, and does not judge</title>
+<meta name="description" content="Paste a link to an AI tool, a website or an app. The chickens write down what the page loads, which cookies it sets before you agree to anything, and what its privacy policy and terms say, with quotes. They do not say whether that is evil.">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,700;1,9..144,300&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0d0d; --surface: #141414; --border: #222; --accent: #c8f060; --accent2: #60c8f0;
+    --warn: #f0b860; --bad: #ff8080; --muted: #666; --text: #e8e8e0; --text-dim: #9a9a92;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'Fraunces', Georgia, serif; min-height: 100vh; padding: 3rem 1.5rem 5rem; max-width: 760px; margin: 0 auto; line-height: 1.6; }
+  .mono, .eyebrow, h2, label, button, input, .tag, th, .src, pre { font-family: 'DM Mono', ui-monospace, monospace; }
+  header { border-bottom: 1px solid var(--border); padding-bottom: 2rem; margin-bottom: 2.5rem; }
+  .eyebrow { font-size: 0.7rem; letter-spacing: 0.15em; text-transform: uppercase; color: var(--accent); margin-bottom: 1rem; }
+  h1 { font-size: clamp(2.2rem, 6vw, 3.5rem); font-weight: 700; line-height: 1.1; letter-spacing: -0.02em; text-wrap: balance; }
+  h1 em { font-style: italic; color: var(--accent); }
+  .subtitle { margin-top: 1rem; color: var(--text-dim); font-size: 1.1rem; font-weight: 300; font-style: italic; }
+  .subtitle strong { color: var(--text); font-style: normal; font-weight: 700; }
+  h2 { font-size: 0.72rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent2); margin-bottom: 0.9rem; font-weight: 500; }
+  section { margin-bottom: 3rem; }
+  p { font-weight: 300; font-size: 1.05rem; }
+  p + p { margin-top: 0.8rem; }
+  a { color: var(--accent); }
+
+  .tool { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 1.5rem; }
+  label { display: block; font-size: 0.7rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-dim); margin-bottom: 0.6rem; }
+  .row { display: flex; gap: 0.6rem; flex-wrap: wrap; }
+  input[type=text] { flex: 1 1 260px; min-width: 0; background: var(--bg); border: 1px solid #333; border-radius: 6px; color: var(--text); font-size: 0.95rem; padding: 0.8rem 0.9rem; }
+  input[type=text]:focus-visible, button:focus-visible, summary:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  button { background: var(--accent); color: #111; border: 0; border-radius: 6px; font-size: 0.85rem; font-weight: 500; padding: 0.8rem 1.1rem; cursor: pointer; }
+  button[disabled] { opacity: 0.5; cursor: progress; }
+  .fine { margin-top: 0.9rem; font-size: 0.9rem; color: var(--text-dim); }
+
+  #out { margin-top: 1.5rem; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 0.6rem; margin-bottom: 1.5rem; }
+  .stat { background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 0.8rem 0.9rem; }
+  .stat b { display: block; font-size: 1.7rem; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .stat span { font-family: 'DM Mono', monospace; font-size: 0.68rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-dim); }
+  .stat.hot b { color: var(--warn); }
+  .block { border-top: 1px solid var(--border); padding-top: 1.25rem; margin-top: 1.5rem; }
+  .block > p { font-size: 0.98rem; color: var(--text-dim); margin-bottom: 0.9rem; }
+  .card { background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 0.9rem 1rem; margin-bottom: 0.6rem; overflow-wrap: anywhere; }
+  .card.check { border-color: rgba(240,184,96,0.45); }
+  .card h3 { font-size: 1.05rem; font-weight: 700; margin-bottom: 0.4rem; }
+  .tag { display: inline-block; font-size: 0.65rem; letter-spacing: 0.08em; text-transform: uppercase; border-radius: 4px; padding: 0.15rem 0.45rem; margin-left: 0.4rem; vertical-align: middle; }
+  .tag.warn { background: rgba(240,184,96,0.12); color: var(--warn); }
+  .tag.bad { background: rgba(255,128,128,0.1); color: var(--bad); }
+  .tag.good { background: rgba(200,240,96,0.1); color: var(--accent); }
+  .tag.dim { background: #1c1c1c; color: var(--text-dim); }
+  .src { font-size: 0.74rem; color: var(--text-dim); line-height: 1.5; }
+  .src q { color: var(--text); quotes: '\201C' '\201D'; }
+  pre { font-size: 0.78rem; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text-dim); background: #0a0a0a; border: 1px solid var(--border); border-radius: 6px; padding: 0.8rem; margin-top: 0.6rem; max-height: 11rem; overflow: auto; }
+  details { margin-top: 0.6rem; }
+  summary { cursor: pointer; font-family: 'DM Mono', monospace; font-size: 0.78rem; color: var(--text-dim); padding: 0.3rem 0; }
+  .err { color: var(--bad); margin-top: 1rem; }
+  .verdict { font-size: 1.15rem; font-style: italic; color: #d8eea0; margin-bottom: 1.25rem; }
+
+  .contrast { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; }
+  .contrast > div { border-radius: 6px; padding: 1rem 1.1rem; }
+  .yes { background: rgba(200,240,96,0.06); border: 1px solid rgba(200,240,96,0.18); }
+  .no { background: rgba(255,80,80,0.05); border: 1px solid rgba(255,80,80,0.15); }
+  .contrast h3 { font-family: 'DM Mono', monospace; font-size: 0.68rem; letter-spacing: 0.1em; text-transform: uppercase; font-weight: 500; margin-bottom: 0.6rem; }
+  .yes h3 { color: var(--accent); } .no h3 { color: var(--bad); }
+  .contrast li { font-weight: 300; font-size: 0.97rem; margin: 0 0 0.45rem 1.1rem; }
+  .partners { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 0.8rem; }
+  .partner { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 1rem 1.1rem; }
+  .partner b { display: block; font-size: 1.15rem; }
+  .partner i { display: block; font-family: 'DM Mono', monospace; font-style: normal; font-size: 0.68rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent2); margin: 0.15rem 0 0.5rem; }
+  .partner p { font-size: 0.95rem; color: var(--text-dim); }
+  footer { border-top: 1px solid var(--border); padding-top: 1.5rem; font-family: 'DM Mono', monospace; font-size: 0.72rem; color: var(--muted); }
+  @media (prefers-reduced-motion: no-preference) { button:not([disabled]):hover { filter: brightness(1.08); } }
+  .meter { display: block; width: 100%; max-width: 420px; margin: 0 auto 0.4rem; }
+  .meter text { font-family: 'DM Mono', ui-monospace, monospace; }
+  .cap { text-align: center; font-size: 0.9rem; color: var(--text-dim); font-style: italic; }
+  .chips { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.8rem; }
+  .chips button { background: transparent; color: var(--accent); border: 1px solid #3a4a20; font-size: 0.75rem; padding: 0.5rem 0.7rem; }
+  .kind { font-family: 'DM Mono', monospace; font-size: 0.68rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent2); margin: 1.1rem 0 0.5rem; }
+  .item { padding: 0.55rem 0; border-top: 1px dashed #262626; }
+  .item:first-child { border-top: 0; }
+  .item b { font-size: 1.02rem; }
+  .item .d { font-weight: 300; font-size: 0.97rem; }
+  .aside { font-style: italic; font-weight: 300; font-size: 0.97rem; color: #d8eea0; margin-bottom: 0.6rem; }
+  blockquote { border-left: 2px solid #3a3a3a; padding: 0.15rem 0 0.15rem 0.8rem; margin: 0.6rem 0 0.2rem; font-weight: 300; font-size: 0.98rem; }
+  .strip-img { display: block; width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--border); }
+  .bark { text-align: center; font-size: 1.1rem; font-style: italic; margin-top: 1.5rem; color: var(--text-dim); }
+  ul.plain { margin: 0.3rem 0 0 1.1rem; } ul.plain li { font-weight: 300; font-size: 0.97rem; margin-bottom: 0.3rem; }
+  /* Linking a phone: the phone becomes Pearl's eyes (borrowed from Coop Support) */
+  #pair { margin: 1rem 0; padding: 1rem 1.1rem; border: 1px solid var(--accent); border-radius: 12px; }
+  #pair h3 { font-size: 1.25rem; margin: 0 0 0.35rem; }
+  #pair p { margin: 0.35rem 0; }
+  #pair .big { width: 100%; font-size: 1.05rem; padding: 0.95rem 1rem; }
+  #pair .scan { display: flex; gap: 1.1rem; align-items: center; flex-wrap: wrap; margin: 0.7rem 0; }
+  #pair canvas { background: #fff; border-radius: 10px; width: 190px; height: 190px; image-rendering: pixelated; flex: 0 0 auto; }
+  #pair ol { margin: 0; padding-left: 1.2rem; flex: 1 1 14rem; font-size: 1.05rem; font-weight: 300; }
+  #pair ol li { margin: 0.3rem 0; }
+  #pair .code { font-family: 'DM Mono', ui-monospace, monospace; font-size: 1.7rem; letter-spacing: 0.14em; color: var(--accent); white-space: nowrap; }
+  #pair .join { display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap; margin-top: 0.6rem; }
+  #pair input { font-family: 'DM Mono', ui-monospace, monospace; font-size: 1.6rem; letter-spacing: 0.12em; width: 8.5ch; flex: 0 0 auto; padding: 0.5rem 0.6rem; background: #0c0c0c; color: var(--text); border: 1px solid var(--accent); border-radius: 8px; }
+  #pair.done { border-color: rgba(255,255,255,0.18); padding: 0.65rem 0.9rem; }
+  #pair.quiet { border: 0; padding: 0; }
+  .ghost { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
+  .linkish { background: none; border: 0; color: var(--text-dim); text-decoration: underline; padding: 0.4rem 0; font-size: 0.78rem; }
+  .wait { font-style: italic; color: var(--text-dim); }
+  .note { font-family: 'DM Mono', monospace; font-size: 0.78rem; color: var(--warn); line-height: 1.6; margin-top: 0.8rem; }
+  .snaps { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 1rem; }
+  .snaps button { flex: 1 1 12rem; }
+  #note { width: 100%; flex: none; margin-top: 0.2rem; }
+  .look { margin-top: 1.2rem; }
+  .look .lab { display: block; font-family: 'DM Mono', monospace; font-size: 0.65rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent2); margin: 0.9rem 0 0.2rem; }
+  .pearl { margin-top: 0.9rem; padding: 0.6rem 0.8rem; border-left: 2px solid var(--accent2); background: rgba(96,200,240,0.05); border-radius: 0 6px 6px 0; }
+  .pearl .who { font-family: 'DM Mono', monospace; font-size: 0.65rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent2); }
+  .pearl p { font-style: italic; font-size: 1rem; margin-top: 0.2rem; }
+  body.eyes section:not(#eyesSec), body.eyes footer, body.eyes header .subtitle, body.eyes #eyesIntro, body.eyes #noteWrap { display: none !important; }
+  body.eyes header { padding-bottom: 1rem; margin-bottom: 1.2rem; } body.eyes h1 { font-size: 2rem; }
+  body.eyes .snaps #snap { flex: 1 1 100%; font-size: 1.2rem; font-weight: 700; padding: 1.15rem 1rem; }
+  @media (prefers-reduced-motion: no-preference) { .meter.twitch #needle { animation: tw 1.4s ease-out; transform-origin: 160px 150px; } @keyframes tw { 0% { transform: rotate(0); } 20% { transform: rotate(38deg); } 45% { transform: rotate(-6deg); } 70% { transform: rotate(9deg); } 100% { transform: rotate(0); } } }
+
+</style>
+</head>
+<body>
+
+<header>
+  <div class="eyebrow"><a href="../" style="color:inherit;text-decoration:none">Cranky Chickens Consulting</a> &middot; Service No. 8</div>
+  <h1>Am I <em>evil?</em></h1>
+  <p class="subtitle">Paste a link to an AI tool, a website or an app. The chickens write down what it does at the door and what its paperwork says, with quotes. They do not say whether that is evil. That part is yours. <strong>The chickens are a joke. The observations are not.</strong></p>
+</header>
+
+<section>
+  <svg id="meter" class="meter" viewBox="0 0 320 196" role="img" aria-label="A dial running from saint to evil. Its needle hangs limp below the dial. A note is taped across it that reads: out of order, on purpose. Its power cord hangs loose with a chewed end.">
+    <path d="M30 150 A130 130 0 0 1 290 150" fill="none" stroke="#2a2a2a" stroke-width="18"/>
+    <path d="M30 150 A130 130 0 0 1 95 37" fill="none" stroke="#c8f060" stroke-width="18" opacity="0.35"/>
+    <path d="M225 37 A130 130 0 0 1 290 150" fill="none" stroke="#ff8080" stroke-width="18" opacity="0.35"/>
+    <g stroke="#555" stroke-width="2"><path d="M160 14v14"/><path d="M92 33l7 12"/><path d="M228 33l-7 12"/><path d="M42 82l12 7"/><path d="M278 82l-12 7"/></g>
+    <text x="30" y="176" font-size="11" fill="#9a9a92" text-anchor="middle" letter-spacing="1">SAINT</text>
+    <text x="290" y="176" font-size="11" fill="#9a9a92" text-anchor="middle" letter-spacing="1">EVIL</text>
+    <g id="needle"><path d="M160 150 L138 190" stroke="#e8e8e0" stroke-width="4" stroke-linecap="round"/></g>
+    <circle cx="160" cy="150" r="9" fill="#e8e8e0"/>
+    <g transform="rotate(-5 160 92)">
+      <rect x="92" y="70" width="136" height="46" rx="2" fill="#f0e9c8"/>
+      <rect x="82" y="64" width="26" height="11" fill="#d8cf9a" opacity="0.9" transform="rotate(-18 95 70)"/>
+      <rect x="212" y="64" width="26" height="11" fill="#d8cf9a" opacity="0.9" transform="rotate(16 225 70)"/>
+      <text x="160" y="90" font-size="13" font-weight="500" fill="#222" text-anchor="middle" letter-spacing="1">OUT OF ORDER</text>
+      <text x="160" y="107" font-size="11" fill="#444" text-anchor="middle">on purpose</text>
+    </g>
+    <path d="M169 152 C210 160 236 150 250 172 C258 185 270 186 282 184" fill="none" stroke="#555" stroke-width="3" stroke-linecap="round"/>
+    <path d="M282 184l6-4M282 184l7 1M282 184l5 5" stroke="#f0b860" stroke-width="1.5" stroke-linecap="round"/>
+  </svg>
+  <p class="cap">The Judgement-o-meter. Never plugged in. Kevin chewed the cord on day one and we decided that was policy.</p>
+</section>
+
+<section>
+  <div class="tool">
+    <h2>Bring us a suspect</h2>
+    <form id="f" novalidate>
+      <label for="u">A link to the tool, site or app</label>
+      <div class="row">
+        <input id="u" type="text" inputmode="url" autocomplete="url" autocapitalize="none" spellcheck="false" placeholder="some-ai-tool.com" maxlength="1000" required>
+        <button id="go" type="submit">Observe it</button>
+      </div>
+    </form>
+    <div class="chips"><button type="button" id="us">Try it on this very page</button></div>
+    <p class="fine">We knock once, the way a bot without a browser does, then follow the page's own links to its privacy policy and its terms. The findings in this box come from plain rules, not AI, and nothing from it is saved. There is no share button, because a list of someone else's cookies is easy to wave around as an accusation. For an app, paste its website or its store page, or show us its screen in the box below.</p>
+    <div id="out" aria-live="polite"></div>
+  </div>
+</section>
+
+<section id="eyesSec">
+  <div class="tool">
+    <h2>Or show us the screen</h2>
+    <p class="fine" id="eyesIntro" style="margin-top:0">An address cannot show us what an app puts in front of you: the permission pop-up, the sign-up screen, the price, the box that was already ticked. Take a picture of it, or pick a screenshot, and Pearl writes down what is on it. She is a small AI model and she has been told to keep her opinions to herself.</p>
+    <div id="pair" hidden></div>
+    <div class="snaps">
+      <button type="button" id="snap" hidden>Take a picture</button>
+      <button type="button" id="pick" class="ghost">Choose a screenshot</button>
+      <input type="file" id="fileSnap" accept="image/*" capture="environment" hidden>
+      <input type="file" id="filePick" accept="image/*" hidden>
+    </div>
+    <div id="noteWrap" style="margin-top:1rem">
+      <label for="note">What were you doing when it appeared? (optional)</label>
+      <input id="note" type="text" maxlength="200" autocomplete="off" placeholder="I had just opened the app for the first time">
+    </div>
+    <p class="note">Do not photograph a bank page, a password, a code or a card. Pictures are read by an AI service. The picture is deleted as soon as Pearl has written her notes, and the notes are kept for an hour.</p>
+    <div id="looks" aria-live="polite"></div>
+    <button type="button" id="over" class="linkish" hidden>Start over on both screens</button>
+  </div>
+</section>
+
+<section id="baddies">
+  <h2>A word from the hedge</h2>
+  <a href="are-we-the-baddies.png" aria-label="Open the comic full size"><img class="strip-img" src="are-we-the-baddies.png" width="1200" height="2467" loading="lazy" alt="A three-panel comic titled Are We the Baddies?, a Cranky Chickens parody. Panel one, the stakeout: at night, Scratchy and Pearl hide in a hedge watching a small house labelled some-ai-tool.com. Behind them is a banner with a large eye on it. Scratchy, with binoculars, says: Three trackers. Two cookies before hello. Write it down. Do not let them see us. Pearl, holding a clipboard with the same eye on it, says: Scratchy. I have been looking at our banner. Panel two, the banner: the banner up close shows a giant unblinking eye over the words Cranky Chickens Consulting. We are watching. Non-judgementally. Pearl says: It is a giant eye. We hide in a hedge. We write down everything they do. We have never once said hello. Scratchy says: It is a friendly eye. Panel three, the question: Pearl asks: Scratchy, are we the baddies? Scratchy answers: We ran the tool on ourselves. It said: Verdict: none. El Jaguar pops up out of the hedge and says: I have been saying this for years. Behind them the Judgement-o-meter is marked out of order. Caption: The Judgement-o-meter was consulted. It remains unplugged."></a>
+  <p class="fine">Tap the comic to read it full size. It is a parody of the Mitchell and Webb sketch, with chickens and no affiliation. The part about running the tool on ourselves is true: press &ldquo;Try it on this very page&rdquo;.</p>
+</section>
+
+<section>
+  <h2>What an observation is, and is not</h2>
+  <div class="contrast">
+    <div class="yes">
+      <h3>We write down</h3>
+      <ul>
+        <li>Outside hosts the page asks your browser to load from, and what the well-known ones are for.</li>
+        <li>Cookies set on the first knock, before anyone has agreed to anything, and how long each one lasts.</li>
+        <li>How long the privacy policy and terms are, in minutes of your life.</li>
+        <li>The sentences in them that use words like sell, train, partners, retain, arbitration and licence.</li>
+      </ul>
+    </div>
+    <div class="no">
+      <h3>We do not say</h3>
+      <ul>
+        <li>Whether any of that is evil. A tracker can be counting visitors. A missing tracker can be hiding behind a script.</li>
+        <li>What the company does. We read what it wrote and what its page asks for. That is all a chicken can see from the fence.</li>
+        <li>What happens after you log in, or inside an app, unless you show us the screen. Then we see that one screen.</li>
+        <li>What you should do. You are a grown-up with a browser.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>The observers</h2>
+  <div class="partners">
+    <div class="partner"><b>Pearl</b><i>Lead Observer</i><p>Writes down what she sees, and only that. Was once asked for her opinion and replied with a page number. Reads your pictures. If one of her own lines sounds like an opinion, the page crosses it out and tells you.</p></div>
+    <div class="partner"><b>Kevin</b><i>Senior Analyst</i><p>Asked &ldquo;is it evil?&rdquo; he said &ldquo;Bark.&rdquo; Asked &ldquo;is it good?&rdquo; he said &ldquo;Bark.&rdquo; The most neutral member of staff.</p></div>
+    <div class="partner"><b>Scratchy</b><i>Managing Partner</i><p>Wanted a big red EVIL stamp. Was outvoted three to one. Still has the stamp.</p></div>
+    <div class="partner"><b>El Jaguar</b><i>Recused</i><p>Has opinions, and 47 pieces of our corn. Not allowed in the room for this one.</p></div>
+  </div>
+</section>
+
+<section>
+  <h2>The fine print, in normal-size print</h2>
+  <p>This page loads two fonts from Google, so Google sees a request each time someone opens it. Run the tool on us and that shows up. We left it in.</p>
+  <p>You can link your phone to this screen. The phone becomes Pearl&rsquo;s eyes: it takes the pictures, and both screens show the same notes. The page does not use the phone&rsquo;s camera by itself. Each picture is one tap in the phone&rsquo;s own camera. The square code carries a long secret link, and anyone who has it can add pictures to that session and read its notes for two hours. Pearl is an AI model and can misread a picture, so check her notes against the screen in your hand. There is no microphone here yet. To tell her something, type it, or use the microphone on your phone&rsquo;s keyboard.</p>
+  <p>The word list is short and blunt. It finds sentences. It cannot tell &ldquo;we sell&rdquo; from &ldquo;we never sell&rdquo;, which is why you get the sentence and not a tick or a cross. Plenty of sites answer a bot with a closed door, and then there is little to write down. If we find nothing, we say nothing was found, and that is not a clean bill of health either.</p>
+</section>
+
+<footer><a href="../">Cranky Chickens Consulting</a> &middot; part of <a href="../../">Hatch</a> &middot; a Cranky Chickens production</footer>
+
+<script>
+(function () {
+  'use strict';
+  var API = /^hatch\./.test(location.hostname) ? 'https://crankychickens.com/.netlify/functions/evil' : '/.netlify/functions/evil';
+  var form = document.getElementById('f'), input = document.getElementById('u'), go = document.getElementById('go'), out = document.getElementById('out'), meter = document.getElementById('meter');
+
+  // Everything from the observed site is put on the page as text, never as markup.
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function add(parent) { for (var i = 1; i < arguments.length; i++) if (arguments[i]) parent.appendChild(arguments[i]); return parent; }
+  function fmt(n) { return Number(n).toLocaleString('en-US', { maximumFractionDigits: 0 }); }
+  function plural(n, one, many) { return fmt(n) + ' ' + (n === 1 ? one : many); }
+  function block(title, intro) { var b = el('div', 'block'); add(b, el('h2', '', title), intro ? el('p', '', intro) : null); return b; }
+
+  var KINDS = {
+    recording: 'Can record or recognise a visit', ads: 'Advertising', tags: 'Loads or feeds other tools', counting: 'Counting and measuring',
+    marketing: 'Marketing', chat: 'Chat and help', money: 'Payments', login: 'Sign-in', robot: 'Robot checks', consent: 'Asking permission',
+    video: 'Video', plumbing: 'Plumbing', unknown: 'Hosts the chickens do not recognise'
+  };
+
+  function lifetime(c) {
+    if (c.session) return 'Gone when the browser closes.';
+    var d = c.days;
+    if (d < 1) return 'Lasts under a day. A hen needs about a day to make one egg, so: less than one egg.';
+    if (d <= 31) return 'Lasts ' + plural(Math.round(d), 'day', 'days') + '. An egg hatches in 21.';
+    if (d <= 400) return 'Lasts about ' + plural(Math.round(d / 30.4), 'month', 'months') + '.';
+    var y = Math.round(d / 36.525) / 10;
+    if (d <= 1100) return 'Lasts about ' + y + ' years. Roughly a hen\u2019s best laying years.';
+    return 'Lasts about ' + y + ' years. A backyard hen lives five to eight. This cookie may be at the funeral.';
+  }
+
+  function render(r) {
+    out.textContent = '';
+    var d = r.door || {};
+    if (r.stoppedByRobots) {
+      out.appendChild(el('p', 'verdict', 'Its robots.txt asks bots to stay out, so we stayed out. Wanting to be left alone is not evil. It would be rich of us to say otherwise.'));
+      return;
+    }
+    if (d.error) { out.appendChild(el('p', 'verdict', 'We could not read that page: ' + d.error)); cookieBlock(r, true); return; }
+    if (d.status >= 400) {
+      out.appendChild(el('p', 'verdict', 'It answered ' + d.status + ' to a chicken that said plainly who it was. Plenty of sites do that to every bot. A closed door is an observation, not a confession.'));
+      cookieBlock(r, true);
+      out.appendChild(el('p', 'fine', 'If you can find the address of its privacy policy or terms yourself, paste that instead. Those pages are often easier to get into.'));
+      return;
+    }
+
+    var minutes = r.papers.reduce(function (n, p) { return n + (p.minutes || 0); }, 0);
+    var sentences = r.noticed.reduce(function (n, w) { return n + w.count; }, 0);
+    out.appendChild(el('p', 'verdict', 'Observed: ' + plural(r.hosts.length, 'outside host', 'outside hosts') + ', ' + plural(r.cookies.length, 'cookie', 'cookies') + ' before hello, ' + plural(minutes, 'minute', 'minutes') + ' of paperwork. Verdict: none. We are chickens.'));
+    var stats = el('div', 'stats');
+    [[r.hosts.length, 'outside hosts'], [r.hosts.filter(function (h) { return h.how.indexOf('runs code') >= 0; }).length, 'of them run code'], [r.cookies.length, 'cookies before hello'], [minutes, 'minutes of paperwork'], [sentences, 'sentences to read yourself']].forEach(function (s) {
+      stats.appendChild(add(el('div', 'stat'), el('b', '', fmt(s[0])), el('span', '', s[1])));
+    });
+    out.appendChild(stats);
+    if (r.store) out.appendChild(el('p', 'fine', 'This is a store page. What happens at this front door is the store\u2019s doing, not the app\u2019s. The paperwork below is the part that belongs to the app, if the store page linked to it.'));
+    if (d.thin) out.appendChild(el('p', 'fine', 'Almost no text came back without running scripts, so this page builds itself in the browser. We will have seen less than usual.'));
+
+    // The front door
+    var fb = block('At the front door', 'One plain request to ' + d.url + '. No browser, and nobody clicked Accept. This is the least the page asks for. Once its scripts run in a real browser, it may ask for more.');
+    if (!r.hosts.length) fb.appendChild(el('p', '', 'The page asked for nothing from anyone else. That is rarer than it sounds.'));
+    var lastKind = '', card = null;
+    r.hosts.forEach(function (h) {
+      if (h.kind !== lastKind) {
+        lastKind = h.kind;
+        fb.appendChild(el('div', 'kind', KINDS[h.kind] || h.kind));
+        card = el('div', 'card'); fb.appendChild(card);
+        if (h.kind === 'unknown') card.appendChild(el('div', 'src', 'Not on our list. It could be the site\u2019s own second address, a delivery network, or anything else. Unknown is not a finding.'));
+      }
+      var it = el('div', 'item'), b = el('b', '', h.name || h.host);
+      h.how.forEach(function (w) { b.appendChild(el('span', 'tag dim', w)); });
+      add(it, b, h.does ? el('div', 'd', h.does) : null, h.name ? el('div', 'src', h.host) : null);
+      card.appendChild(it);
+    });
+    out.appendChild(fb);
+    cookieBlock(r, false);
+
+    // The paperwork
+    var pb = block('The paperwork', 'Found by following the page\u2019s own links, the way you would if you had the afternoon free.');
+    r.papers.forEach(function (p) {
+      var c = el('div', 'card'), h = el('h3', '', p.label);
+      h.appendChild(el('span', 'tag ' + (p.minutes ? 'good' : 'dim'), p.minutes ? 'read' : 'not read'));
+      add(c, h);
+      if (p.minutes) c.appendChild(el('div', 'd', fmt(p.words) + ' words. About ' + plural(p.minutes, 'minute', 'minutes') + ' at an ordinary reading speed. Hens observed finishing it: 0.'));
+      else c.appendChild(el('div', 'd', p.note || 'We could not read it.'));
+      c.appendChild(el('div', 'src', p.url + ' \u00b7 ' + p.how));
+      pb.appendChild(c);
+    });
+    out.appendChild(pb);
+
+    if (r.papers.some(function (p) { return p.minutes; })) {
+      var wb = block('Sentences to read yourself', 'We looked for a short list of words and copied out the sentences around them. A word list cannot tell \u201cwe sell\u201d from \u201cwe never sell\u201d, so nothing below is an accusation. It is a reading list.');
+      if (!r.noticed.length) wb.appendChild(el('p', '', 'None of our words turned up in what we read.'));
+      r.noticed.forEach(function (w) {
+        var c = el('div', 'card'), h = el('h3', '', w.label);
+        h.appendChild(el('span', 'tag dim', plural(w.count, 'sentence', 'sentences')));
+        add(c, h, el('div', 'aside', w.aside));
+        w.quotes.forEach(function (q) {
+          c.appendChild(el('blockquote', '', q.text));
+          var s = el('div', 'src', (q.kind === 'terms' ? 'Terms' : 'Privacy policy'));
+          if (q.hasNot) s.appendChild(el('span', 'tag good', 'has a \u201cnot\u201d in it'));
+          c.appendChild(s);
+        });
+        if (w.count > w.quotes.length) c.appendChild(el('div', 'src', 'and ' + plural(w.count - w.quotes.length, 'more sentence', 'more sentences') + ' like these in the full text'));
+        wb.appendChild(c);
+      });
+      if (r.absent.length) {
+        var det = el('details'); det.appendChild(el('summary', '', 'Words we looked for and did not find (' + r.absent.length + ')'));
+        var ul = el('ul', 'plain'); r.absent.forEach(function (a) { ul.appendChild(el('li', '', a)); });
+        add(det, ul, el('div', 'src', 'Not found means not in the pages we read, in English, in these words. It does not mean the thing does not happen, and it does not mean it does.'));
+        wb.appendChild(det);
+      }
+      out.appendChild(wb);
+    }
+
+    var cb = block('What a chicken cannot see from the fence');
+    var cl = el('ul', 'plain');
+    ['Anything behind a login.', 'Whatever the page loads after its scripts run or after you click Accept.', 'What the company actually does, as against what it wrote down.', 'The inside of an app. We read its paperwork, not its code.'].forEach(function (x) { cl.appendChild(el('li', '', x)); });
+    add(cb, cl);
+    var rep = el('details'); add(rep, el('summary', '', 'Check our work'), el('pre', '', r.reproduce), el('div', 'src', 'That shows the same first reply we got: the status, the redirects and every Set-Cookie line. We introduced ourselves as ' + r.botName + '.'));
+    cb.appendChild(rep);
+    out.appendChild(cb);
+    out.appendChild(el('p', 'bark', 'Kevin\u2019s written finding: \u201cBark.\u201d'));
+  }
+
+  function cookieBlock(r, quiet) {
+    if (quiet && !r.cookies.length) return;
+    var b = block('Cookies before hello', 'Set on the very first request, before anyone agreed to anything. We read the label on the jar, not what is in it. Some of these keep you logged in or keep the site standing up. The name does not always say which.');
+    if (!r.cookies.length) b.appendChild(el('p', '', 'None. Either it waits to be asked, or it sets them later with a script, which we cannot see from here.'));
+    else {
+      var c = el('div', 'card');
+      r.cookies.forEach(function (k) {
+        var it = el('div', 'item'), n = el('b', '', k.name);
+        if (k.httpOnly) n.appendChild(el('span', 'tag dim', 'scripts cannot read it'));
+        add(it, n, el('div', 'd', lifetime(k)));
+        c.appendChild(it);
+      });
+      b.appendChild(c);
+    }
+    out.appendChild(b);
+  }
+
+  function run(url) {
+    go.disabled = true; go.textContent = 'Observing\u2026'; out.textContent = '';
+    meter.classList.remove('twitch'); void meter.getBoundingClientRect(); meter.classList.add('twitch');
+    fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url: url }) })
+      .then(function (res) { return res.json(); })
+      .then(function (r) { if (!r.ok) out.appendChild(el('p', 'err', r.error || 'That did not work.')); else render(r); })
+      .catch(function () { out.appendChild(el('p', 'err', 'We could not reach the chickens. Try again in a moment.')); })
+      .then(function () { go.disabled = false; go.textContent = 'Observe it'; });
+  }
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var v = input.value.trim();
+    if (!v) { input.focus(); return; }
+    run(v);
+  });
+  document.getElementById('us').addEventListener('click', function () {
+    input.value = 'hatch.crankychickens.com/consultancy/am-i-evil/';
+    run(input.value);
+  });
+
+  // ── Show us the screen: a picture, read by Pearl. A phone can be linked as her eyes, as in Coop Support. ──
+  var BASE = API.replace(/evil$/, ''), EYES = BASE + 'evil-eyes', SHIFT = BASE + 'evil-eyes-background';
+  function $(id) { return document.getElementById(id); }
+  function post(url, body) { return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(function (r) { return r.json(); }); }
+  var looks = $('looks'), ua = navigator.userAgent || '';
+  var onPhone = /iPhone|iPad|Android|Silk/.test(ua) || (/Macintosh/.test(ua) && (navigator.maxTouchPoints || 0) > 1);
+  // room is the link's id; role is 'host' (the first screen) or 'eyes' (the phone).
+  var room = '', role = '', epoch = 0, phoneIn = false, asking = false, seen = {}, roomTimer = 0, roomMisses = 0, pairCode = '', sending = false;
+  $('snap').hidden = !onPhone;
+  if (onPhone) { $('snap').className = ''; $('pick').textContent = 'Pick a screenshot I have'; }
+
+  // Everything is shrunk to a JPEG in the browser before it goes anywhere.
+  function shrink(source, w, h) {
+    var max = 1400, k = Math.min(1, max / Math.max(w, h));
+    var c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
+    c.getContext('2d').drawImage(source, 0, 0, c.width, c.height);
+    var q = 0.82, data = c.toDataURL('image/jpeg', q);
+    while (data.length > 560000 && q > 0.4) { q -= 0.12; data = c.toDataURL('image/jpeg', q); }
+    return data.length > 590000 ? null : data;
+  }
+  function fromImage(f) {
+    return new Promise(function (res) {
+      var url = URL.createObjectURL(f), img = new Image();
+      img.onload = function () { var d = null; try { d = shrink(img, img.naturalWidth, img.naturalHeight); } catch (e) {} URL.revokeObjectURL(url); res(d); };
+      img.onerror = function () { URL.revokeObjectURL(url); res(null); };
+      img.src = url;
+    });
+  }
+
+  var KIND = { 'permission request': 'A permission request', 'sign-up or sign-in': 'A sign-up or sign-in screen', 'cookie or consent banner': 'A cookie or consent banner', 'price or subscription': 'A price or subscription screen', 'privacy label or policy': 'A privacy label or policy', 'settings': 'A settings screen', 'advert': 'An advert', 'chat with an AI': 'A chat with an AI', 'something else': 'A screen', 'cannot read': 'A picture Pearl could not read' };
+  function lookCard(res, who) {
+    var c = el('div', 'card look'), L = res.look;
+    if (!L) { add(c, el('h3', '', 'No notes on that one'), el('div', 'd', res.problem || 'Pearl had nothing to show.')); return c; }
+    var h = el('h3', '', (KIND[L.kind] || 'A screen') + (L.name ? ': ' + L.name : ''));
+    if (who) h.appendChild(el('span', 'tag dim', who));
+    c.appendChild(h);
+    if (res.note) c.appendChild(el('div', 'src', 'You said: ' + res.note));
+    if (L.kind === 'cannot read') { c.appendChild(el('div', 'd', 'Too blurred, dark or small. Closer, straighter, and with less glare if you can. A screenshot beats a photo.')); return c; }
+    var list = function (title, items) {
+      if (!items || !items.length) return;
+      c.appendChild(el('span', 'lab', title));
+      var ul = el('ul', 'plain'); items.forEach(function (x) { ul.appendChild(el('li', '', x)); }); c.appendChild(ul);
+    };
+    list('It asks for', L.asks);
+    if (L.says && L.says.length) { c.appendChild(el('span', 'lab', 'Words on the screen')); L.says.forEach(function (q) { c.appendChild(el('blockquote', '', q)); }); }
+    list('How the choices are drawn', L.layout);
+    if (L.pearl) { var pb = el('div', 'pearl'); add(pb, el('div', 'who', 'Pearl, Lead Observer'), el('p', '', L.pearl)); c.appendChild(pb); }
+    if (L.crossed) c.appendChild(el('div', 'note', 'Pearl wrote ' + plural(L.crossed, 'line', 'lines') + ' that sounded like an opinion. The page crossed ' + (L.crossed === 1 ? 'it' : 'them') + ' out. She is thinking about what she did.'));
+    if (L.numbersCut) c.appendChild(el('div', 'note', 'A phone number on that screen was left out. Never ring a number from a pop-up, a text or an email.'));
+    if (L.link && role !== 'eyes') {
+      var b = el('button', 'ghost', 'Observe ' + L.link + ' as well'); b.type = 'button'; b.style.marginTop = '0.9rem';
+      b.addEventListener('click', function () { input.value = L.link; form.scrollIntoView({ block: 'start' }); run(L.link); });
+      add(c, b, el('div', 'src', 'That address was read off your picture. Check it is the one you meant before pressing.'));
+    }
+    c.appendChild(el('div', 'src', 'Read from your picture by a small AI model, which can misread. Check it against the screen. The picture has been deleted. Verdict: none.'));
+    return c;
+  }
+
+  // Waits for Pearl and draws what she wrote. Used for a picture this screen sent and for one the other screen sent.
+  var WAITS = ['Pearl is putting her glasses on.', 'Pearl is reading it. All of it.', 'Pearl is reading it a second time. She does that.', 'Still reading. There was small print.'];
+  function collect(id, slot, who) {
+    var began = Date.now(), n = 0;
+    (function poll() {
+      if (Date.now() - began > 75000) { slot.textContent = ''; slot.appendChild(el('p', 'err', 'Pearl took more than a minute, so the page stopped waiting. Send the picture again.')); return; }
+      var w = slot.querySelector('.wait'); if (w) w.textContent = WAITS[Math.min(WAITS.length - 1, Math.floor((Date.now() - began) / 5000))];
+      setTimeout(function () {
+        fetch(EYES + '?job=' + encodeURIComponent(id)).then(function (r) { return r.json(); }).then(function (j) {
+          if (j.ok && j.state === 'done') { slot.textContent = ''; slot.appendChild(lookCard(j.result, who)); return; }
+          if (!j.ok && ++n > 3) { slot.textContent = ''; slot.appendChild(el('p', 'err', j.error || 'The notes went missing.')); return; }
+          poll();
+        }, function () { if (++n > 5) { slot.textContent = ''; slot.appendChild(el('p', 'err', 'The page lost touch with the coop. Check your connection and send it again.')); return; } poll(); });
+      }, 1500);
+    })();
+  }
+  function newSlot(text) { var slot = el('div'); slot.appendChild(el('p', 'wait', text)); looks.insertBefore(slot, looks.firstChild); return slot; }
+
+  function sendPicture(file) {
+    if (!file || sending) return;
+    sending = true;
+    var slot = newSlot('Shrinking the picture.');
+    var fail = function (msg) { sending = false; slot.textContent = ''; slot.appendChild(el('p', 'err', msg)); };
+    fromImage(file).then(function (data) {
+      if (!data) { fail('That file would not open as a picture. Try a screenshot or a photo.'); return; }
+      var body = { pictures: [data], note: role === 'eyes' ? '' : $('note').value };
+      if (room) body.room = room;
+      post(EYES, body).then(function (r) {
+        if (!r.ok) { fail(r.error || 'The picture did not go through.'); return; }
+        sending = false; seen[r.id] = 1; $('note').value = '';
+        fetch(SHIFT, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ id: r.id, ticket: r.ticket }) }).catch(function () {});
+        collect(r.id, slot, '');
+      }, function () { fail('The page could not reach the coop. Check your connection and try once more.'); });
+    });
+  }
+  $('snap').addEventListener('click', function () { $('fileSnap').click(); });
+  $('pick').addEventListener('click', function () { $('filePick').click(); });
+  ['fileSnap', 'filePick'].forEach(function (id) { $(id).addEventListener('change', function () { var f = this.files && this.files[0]; this.value = ''; sendPicture(f); }); });
+
+  // A scan code, drawn by this page. One fixed size (version 5, 37 squares a side, lowest error correction, up to
+  // 106 characters), which is all a link to this page needs. Returns rows of true (dark) and false, or null if too long.
+  function scanCode(text) {
+    var bytes = []; for (var i = 0; i < text.length; i++) { var ch = text.charCodeAt(i); if (ch > 126 || ch < 32) return null; bytes.push(ch); }
+    var N = 37, DATA = 108, EC = 26; if (bytes.length > DATA - 2) return null;
+    var bits = []; var put = function (v, n) { for (var b = n - 1; b >= 0; b--) bits.push((v >>> b) & 1); };
+    put(4, 4); put(bytes.length, 8); bytes.forEach(function (b) { put(b, 8); });
+    put(0, Math.min(4, DATA * 8 - bits.length)); while (bits.length % 8) bits.push(0);
+    var cw = []; for (i = 0; i < bits.length; i += 8) { var v = 0; for (var k = 0; k < 8; k++) v = (v << 1) | bits[i + k]; cw.push(v); }
+    for (var pad = 0xEC; cw.length < DATA; pad ^= 0xEC ^ 0x11) cw.push(pad);
+    var mul = function (x, y) { var z = 0; for (var b = 7; b >= 0; b--) { z = (z << 1) ^ ((z >>> 7) * 0x11D); z ^= ((y >>> b) & 1) * x; } return z; };
+    var gen = []; for (i = 0; i < EC - 1; i++) gen.push(0); gen.push(1);
+    var rootv = 1; for (i = 0; i < EC; i++) { for (var j = 0; j < EC; j++) { gen[j] = mul(gen[j], rootv); if (j + 1 < EC) gen[j] ^= gen[j + 1]; } rootv = mul(rootv, 2); }
+    var rem = []; for (i = 0; i < EC; i++) rem.push(0);
+    cw.forEach(function (b) { var f = b ^ rem.shift(); rem.push(0); gen.forEach(function (c, x) { rem[x] ^= mul(c, f); }); });
+    var all = cw.concat(rem);
+    var m = [], fn = []; for (i = 0; i < N; i++) { m.push([]); fn.push([]); for (j = 0; j < N; j++) { m[i].push(false); fn[i].push(false); } }
+    var set = function (x, y, dark) { m[y][x] = !!dark; fn[y][x] = true; };
+    for (i = 0; i < N; i++) { set(6, i, i % 2 === 0); set(i, 6, i % 2 === 0); }
+    [[3, 3], [N - 4, 3], [3, N - 4]].forEach(function (c) {
+      for (var dy = -4; dy <= 4; dy++) for (var dx = -4; dx <= 4; dx++) { var x = c[0] + dx, y = c[1] + dy, d = Math.max(Math.abs(dx), Math.abs(dy)); if (x >= 0 && x < N && y >= 0 && y < N) set(x, y, d !== 2 && d !== 4); }
+    });
+    for (var ay = -2; ay <= 2; ay++) for (var ax = -2; ax <= 2; ax++) set(30 + ax, 30 + ay, Math.max(Math.abs(ax), Math.abs(ay)) !== 1);
+    var fmt = 1 << 3, r = fmt; for (i = 0; i < 10; i++) r = (r << 1) ^ ((r >>> 9) * 0x537);   // error level L, mask 0
+    var f15 = ((fmt << 10) | r) ^ 0x5412, bit = function (n) { return ((f15 >>> n) & 1) === 1; };
+    for (i = 0; i <= 5; i++) set(8, i, bit(i));
+    set(8, 7, bit(6)); set(8, 8, bit(7)); set(7, 8, bit(8));
+    for (i = 9; i < 15; i++) set(14 - i, 8, bit(i));
+    for (i = 0; i < 8; i++) set(N - 1 - i, 8, bit(i));
+    for (i = 8; i < 15; i++) set(8, N - 15 + i, bit(i));
+    set(8, N - 8, true);
+    var n = 0;
+    for (var right = N - 1; right >= 1; right -= 2) {
+      if (right === 6) right = 5;
+      for (var vert = 0; vert < N; vert++) for (j = 0; j < 2; j++) {
+        var x = right - j, up = ((right + 1) & 2) === 0, y = up ? N - 1 - vert : vert;
+        if (!fn[y][x]) { if (n < all.length * 8) m[y][x] = ((all[n >>> 3] >>> (7 - (n & 7))) & 1) === 1; n++; }
+      }
+    }
+    for (var yy = 0; yy < N; yy++) for (var xx = 0; xx < N; xx++) if (!fn[yy][xx] && (xx + yy) % 2 === 0) m[yy][xx] = !m[yy][xx];
+    return m;
+  }
+
+
+  // ── Two screens, one set of notes ──
+  function wipe() { looks.textContent = ''; }
+  function unlink(why) { clearInterval(roomTimer); room = ''; role = ''; phoneIn = false; asking = false; seen = {}; document.body.classList.remove('eyes'); $('over').hidden = true; try { sessionStorage.removeItem('cc_evil_room'); } catch (e) {} drawPair(why || ''); }
+  function remember() { try { sessionStorage.setItem('cc_evil_room', JSON.stringify({ room: room, role: role, code: pairCode })); } catch (e) {} }
+  function watchRoom() {
+    clearInterval(roomTimer); roomMisses = 0; $('over').hidden = false;
+    var look = function () {
+      if (!room || document.hidden) return;
+      fetch(EYES + '?room=' + encodeURIComponent(room)).then(function (r) { return r.json(); }).then(function (r) {
+        if (!room) return;
+        if (!r.ok) { if (++roomMisses > 2) unlink('The link between your two screens ran out. Everything here still works on this screen.'); return; }
+        roomMisses = 0;
+        if (r.epoch !== epoch) { epoch = r.epoch; seen = {}; wipe(); }
+        if (role === 'host' && !!r.pending !== asking) { asking = !!r.pending; drawPair(''); }
+        if (r.joined && !phoneIn) { phoneIn = true; asking = false; drawPair(''); }
+        (r.turns || []).forEach(function (id) { if (!seen[id]) { seen[id] = 1; collect(id, newSlot('Your ' + (role === 'eyes' ? 'other screen' : 'phone') + ' sent a picture.'), role === 'eyes' ? 'from your other screen' : 'from your phone'); } });
+      }, function () {});
+    };
+    roomTimer = setInterval(look, 2500); look();
+  }
+  function joinWith(body, onFail) {
+    post(EYES, body).then(function (r) {
+      if (!r.ok) { onFail(r.error || 'That did not link. Try once more.'); return; }
+      if (r.pending) {   // typed numbers: the first screen has to say yes before this phone learns anything
+        var p = $('pair'); p.textContent = ''; p.className = ''; p.hidden = false;
+        add(p, el('h3', '', 'Now look at your other screen'), el('p', '', 'It is asking \u201cWas that you?\u201d. Press \u201cYes, that is my phone\u201d there.'), el('p', 'wait', 'Waiting for the yes\u2026'));
+        var claim = r.claim || body.claim, tries = 0;
+        var again = function () {
+          if (++tries > 60) { drawPair('Nobody pressed Yes on the other screen. Press its button for new numbers and try again.'); return; }
+          setTimeout(function () { post(EYES, { action: 'join', code: body.code, claim: claim }).then(function (r2) {
+            if (!r2.ok) { drawPair(r2.error && /not right|run out/.test(r2.error) ? 'The other screen said no, or the numbers ran out. Press its button for new numbers.' : (r2.error || 'That did not link.')); return; }
+            if (r2.pending) { again(); return; }
+            linked(r2.room);
+          }, again); }, 2000);
+        };
+        again(); return;
+      }
+      linked(r.room);
+    }, function () { onFail('The page could not reach the coop. Check your connection and try once more.'); });
+  }
+  function linked(id) {
+    room = id; role = 'eyes'; phoneIn = true; epoch = 0; seen = {}; remember();
+    try { history.replaceState(null, '', location.pathname); } catch (e) {}   // the secret link does not stay in the address bar
+    document.body.classList.add('eyes'); wipe(); drawPair(''); watchRoom();
+  }
+  function hostRoom() {
+    post(EYES, { action: 'room' }).then(function (r) {
+      if (!r.ok) { drawPair(r.error || 'The phone could not be linked just now.'); return; }
+      room = r.room; role = 'host'; pairCode = r.code || ''; phoneIn = false; epoch = 0; remember();
+      drawPair(''); watchRoom();
+    }, function () { drawPair('The page could not reach the coop. Check your connection and try once more.'); });
+  }
+  function drawPair(note) {
+    var p = $('pair'); p.textContent = ''; p.hidden = false; p.className = '';
+    var say = function (cls, t) { var e = el('p', cls, t); p.appendChild(e); return e; };
+    if (role === 'eyes') {
+      p.className = 'done'; say('', '\u2713 This phone is Pearl\u2019s eyes. It is linked to your other screen.');
+      say('src', 'Open the app or site you are wondering about. When a screen asks you for something, screenshot it and pick it here, or point this phone at another screen and tap \u201cTake a picture\u201d. It goes to Pearl by itself.');
+      var off = el('button', 'linkish', 'Unlink this phone'); off.type = 'button'; off.addEventListener('click', function () { unlink(''); wipe(); }); p.appendChild(off);
+    } else if (role === 'host' && phoneIn) {
+      p.className = 'done'; say('', '\u2713 Your phone is linked. Pictures you take there show up here, with Pearl\u2019s notes.');
+    } else if (role === 'host' && asking) {
+      p.appendChild(el('h3', '', 'A phone just typed your numbers. Was that you?'));
+      say('', 'Only say yes if you typed them into your own phone just now.');
+      var row2 = el('div', 'join'), yes = el('button', '', 'Yes, that is my phone'), no = el('button', 'ghost', 'No, that was not me');
+      yes.type = no.type = 'button';
+      var answer = function (v) { yes.disabled = no.disabled = true; post(EYES, { action: 'answer', room: room, yes: v }).then(function () { asking = false; if (v) { phoneIn = true; drawPair(''); } else { unlink('That phone was turned away and the numbers were thrown out. Press the button for new ones.'); } }, function () { yes.disabled = no.disabled = false; }); };
+      yes.addEventListener('click', function () { answer(true); }); no.addEventListener('click', function () { answer(false); });
+      add(row2, yes, no); p.appendChild(row2);
+    } else if (role === 'host') {
+      p.appendChild(el('h3', '', 'Get your phone'));
+      var here = location.origin + location.pathname + '?join=' + room, grid = scanCode(here), wrap = el('div', 'scan');
+      if (grid) {
+        var cv = document.createElement('canvas'), Q = 3, S = 6, W = (grid.length + Q * 2) * S; cv.width = cv.height = W;
+        cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', 'A square code to scan with your phone\u2019s camera');
+        var cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, W, W); cx.fillStyle = '#000';
+        grid.forEach(function (rowv, y) { rowv.forEach(function (dark, x) { if (dark) cx.fillRect((x + Q) * S, (y + Q) * S, S, S); }); });
+        wrap.appendChild(cv);
+        var ol = el('ol'); ['Open the camera on your phone.', 'Point it at this square.', 'Tap the link that pops up.'].forEach(function (t) { ol.appendChild(el('li', '', t)); }); wrap.appendChild(ol);
+        p.appendChild(wrap);
+      }
+      if (pairCode) {
+        var alt = say('', grid ? 'No luck? On your phone, go to ' : 'On your phone, go to '); alt.appendChild(el('strong', '', 'crankychickens.com/evil-eyes')); alt.appendChild(document.createTextNode(' and type:'));
+        say('code', pairCode.slice(0, 3) + ' ' + pairCode.slice(3));
+      }
+      say('wait', 'Waiting for your phone\u2026');
+      var stop = el('button', 'linkish', 'Never mind, I will use this screen only'); stop.type = 'button'; stop.addEventListener('click', function () { unlink(''); }); p.appendChild(stop);
+    } else {
+      var typing = function (focus) {
+        p.textContent = ''; p.className = '';
+        p.appendChild(el('h3', '', 'Type the six numbers from your other screen'));
+        var row = el('div', 'join'), inp = document.createElement('input'), ok = el('button', '', 'Link');
+        inp.type = 'text'; inp.inputMode = 'numeric'; inp.autocomplete = 'off'; inp.maxLength = 7; inp.setAttribute('aria-label', 'The six numbers from your other screen'); ok.type = 'button';
+        var err = el('p', 'err', ''); err.hidden = true;
+        var tryIt = function () { ok.disabled = true; joinWith({ action: 'join', code: inp.value }, function (msg) { ok.disabled = false; err.textContent = msg; err.hidden = false; }); };
+        ok.addEventListener('click', tryIt); inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); tryIt(); } });
+        add(row, inp, ok); add(p, row, err);
+        say('src', 'The numbers show on the other screen after you press \u201cUse your phone as Pearl\u2019s eyes\u201d there.');
+        if (focus) try { inp.focus(); } catch (e) {}
+      };
+      if (WANT_CODE) typing(!note);
+      else if (!onPhone) {
+        p.appendChild(el('h3', '', 'Easiest way: let your phone show her'));
+        say('src', 'The app is on your phone. Your phone\u2019s camera and screenshots become Pearl\u2019s eyes, and her notes show up here on the big screen. Nothing to install.');
+        var b1 = el('button', 'big', '\ud83d\udcf1 Use your phone as Pearl\u2019s eyes'); b1.type = 'button'; b1.addEventListener('click', function () { b1.disabled = true; hostRoom(); }); p.appendChild(b1);
+      } else {
+        p.className = 'quiet';
+        var a1 = el('button', 'linkish', 'I have numbers from another screen'); a1.type = 'button'; a1.addEventListener('click', function () { typing(true); }); p.appendChild(a1);
+        p.appendChild(document.createTextNode(' \u00b7 '));
+        var a2 = el('button', 'linkish', 'Show the notes on a bigger screen too'); a2.type = 'button'; a2.addEventListener('click', function () { a2.disabled = true; hostRoom(); }); p.appendChild(a2);
+      }
+    }
+    if (note) say('err', note);
+  }
+  $('over').addEventListener('click', function () { if (!room) { wipe(); return; } post(EYES, { action: 'reset', room: room }).then(function (r) { if (r.ok) { epoch = r.epoch; seen = {}; } wipe(); }, function () { wipe(); }); });
+
+  var QS = new URLSearchParams(location.search), WANT_CODE = QS.get('eyes') === '1';
+  (function boot() {
+    var join = QS.get('join');
+    if (join) { $('pair').hidden = false; $('pair').appendChild(el('p', 'wait', 'Linking this phone to your other screen\u2026')); joinWith({ action: 'join', room: join }, function (msg) { drawPair(msg); }); return; }
+    var kept = null; try { kept = JSON.parse(sessionStorage.getItem('cc_evil_room') || 'null'); } catch (e) {}
+    if (kept && kept.room) {   // a refresh keeps the link
+      room = kept.room; role = kept.role === 'eyes' ? 'eyes' : 'host'; pairCode = kept.code || ''; phoneIn = role === 'eyes';
+      if (role === 'eyes') document.body.classList.add('eyes');
+      drawPair(''); watchRoom(); return;
+    }
+    drawPair('');
+    if (WANT_CODE) $('eyesSec').scrollIntoView();
+  })();
+})();
+</script>
+</body>
+</html>

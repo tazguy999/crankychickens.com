@@ -690,7 +690,7 @@ export async function coopStore() {
 // A store needs: get(key) → string|null, set(key, string), delete(key), list({ prefix }) → { blobs: [{ key }] }.
 const ID_ALPHA = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 export const ID = /^[0-9a-z]{9}[A-HJKMNP-Z2-9]{12}$/;
-const newId = (now) => { let id = Math.floor(now).toString(36).padStart(9, '0').slice(-9); for (let i = 0; i < 12; i++) id += ID_ALPHA[randomInt(ID_ALPHA.length)]; return id; };
+export const newId = (now) => { let id = Math.floor(now).toString(36).padStart(9, '0').slice(-9); for (let i = 0; i < 12; i++) id += ID_ALPHA[randomInt(ID_ALPHA.length)]; return id; };
 const idTime = (id) => parseInt(id.slice(0, 9), 36);
 export function secretKey(env = process.env) {
   const secret = env.COOP_SUPPORT_SECRET || env.ANTHROPIC_API_KEY;
@@ -702,7 +702,7 @@ function ticketOk(id, ticket, key) {
   const want = Buffer.from(ticketFor(id, key)), got = Buffer.from(ticket);
   return want.length === got.length && timingSafeEqual(want, got);
 }
-async function bump(store, name, now, max) {
+export async function bump(store, name, now, max) {
   const day = 'count:' + name + ':' + new Date(now).toISOString().slice(0, 10);
   const n = parseInt(await store.get(day) || '0', 10) || 0;
   if (n >= max) return false;
@@ -810,7 +810,7 @@ export async function runJob(id, ticket, deps) {
 // r:<id>   { at, turns:[job ids in order], joined, epoch, code }   kept ROOM_MINUTES
 // rc:<six digits>  { room, at }   the number to type on the phone; works once, for ROOM_CODE_MINUTES
 // The long id is the secret: whoever has it (the scan code carries it) can read and add to the conversation.
-async function readRoom(id, deps) {
+export async function readRoom(id, deps) {
   if (!ID.test(String(id))) return null;
   let room;
   try { room = JSON.parse(await deps.store.get('r:' + id) || 'null'); } catch { room = null; }
