@@ -73,6 +73,15 @@ await t('First steps: the risky questions get the right hand-written step, and o
     'I sent $500 in gift cards to someone': 'paid',
     'He wants me to pay with Bitcoin': 'paid',
     'Is this email from my bank legit?': 'scam-check',
+    'My son-in-law wants me to install TeamViewer so he can fix my laptop': null,
+    'My daughter wants remote access to help with my printer': null,
+    'My son-in-law wants to fix my computer from his house': null,
+    'Someone saying he is my grandson called me and wants me to install AnyDesk': 'remote-access',
+    'My friend says Microsoft called and I gave them remote access': 'remote-access',
+    'Someone wants me to install TeamViewer': 'remote-access',
+    'My nephew wants remote access and says I need to pay him in gift cards': 'remote-access',
+    'How do I get on the family video call?': null,
+    'My printer will not print': null,
     'Why is my computer so slow?': null,
     'Do I need to pay for antivirus?': null,
     'Do I need a VPN at home?': null,
@@ -91,12 +100,17 @@ await t('First steps: the risky questions get the right hand-written step, and o
   }
 });
 
+await t('Help from someone they know is set up, not treated as a break-in; the brief answers first', () => {
+  for (const must of ['A FAMILY MEMBER OR FRIEND HELPING FROM THEIR OWN HOUSE', 'are they talking to them on a number or chat they already had', 'they watch the screen the whole time', 'Answer first.', 'An opinion is fine if he calls it one']) assert.ok(COOP_SYSTEM.includes(must), must);
+  assert.ok(COOP_SYSTEM.includes('Never recommend a product, brand or model yourself'), 'answering first does not lift the no-picks rule');
+});
+
 await t('Every question button on the page gets the first step this test expects, or none', () => {
   const page = fs.readFileSync(root('hatch/consultancy/coop-support/index.html'), 'utf8');
   const prompts = [...page.split('var PROMPTS = [')[1].split('];')[0].matchAll(/'((?:[^'\\]|\\.)+)'/g)].map(m => m[1]);
   assert.equal(prompts.length, 12);
   assert.equal(prompts[0], 'How do I back up my photos?');
-  assert.deepEqual(prompts.map(p => (firstStep(p) || { id: '-' }).id), ['-', 'scam-check', 'clicked', '-', '-', '-', '-', '-', '-', '-', '-', '-']);
+  assert.deepEqual(prompts.map(p => (firstStep(p) || { id: '-' }).id), ['-', '-', '-', 'scam-check', '-', '-', '-', '-', '-', 'clicked', '-', '-']);
 });
 
 await t('Tapped answers are never mistaken for an emergency', () => {

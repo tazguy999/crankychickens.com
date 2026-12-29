@@ -114,10 +114,16 @@ export function cleanQuestion(raw) {   // also used for every follow-up and ever
 // says so on the page. Order matters: the first rule that matches wins.
 const FTC_SCAMMED = { url: 'https://consumer.ftc.gov/articles/what-do-if-you-were-scammed', title: 'FTC: What To Do if You Were Scammed' };
 const FTC_REPORT = { url: 'https://reportfraud.ftc.gov/', title: 'FTC: ReportFraud.ftc.gov' };
+const KNOWN_HELPER = /\b(my|our) (son|daughter|grand ?(son|daughter|kid|child)|nephew|niece|husband|wife|partner|brother|sister|dad|father|mom|mother|uncle|aunt|cousin|friend|neighbou?r|kid|child|family|(son|daughter|brother|sister|father|mother)[- ]in[- ]law)\b|\bin my family\b|\bfamily member\b/i;
+const STRANGER_SIGNS = /\b(called me|phoned me|rang me|a call from|pop-?up|microsoft|apple support|geek squad|amazon|bank|refund|gift cards?|bitcoin|crypto|wire|pay(ment|ing)?|paid|virus|infected|stranger|do(n't| not) know (him|her|them)|never met|says (he|she) is|claim(s|ing|ed))\b/i;
 export const FIRST_STEPS = [
   {
     id: 'remote-access',
     match: /\b(remote (access|control|desktop|session)|anydesk|teamviewer|took (over|control of) my (computer|pc|laptop|mac|screen|phone)|(let|gave|giving|allowed) (him|her|them|someone|somebody|a (guy|man|woman|person|caller|stranger|technician|tech)) (into|in to|access|control|on)|(called|phoned|rang) (me )?(from|saying|claiming|about).{0,40}(microsoft|apple|windows|geek squad|virus|infected)|pop-?up.{0,60}(call|phone|number))/i,
+    // Checked against Nick's own mail, 2026-12-28: he fixes family computers from his house with a remote-help
+    // program. Someone they know and asked is not a break-in, so the warning is skipped when the message names
+    // a family member or friend and has none of the signs of a stranger (a call out of the blue, a pop-up, money).
+    unless: (q) => KNOWN_HELPER.test(q) && !STRANGER_SIGNS.test(q),
     title: 'Someone got into the computer, or a pop-up or caller wants in',
     steps: [
       'Hang up, or close the window. A real company does not call you or show a pop-up with a phone number to say your computer has a problem.',
@@ -177,7 +183,7 @@ export const FIRST_STEPS = [
   },
 ];
 export function firstStep(question) {
-  for (const f of FIRST_STEPS) if (f.match.test(question)) return { id: f.id, title: f.title, steps: f.steps, links: f.links };
+  for (const f of FIRST_STEPS) if (f.match.test(question) && !(f.unless && f.unless(question))) return { id: f.id, title: f.title, steps: f.steps, links: f.links };
   return null;
 }
 
@@ -221,6 +227,14 @@ Write the way the family's computer person talks someone through it on the phone
 - Short sentences. Words a ten-year-old knows. Never say "simply", "just", "easy" or "obviously".
 - At most four steps in one reply. Then stop and check in.
 - Tell them when something is safe: looking around will not break anything.
+- Answer first. When they ask which one, whether, or "is this real", the first words Scratchy says are the answer, in one short line. Then the reasons, two or three at most, as plain things it has to do for them ("it has to be fast enough for video calls"). Then who says so, by name. An opinion is fine if he calls it one.
+
+A FAMILY MEMBER OR FRIEND HELPING FROM THEIR OWN HOUSE
+This is normal and good. Someone they know, who they asked for help, wants to see or work their screen from far away. Help them set it up. Do not treat it as a break-in.
+- First make sure it really is that person: did they ask this person for help, and are they talking to them on a number or chat they already had? One question, with answers to tap.
+- Look up the built-in way for their device on the maker's own support pages before anything that needs a download. If the helper has named a program, help with that one, and say that the program should come from its maker and nowhere else.
+- Tell them the two things that keep it safe: they watch the screen the whole time, and they close the program when the helper is done.
+- A stranger who called, a pop-up with a phone number, or anyone asking for money or a code is the opposite case. Stop them.
 
 ASK BEFORE YOU GUIDE
 You almost never know enough from the first message. Before any steps, Scratchy finds out what he needs, one question at a time, with answers they can tap. Ask about things they can see or remember, never things they would have to know: "Is there a picture of an apple on the back of the phone?" not "Is it an iPhone?". For backing up photos he would ask where the photos are now, then where they usually look at their photos. Ask only what would change the steps. Often that is one question, sometimes none. If their message already names the device and what they want, do not ask anything: search and give the steps in that same reply. A question always goes on an ASK line with OPT lines under it, never inside a SCRATCHY line. Never more than three questions. Do not ask what they already told you. If seeing their screen would help, tell them they can press "Add a picture or video" and show you, or describe it in their own words.
