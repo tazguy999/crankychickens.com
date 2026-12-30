@@ -21,6 +21,7 @@ body{background:#07040d;color:#fff;font-family:'Fredoka One',cursive;min-height:
 h1{font-size:clamp(30px,8vw,62px);line-height:1;color:#ffcc02;margin:12px 0 10px;text-shadow:0 0 34px rgba(255,140,0,0.35);text-wrap:balance;}
 .lede{font-family:system-ui,sans-serif;font-size:clamp(14px,2.6vw,17px);line-height:1.55;color:rgba(255,255,255,0.72);max-width:620px;margin-bottom:26px;}
 h2{font-size:13px;letter-spacing:2.5px;color:rgba(255,226,190,0.6);margin:30px 0 12px;}
+.feature[hidden]{display:none;}
 .feature{display:block;position:relative;border-radius:16px;overflow:hidden;text-decoration:none;color:#fff;box-shadow:0 14px 60px rgba(0,0,0,0.7),0 0 0 1px rgba(255,204,2,0.16);background:#110a1c;}
 .feature img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;transition:transform .5s;}
 .feature:hover img,.feature:focus-visible img{transform:scale(1.03);}
@@ -61,6 +62,10 @@ h2{font-size:13px;letter-spacing:2.5px;color:rgba(255,226,190,0.6);margin:30px 0
   <img src="/hd/posters/episode-1.jpg" alt="Scratchy the cranky chicken outside the coop at dawn" width="1280" height="720">
   <div class="info"><div class="play"></div><div><div class="ep">EPISODE 1 &middot; HD</div><div class="ti">The Corn Must Flow</div><div class="me">15 min &middot; The corn is gone. All 47 pieces.</div></div></div>
 </a>
+<a class="feature" id="movieCard" href="/hd/movie-3.html" hidden style="margin-top:14px">
+  <img src="/hd/posters/movie-3.jpg" alt="The cast on a dark film set beside the Movie-Maker 3000 camera" width="1280" height="720" loading="lazy">
+  <div class="info"><div class="play"></div><div><div class="ep">THE MOVIE &middot; HD</div><div class="ti">Cranky Chickens 3</div><div class="me">60 min &middot; with an intermission &middot; there is no 1 or 2</div></div></div>
+</a>
 <p class="also">Prefer the first cut? <a href="/shows/adventures-pilot.html">Watch the original Episode 1</a>.</p>
 
 <h2>WHAT CHANGED</h2>
@@ -95,8 +100,10 @@ h2{font-size:13px;letter-spacing:2.5px;color:rgba(255,226,190,0.6);margin:30px 0
 (function(){
   var TV=false;try{sessionStorage.removeItem('cc_tv');TV=/[?&]tv=1/.test(location.search)||/SMART-TV|SmartTV|Tizen|Web0S|WebOS|NetCast|BRAVIA|HbbTV|VIDAA|AFT[A-Z]|Android TV|GoogleTV|CrKey|Viera|PhilipsTV|Hisense/i.test(navigator.userAgent);}catch(e){}
   if(TV)document.documentElement.className+=' tv';
-  var links=Array.prototype.slice.call(document.querySelectorAll('a.feature,a.row'));
-  if(TV){var f=document.querySelector('a.feature');if(f)f.href=f.getAttribute('href')+'?tv=1';}
+  // the movie stays off this page until its release day, Friday January 1, 2027 (add ?preview=1 to see it early)
+  var mc=document.getElementById('movieCard');if(mc&&(new Date()>=new Date(2027,0,1)||/[?&]preview=1/.test(location.search)))mc.hidden=false;
+  var links=Array.prototype.slice.call(document.querySelectorAll('a.feature:not([hidden]),a.row'));
+  if(TV){Array.prototype.forEach.call(document.querySelectorAll('a.feature'),function(f){f.href=f.getAttribute('href')+'?tv=1';});}
   if(TV&&links[0])links[0].focus();
   document.addEventListener('keydown',function(e){
     var k=e.keyCode,i=links.indexOf(document.activeElement);

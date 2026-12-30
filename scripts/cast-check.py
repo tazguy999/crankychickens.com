@@ -50,6 +50,16 @@ for f in sorted(glob.glob('**/*.html', recursive=True)):
     if bad:
         differs.append((f, bad))
         if strict_all or f.startswith('hd/'): failed += 1
+# HD pages that wrap an original: the whole original script block (scenes, backgrounds, every character drawing)
+# must be inside the HD page byte for byte.
+WRAPPED = {'hd/movie-3.html': 'shows/movie-3.html'}
+for hd, orig in WRAPPED.items():
+    if not os.path.exists(hd): continue
+    o = open(orig, errors='ignore').read(); h = open(hd, errors='ignore').read()
+    block = o[o.index("const C=document.getElementById('c'),ctx=C.getContext('2d');"):o.index('// ══ RENDER ══')]
+    if block in h: print(f'  ✅ {hd} carries the original {orig} unchanged ({len(block)} characters)')
+    else:
+        print(f'  ❌ {hd} no longer matches {orig}: rebuild it with scripts/hd-build'); failed += 1
 print(f'Cast check: {checked} character drawings compared to brand/cast.js')
 for f, bad in differs:
     mark = '❌' if (strict_all or f.startswith('hd/')) else '⚠️ '
