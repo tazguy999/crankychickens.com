@@ -81,6 +81,44 @@
   ul.risk strong { font-weight:700; }
   ol.ask { margin-left:1.3rem; display:grid; gap:.4rem; font-weight:300; font-size:1.08rem; }
   .quote { color:var(--text-dim); font-style:italic; font-weight:300; margin-top:.7rem; }
+
+  .qbox { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:1rem; }
+  .qbox label { display:block; font-size:1.1rem; margin-bottom:.5rem; }
+  .qbox textarea { width:100%; font:inherit; font-family:system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif; font-size:1.05rem; background:var(--paper); color:var(--ink); border:0; border-radius:8px; padding:.7rem .8rem; resize:vertical; }
+  .qbox textarea:focus-visible, .hand input:focus-visible { outline:3px solid var(--accent2); outline-offset:2px; }
+  .chips { display:flex; flex-wrap:wrap; gap:.4rem; margin:.6rem 0 .8rem; }
+  .chips button { background:transparent; color:var(--text); border:1px solid #444; padding:.45rem .7rem; font-size:.78rem; border-radius:999px; }
+  .qgo { display:flex; gap:.8rem; align-items:center; flex-wrap:wrap; }
+  .qgo span { color:var(--text-dim); font-weight:300; }
+  .qcard { margin-top:.9rem; background:var(--paper); color:var(--ink); border-radius:12px; padding:1.1rem 1rem 1.2rem; font-family:system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif; }
+  .qcard .tag { background:#fff1cf; color:#8a5a00; }
+  .qcard .big { font-size:clamp(1.7rem,7vw,2.4rem); font-weight:800; line-height:1.15; margin:.5rem 0 0; color:var(--ink); }
+  .qcard .big small, .qcard .then small { font-size:1rem; font-weight:400; color:var(--ink-dim); }
+  .qcard .then { font-size:1.25rem; font-weight:700; margin:.2rem 0 .6rem; color:var(--ink); }
+  .qcard p { font-size:1rem; font-weight:400; color:var(--ink); }
+  .qcard .dim { color:var(--ink-dim); font-size:.92rem; }
+  .qcard h3 { font-size:.8rem; letter-spacing:.06em; text-transform:uppercase; color:var(--ink-dim); margin:1.2rem 0 .5rem; }
+  .qcard a { color:#1d4f91; }
+  ul.why { list-style:none; display:grid; gap:.35rem; }
+  ul.why li { display:grid; grid-template-columns:1fr auto; gap:.1rem .8rem; border-bottom:1px solid #e6e2d4; padding-bottom:.35rem; }
+  ul.why .h { font-variant-numeric:tabular-nums; color:var(--ink-dim); white-space:nowrap; }
+  ul.why q { grid-column:1 / -1; color:#1f6f43; font-size:.92rem; quotes:'\201C' '\201D'; }
+  ul.why .al { grid-column:1 / -1; color:var(--ink-dim); font-size:.92rem; }
+  .bars { display:grid; gap:.7rem; }
+  .bar .top { display:flex; justify-content:space-between; gap:.6rem; font-size:.98rem; }
+  .bar .top b { font-weight:700; } .bar .top span { font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .bar .track { height:14px; background:#ece8da; border-radius:7px; position:relative; margin:.2rem 0; overflow:hidden; }
+  .bar .fill { position:absolute; top:0; bottom:0; background:#9a968a; border-radius:7px; min-width:6px; }
+  .bar.us .fill { background:#1f6f43; }
+  .bar .note { font-size:.86rem; color:var(--ink-dim); }
+  .hand { display:flex; gap:.5rem; align-items:center; flex-wrap:wrap; font-size:.92rem; color:var(--ink-dim); margin-top:.3rem; }
+  .hand input { width:4.6rem; font:inherit; padding:.3rem .4rem; border:1px solid #b9b5a6; border-radius:6px; background:#fff; color:var(--ink); }
+  .pills { display:flex; flex-wrap:wrap; gap:.35rem; }
+  .pills span { border:1px solid #cfcab8; border-radius:999px; padding:.2rem .6rem; font-size:.88rem; color:var(--ink-dim); }
+  .qcard ol { margin-left:1.2rem; display:grid; gap:.25rem; }
+  .qcard details { margin-top:1rem; font-size:.92rem; color:var(--ink-dim); }
+  .qcard details summary { cursor:pointer; font-weight:600; color:var(--ink); }
+  .qcard details ul { margin:.5rem 0 0 1.1rem; display:grid; gap:.3rem; }
   footer { border-top:1px solid var(--border); padding-top:1.2rem; color:var(--text-dim); font-size:.9rem; font-weight:300; }
 </style>
 </head>
@@ -149,6 +187,21 @@
   <h2 id="h-cost">What it costs</h2>
   <div class="out"><strong>One fixed price</strong>Quoted after you have clicked the demo. Then one flat yearly fee.</div>
   <div class="inc">The demo is free. No surprise invoices. El Jaguar checked.</div>
+</section>
+
+<section aria-labelledby="h-quote">
+  <h2 id="h-quote">What would yours cost? · ask the chickens</h2>
+  <div class="qbox">
+    <label for="qText">Tell us what you need, in your own words.</label>
+    <textarea id="qText" rows="4" maxlength="1200" placeholder="I run a small shop. I need to…"></textarea>
+    <div class="chips" aria-label="Examples">
+      <button type="button" data-ex="I run a dog grooming shop with 3 people. I want customers to book appointments, get text reminders and pay online. I spend 6 hours a week on the phone booking.">Dog groomer</button>
+      <button type="button" data-ex="I tutor about 20 students on my own. I need to track sessions, email parents a monthly report as a PDF, and import my spreadsheet.">Tutor</button>
+      <button type="button" data-ex="We are a counseling practice with 4 staff. Clients book appointments online, each counselor should only see their own clients, and it holds health records.">Small clinic</button>
+    </div>
+    <div class="qgo"><button id="qGo" type="button">Get a rough quote</button><span id="qNote" role="status"></span></div>
+  </div>
+  <div id="qOut" aria-live="polite"></div>
 </section>
 
 <section aria-labelledby="h-fit">
@@ -405,6 +458,63 @@ function drawStatics(){
 }
 drawStatics(); paint(); $('cap').textContent = IDLE; $('cap').dataset.i = '';
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(function(){ drawStatics(); if (!playing) { paint(); if (tSec === 0) { $('cap').textContent = IDLE; $('cap').dataset.i = ''; } } });
+
+// ═════════════════════════════ the rough quote ═════════════════════════════
+// AI says which parts you asked for. Plain rules on the server price them. Your words are not stored.
+var QAPI = (/^hatch\./.test(location.hostname) ? 'https://crankychickens.com' : '') + '/.netlify/functions/coop-quote';
+var QUOTE = null;
+function usd(n){ return '$' + Math.round(n).toLocaleString('en-US'); }
+function span(lo, hi){ return lo === hi ? usd(lo) : usd(lo) + ' to ' + usd(hi); }
+function bars(){
+  var q = QUOTE, hrs = Math.max(0, parseFloat($('qHrs').value) || 0), val = Math.max(0, parseFloat($('qVal').value) || 0), hand = hrs * val * 52;
+  var rows = [
+    { c: 'us', n: 'Us, year one', lo: q.build.lo + q.yearly, hi: q.build.hi + q.yearly, note: 'Build plus the first year.' },
+    { n: 'A freelancer', lo: q.compare.freelancer.lo, hi: q.compare.freelancer.hi, note: 'Build only. You manage it and host it.' },
+    { n: 'An agency', lo: q.compare.agency.lo, hi: q.compare.agency.hi, note: 'A typical small to mid-sized project. Not a quote for yours.' },
+    { n: 'A generic app, a year', lo: q.compare.app.lo, hi: q.compare.app.hi, note: q.compare.app.users + (q.compare.app.users === 1 ? ' user' : ' users') + (q.compare.app.assumedUsers ? ' (we assumed one)' : '') + '.' + (q.compare.app.missing.length ? ' May not cover: ' + q.compare.app.missing.join('; ') + '.' : '') },
+    { n: 'By hand, a year', lo: hand, hi: hand, note: 'Your own time, at your numbers below.' }
+  ];
+  var max = Math.max.apply(null, rows.map(function(r){ return r.hi; })) || 1;
+  $('qBars').innerHTML = rows.map(function(r){
+    return '<div class="bar' + (r.c ? ' ' + r.c : '') + '"><div class="top"><b>' + esc(r.n) + '</b><span>' + span(r.lo, r.hi) + '</span></div><div class="track"><div class="fill" style="left:' + (r.lo / max * 100).toFixed(1) + '%;width:' + Math.max(1.5, (r.hi - r.lo) / max * 100).toFixed(1) + '%"></div></div><div class="note">' + esc(r.note) + '</div></div>';
+  }).join('');
+}
+function showQuote(q){
+  QUOTE = q;
+  var h = '<div class="qcard"><span class="tag">Estimate · confirmed after the demo</span>';
+  h += '<p class="big">' + span(q.build.lo, q.build.hi) + ' <small>to build, once</small></p>';
+  h += '<p class="then">then about ' + usd(q.yearly) + ' <small>a year</small></p>';
+  if (q.summary) h += '<p>' + esc(q.summary) + '</p>';
+  h += '<p class="dim">' + (q.by === 'ai' ? 'Read by AI. Priced by plain rules.' : 'Read by keywords. Priced by plain rules. ' + esc(q.why || '')) + '</p>';
+  if (q.outside) h += '<p class="dim">Also allow ' + span(q.outside.lo, q.outside.hi) + ': ' + esc(q.outside.label) + '</p>';
+  h += '<h3>Why this much</h3><ul class="why">' + q.lines.map(function(l){ return '<li><strong>' + esc(l.label) + '</strong><span class="h">' + l.lo + ' to ' + l.hi + ' hours</span>' + (l.quote ? '<q>' + esc(l.quote) + '</q>' : '<span class="al">In every job.</span>') + '</li>'; }).join('') + '</ul>';
+  h += '<p class="dim" style="margin-top:.5rem">' + q.hours.lo + ' to ' + q.hours.hi + ' hours at ' + usd(q.rate) + ' an hour. Green words are yours.</p>';
+  h += '<h3>Side by side</h3><div class="bars" id="qBars"></div>';
+  h += '<div class="hand"><label for="qHrs">Hours a week by hand</label><input id="qHrs" type="number" min="0" max="80" step="0.5" value="' + (q.hoursPerWeek || 5) + '"><label for="qVal">worth, per hour $</label><input id="qVal" type="number" min="0" max="500" step="1" value="30"></div>';
+  if (q.notIncluded.length) h += '<h3>Not in this quote · say so if you need it</h3><div class="pills">' + q.notIncluded.map(function(n){ return '<span>' + esc(n) + '</span>'; }).join('') + '</div>';
+  if (q.ask.length) h += '<h3>We would ask you</h3><ol>' + q.ask.map(function(a){ return '<li>' + esc(a) + '</li>'; }).join('') + '</ol>';
+  h += '<details><summary>How this number is made</summary><ul>' +
+    '<li>AI only says which parts you asked for. It must point at your words. It never sees a price.</li>' +
+    '<li>Each part has a fixed range of hours. Those hours are our own estimates.</li>' +
+    '<li>The yearly fee is what we pay others (' + usd(q.monthlyCash) + ' a month here) plus ' + q.supportHours + ' hours of help a month.</li>' +
+    '<li>Freelancer: the same hours, up to twice as many, at $82 to $130 an hour. The doubling is our assumption. Rates: <a href="https://arc.dev/employer-blog/freelance-developers-cost/" rel="noopener">Arc, 2026</a>.</li>' +
+    '<li>Agency: $30,000 to $100,000 for small to mid-sized builds. <a href="https://devsquad.com/blog/custom-software-development-costs" rel="noopener">GoodFirms 2026 survey, via DevSquad</a>.</li>' +
+    '<li>Generic app: $10 to $100 per user per month. <a href="https://www.nimble.com/blog/average-crm-cost-for-small-business/" rel="noopener">Nimble, 2026</a>.</li>' +
+    '<li>Your words are read once and not stored.</li></ul></details></div>';
+  $('qOut').innerHTML = h; bars();
+  $('qHrs').addEventListener('input', bars); $('qVal').addEventListener('input', bars);
+}
+[].forEach.call(document.querySelectorAll('.chips button'), function(b){ b.addEventListener('click', function(){ $('qText').value = b.dataset.ex; $('qText').focus(); }); });
+$('qGo').addEventListener('click', function(){
+  var text = $('qText').value.trim();
+  if (text.length < 20) { $('qNote').textContent = 'Tell us a bit more. Two or three sentences is plenty.'; return; }
+  $('qGo').disabled = true; $('qNote').textContent = 'The chickens are counting…';
+  fetch(QAPI, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: text }) })
+    .then(function(r){ return r.json(); })
+    .then(function(q){ if (q && q.ok) { $('qNote').textContent = ''; showQuote(q); } else { $('qNote').textContent = (q && q.error) || 'The quote desk is closed just now.'; } })
+    .catch(function(){ $('qNote').textContent = 'The quote desk is closed just now. Try again in a bit.'; })
+    .then(function(){ $('qGo').disabled = false; });
+});
 </script>
 </body>
 </html>
