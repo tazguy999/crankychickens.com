@@ -1,6 +1,6 @@
 import re
-KEEP={'TV','AI','OK','UFO','DVD','HD','USA','ID','DJ','VIP','II','III'}
-STRETCH=[(r'\bra+r\b','rawr'),(r'\bwhe{2,}\b','whee'),(r'\bro{2,}w\b','row'),(r'\bar{2,}\b','arr'),(r'\bm{2,}ph\b','mmph'),(r'\bba{2,}-o{2,}\b','baa, ooh'),(r'\bla{2,}\b','la'),(r'\bno{2,}\b','no'),(r'\bm{3,}\b','mmm'),(r'\blo{2,}ng\b','long')]
+KEEP={'TV','AI','OK','UFO','DVD','HD','USA','ID','DJ','VIP','II','III','NASA','DMV'}
+STRETCH=[(r'\bra+r\b','rawr'),(r'\bwhe{2,}\b','whee'),(r'\bro{2,}w\b','row'),(r'\bar{2,}\b','arr'),(r'\bm{2,}ph\b','mmph'),(r'\bba{2,}-o{2,}\b','baa, ooh'),(r'\bla{2,}\b','la'),(r'\bno{2,}\b','no'),(r'\bm{3,}\b','mmm'),(r'\blo{2,}ng\b','long'),(r'\bawo{2,}\b','awoo'),(r'\bhello{2,}\b','hellooo')]
 def prep(t):
     """Turn a script line into what should be SAID: no stage directions, shouted words as words, stretched words as words."""
     t=re.sub(r'\([^)]*\)','',t);t=re.sub(r'\*[^*]*\*','',t).strip()

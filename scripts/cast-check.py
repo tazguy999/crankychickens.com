@@ -53,6 +53,7 @@ for f in sorted(glob.glob('**/*.html', recursive=True)):
 # HD pages that wrap an original: the whole original script block (scenes, backgrounds, every character drawing)
 # must be inside the HD page byte for byte.
 WRAPPED = {'hd/movie-3.html': 'shows/movie-3.html'}
+WRAPPED.update({'hd/episode-%d.html' % n: 'shows/episode-%d.html' % n for n in range(2, 11)})
 for hd, orig in WRAPPED.items():
     if not os.path.exists(hd): continue
     o = open(orig, errors='ignore').read(); h = open(hd, errors='ignore').read()
