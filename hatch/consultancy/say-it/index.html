@@ -150,7 +150,7 @@
   .stage button { font-family: inherit; }
   /* the app opens over the page, or alone in its own tab */
   .stage { display: none; }
-  body.app-open .stage, body.app-only .stage { display: block; position: fixed; inset: 0; z-index: 50; border-radius: 0; overflow: auto; padding: 0.9rem max(0.9rem, calc((100vw - 560px) / 2)) 2rem; }
+  body.app-open .stage, body.app-only .stage { display: block; position: fixed; inset: 0; z-index: 50; border-radius: 0; overflow: auto; padding: 0.9rem max(0.9rem, calc((100vw - 560px) / 2)) 5rem; }
   body.app-open { overflow: hidden; }
   body.app-only > header, body.app-only > section > *:not(.stage), body.app-only > footer, body.app-only > section[aria-labelledby=h-film], body.app-only > section:last-of-type { display: none; }
   body.app-only { padding: 0; }
@@ -175,6 +175,9 @@
   .week div b { display: block; margin-top: 0.2rem; font-size: 0.72rem; color: #fff; background: var(--blue); border-radius: 5px; padding: 0.15rem 0; animation: pop .5s; }
   .week div b.off { background: #b9b5a6; text-decoration: line-through; }
   @keyframes pop { from { transform: scale(0.3); opacity: 0; } to { transform: none; opacity: 1; } }
+  .week { margin-bottom: 0.4rem !important; }
+  .next { font-size: 0.95rem; margin-bottom: 0.7rem; }
+  .next s { color: var(--ink-dim); margin-right: 0.3rem; }
   .acts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.4rem; }
   .acts button { min-height: 0; padding: 0.55rem 0.2rem; background: #fff; color: var(--ink); border: 2px solid var(--line); border-radius: 12px; font-size: 0.82rem; font-weight: 700; line-height: 1.25; }
   .acts button i { display: block; font-style: normal; font-size: 1.4rem; }
@@ -199,7 +202,7 @@
   .wall em { position: absolute; top: 45%; left: 50%; transform: translate(-50%, -50%); font-style: normal; font-size: 1.5rem; opacity: 0; transition: opacity .2s; }
   .wall.hit em { opacity: 1; }
   @keyframes shake { 20% { transform: translateX(-4px); } 40% { transform: translateX(4px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(3px); } }
-  .ph { background: #fff; border: 3px solid #2b2b28; border-radius: 22px; padding: 0.6rem 0.5rem 0.7rem; display: flex; flex-direction: column; gap: 0.4rem; min-height: 17rem; transition: filter .3s, opacity .3s; }
+  .ph { background: #fff; border: 3px solid #2b2b28; border-radius: 22px; padding: 0.6rem 0.5rem 0.7rem; display: flex; flex-direction: column; gap: 0.4rem; min-height: 11rem; transition: filter .3s, opacity .3s; }
   .ph .nm { display: flex; align-items: center; gap: 0.4rem; font-weight: 700; font-size: 0.95rem; }
   .ph .nm i { font-style: normal; width: 1.7rem; height: 1.7rem; border-radius: 50%; background: var(--blue); color: #fff; display: grid; place-items: center; font-size: 0.85rem; }
   .ph.o .nm i { background: var(--go); }
@@ -277,8 +280,9 @@
     <div class="steps" id="stSteps" aria-label="Four things to try"><span>1 Change</span><span>2 Reply</span><span>3 Blocked</span><span>4 Eyes</span></div>
     <div class="eyes" role="group" aria-label="See it as"><button type="button" data-eye="" aria-pressed="true">👁 Desk</button><button type="button" data-eye="visiting" aria-pressed="false">Marcus</button><button type="button" data-eye="other" aria-pressed="false">Dana</button></div>
     <div class="deskbox">
-      <p class="ttl">Front desk · Juniper’s visits</p>
+      <p class="ttl">Front desk · Juniper’s visits · every week</p>
       <div class="week" id="stWeek" aria-live="polite"></div>
+      <p class="next" id="stNext" aria-live="polite"></p>
       <div class="acts" id="stActs"></div>
       <div class="sayrow"><input type="text" id="stSay" maxlength="300" placeholder="Or just say it…" aria-label="Say the change in your own words" autocomplete="off"><button type="button" id="stMic" aria-label="Speak it" hidden>🎤</button><button type="button" id="stGo" aria-label="Read it">→</button></div>
       <div id="stCard" aria-live="polite"></div>
@@ -1145,13 +1149,16 @@ function stPhones(){
   });
 }
 function stWeek(){
-  var f = stFam(), start = nextDow(addDays(TODAY, 1), 0), h = '';
-  for (var i = 0; i < 7; i++) {
-    var d = addDays(start, i), hit = null;
-    S.series.forEach(function(s){ if (s.fam === f.id) occurrences(s, d, d).forEach(function(o){ hit = o; }); });
-    h += '<div>' + DOW3[i] + (hit ? '<b class="' + (hit.skipped ? 'off' : '') + '">' + clock(hit.s.min).replace(' ', '') + '</b>' : '') + '</div>';
-  }
+  // the regular weekly pattern, then the one next visit by date (so a skipped visit has somewhere to show)
+  var f = stFam(), cur = activeSeries(f.id, TODAY), h = '';
+  for (var i = 0; i < 7; i++) h += '<div>' + DOW3[i] + (cur && cur.dow === i ? '<b>' + clock(cur.min).replace(' ', '') + '</b>' : '') + '</div>';
   $('stWeek').innerHTML = h;
+  var first = null;
+  S.series.forEach(function(s){ if (s.fam === f.id) occurrences(s, TODAY, addDays(TODAY, 21)).forEach(function(o){ if (!first || o.date < first.date) first = o; }); });
+  var nv = nextVisit(f.id), n = '';
+  if (first && first.skipped) n += '<s>' + niceDate(first.date) + '</s> ';
+  n += nv ? 'Next visit: <b>' + niceDate(nv.date) + ' · ' + clock(nv.s.min) + '</b>' : 'No visits coming up';
+  $('stNext').innerHTML = n;
 }
 function stActs(){
   var f = stFam(), cur = activeSeries(f.id, TODAY), toSun = !cur || cur.dow !== 0;
@@ -1178,7 +1185,7 @@ function stShow(specs){
     var who = c.f.name + ' family', n = c.kind === 'phone' ? 0 : 2, pills;
     if (c.kind === 'move') pills = '<s>' + DOW3[c.cur.dow] + ' ' + clock(c.cur.min) + '</s> → <u>' + DOW3[c.day] + ' ' + clock(c.min) + '</u>';
     else if (c.kind === 'add') pills = '<u>' + DOW3[c.day] + ' ' + clock(c.min) + '</u>';
-    else if (c.kind === 'skip') pills = '<s>' + niceDate(c.date) + '</s>';
+    else if (c.kind === 'skip') pills = '<s>' + niceDate(c.date) + '</s> → <u>next: ' + niceDate(addDays(c.date, 7)) + '</u>';
     else if (c.kind === 'end') pills = '<s>All visits</s> from ' + niceDate(c.eff);
     else pills = '<s>' + esc(c.f[c.role].phone) + '</s> → <u>' + esc(c.phone) + '</u>';
     h += '<div class="chg"><b>' + { move: '🗓 Move', add: '➕ Add', skip: '✋ Skip', end: '⛔ End', phone: '📞 ' + esc(c.f[c.role] ? c.f[c.role].name : '') }[c.kind] + ' · ' + esc(who) + '</b><div class="pills">' + pills + '</div><small>' + (n ? '✉️ 1 text each. Nothing deleted.' : 'No texts. Nothing else changes.') + '</small></div>';
