@@ -28,7 +28,7 @@ const modelSays = (text, status = 200) => async () => ({ ok: status === 200, sta
   ok('context keeps only our families and sane times', Object.keys(ctx.schedule).join() === 'maple');
   ok('a date far from the server date is not believed', cleanContext({ today: '2031-01-01' }, clock).today === '2026-12-31');
   const rq = readRequest('move maple to 9', ctx);
-  ok('the request names the weekday and the families', /Today is Thursday, 2026-12-31/.test(rq.messages[0].content) && /family id "aspen".*Not on the calendar/.test(rq.messages[0].content));
+  ok('the request names the weekday and the families', /Today is Thursday, 2026-12-31/.test(rq.messages[0].content) && /family id "aspen".*child Fern.*Not on the calendar/.test(rq.messages[0].content));
   ok('thinking is off and the answer is small', rq.thinking.type === 'disabled' && rq.max_tokens <= 800);
 
   let r = await readNote({ text: '' }, deps());

@@ -30,10 +30,10 @@ export const READ_MAX_TOKENS = 700;
 
 // The pretend practice. Same people as the page.
 export const FAMILIES = [
-  { id: 'maple', visiting: 'Marcus', other: 'Dana' },
-  { id: 'birch', visiting: 'Tess', other: 'Jo' },
-  { id: 'cedar', visiting: 'Leon', other: 'Rae' },
-  { id: 'aspen', visiting: 'Alexa', other: 'Pat' },
+  { id: 'maple', child: 'Juniper', visiting: 'Marcus', other: 'Dana' },
+  { id: 'birch', child: 'Wren', visiting: 'Tess', other: 'Jo' },
+  { id: 'cedar', child: 'Otis', visiting: 'Leon', other: 'Rae' },
+  { id: 'aspen', child: 'Fern', visiting: 'Alexa', other: 'Pat' },
 ];
 const FAMILY_IDS = FAMILIES.map(f => f.id);
 const PARENTS = FAMILIES.flatMap(f => [f.visiting, f.other]);
@@ -71,6 +71,7 @@ Each object has exactly these keys:
 - "why": for "unknown" only, one short plain sentence saying what you could not tell. Otherwise "".
 
 Rules:
+- A note may point to a family by its name, by a parent's first name, or by the child's first name ("Juniper's dad" is the Maple family). Work out the family id from any of these.
 - Use only the family ids and parent names you are given. If the note names anyone else, use kind "unknown".
 - Never invent a day, time, date or number that the note does not give or clearly imply.
 - Relative dates ("this Saturday", "next week", "the 15th", "tomorrow") are worked out from today's date, which you are given. "This Saturday" and "next Saturday" both mean the first Saturday after today.
@@ -95,7 +96,7 @@ export function readRequest(note, ctx) {
   const d = new Date(ctx.today + 'T12:00:00Z');
   const lines = FAMILIES.map(f => {
     const s = ctx.schedule[f.id];
-    return '- family id "' + f.id + '": visiting parent ' + f.visiting + ', other parent ' + f.other + '. ' + (s ? 'Regular visits: ' + DAYS[s.day] + 's at ' + hhmm(s.min) + '.' : 'Not on the calendar.');
+    return '- family id "' + f.id + '" (the ' + f.id[0].toUpperCase() + f.id.slice(1) + ' family): child ' + f.child + ', visiting parent ' + f.visiting + ', other parent ' + f.other + '. ' + (s ? 'Regular visits: ' + DAYS[s.day] + 's at ' + hhmm(s.min) + '.' : 'Not on the calendar.');
   });
   const user = 'Today is ' + DAYS[d.getUTCDay()] + ', ' + ctx.today + '.\n\nFamilies:\n' + lines.join('\n') + '\n\nThe note, between the lines of dashes:\n-----\n' + note + '\n-----';
   return {
