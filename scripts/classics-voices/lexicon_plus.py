@@ -28,6 +28,8 @@ COMPOSE={
  'pointington':['point','=ɪ ŋ t ə n'],'rawr':[{'us':'ɹ ˈ ɔ ɹ','gb':'ɹ ˈ ɔ ː'}],'reginald':['=ɹ ˈ ɛ ʤ ɪ n ə l d'],
  'rollercoaster':['roller','coaster'],'sheboygan':['=ʃ ɪ b ˈ Y ɡ ə n'],'shh':['=ʃ'],'smartest':['smart','=ɪ s t'],
  'ssera':['=s ˈ ɛ ɹ ə'],'sserafim':['=s ˈ ɛ ɹ ə f ɪ m'],'stra':['=s t ɹ ə'],'tegic':['=t ˈ i ː ʤ ɪ k'],'supa':['=s ˈ u ː p ə'],
+ 'batdorn':['bat',{'us':'d ɔ ɹ n','gb':'d ɔ ː n'}],'cecily':['=s ˈ ɛ s ɪ l i'],'croissant':[{'us':'k ɹ w ˌ ɑ s ˈ ɑ n t','gb':'k ɹ w ˈ a s Q n t'}],
+ 'donuts':[{'us':'d ˈ O n ə t s','gb':'d ˈ Q n ʌ t s'}],'donut':[{'us':'d ˈ O n ə t','gb':'d ˈ Q n ʌ t'}],
  'tulum':['=t u ː l ˈ u ː m'],'tuloom':['=t u ː l ˈ u ː m'],'unrattle':['=ʌ n','rattle'],'whirlyball':['whirly','ball']}
 def compose(w,d,k):
     out=[]
