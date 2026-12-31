@@ -1,0 +1,1001 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- Google Analytics (GA4) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-GP4SZY2B0Z"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-GP4SZY2B0Z');</script>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cranky Chickens — Minisodes, Round 2: The Tinier Ones</title>
+<meta property="og:title" content="Minisodes, Round 2: The Tinier Ones">
+<meta property="og:description" content="Five tiny episodes about the purple chickens that are tinier than the Minis. About two minutes each.">
+<meta property="og:type" content="video.episode">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+body{background:#10241c;display:flex;flex-direction:column;align-items:center;min-height:100vh;font-family:'Fredoka One',cursive;padding:10px;}
+#wrap{width:100%;max-width:720px;}
+h1{color:#ffcc02;font-size:clamp(15px,4vw,22px);text-align:center;margin:8px 0 2px;letter-spacing:1px;text-shadow:0 0 18px rgba(255,150,0,0.4);}
+#epTitle{color:rgba(180,255,180,0.85);font-size:clamp(11px,3vw,14px);text-align:center;margin-bottom:2px;}
+#epCredit{color:rgba(255,220,180,0.6);font-size:clamp(10px,2.5vw,12px);text-align:center;margin-bottom:10px;}
+canvas{display:block;width:100%;border-radius:12px;background:#000;box-shadow:0 8px 40px rgba(0,0,0,0.6);touch-action:manipulation;cursor:pointer;}
+#controls{display:flex;align-items:center;gap:10px;padding:10px 4px;flex-wrap:wrap;}
+button{font-family:'Fredoka One',cursive;background:rgba(255,204,2,0.12);border:2px solid rgba(255,204,2,0.4);color:#ffcc02;border-radius:9px;padding:8px 14px;font-size:14px;cursor:pointer;}
+button:active{transform:scale(0.96);}
+#seekWrap{flex:1;min-width:150px;height:22px;display:flex;align-items:center;cursor:pointer;}
+#seekBar{width:100%;height:7px;background:rgba(255,255,255,0.12);border-radius:4px;position:relative;overflow:hidden;}
+#seekFill{height:100%;background:#8f8;width:0%;border-radius:4px;}
+#timeLbl{color:rgba(255,255,255,0.6);font-size:12px;min-width:88px;text-align:center;}
+#chapters{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;padding-bottom:10px;}
+#chapters button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:64px;padding:8px 4px;font-size:11px;line-height:1.15;background:rgba(255,255,255,0.06);border-color:rgba(255,255,255,0.22);color:rgba(255,255,255,0.8);}
+#chapters button b{font-size:22px;font-weight:normal;}
+#chapters button.on{background:#ffcc02;border-color:#ffcc02;color:#1a1024;}
+@media(max-width:520px){#chapters{grid-template-columns:repeat(3,1fr);}}
+#notifyRow{text-align:center;padding-bottom:12px;}
+#notifyBtn{font-size:12px;background:rgba(120,255,120,0.1);border-color:rgba(120,255,120,0.4);color:#9f9;}
+#homeLink{color:rgba(255,255,255,0.35);font-size:11px;text-decoration:none;display:block;text-align:center;padding:8px;}
+#homeLink:hover{color:rgba(255,255,255,0.7);}
+</style>
+</head>
+<body>
+<div id="wrap">
+<h1>CRANKY CHICKENS MINISODES</h1>
+<div id="epTitle">Round 2 · "The Tinier Ones" · 🔍 FIVE TINY EPISODES ABOUT EVEN TINIER CHICKENS</div>
+<div id="epCredit">About two minutes each. Tap one to jump right to it.</div>
+<canvas id="c" width="640" height="400"></canvas>
+<div id="controls">
+  <button id="playBtn">▶ PLAY</button>
+  <div id="seekWrap"><div id="seekBar"><div id="seekFill"></div></div></div>
+  <div id="timeLbl">0:00 / 0:00</div>
+  <button id="muteBtn">🔊</button>
+  <button id="voiceBtn">🗣 VOICES: ON</button>
+</div>
+<div id="chapters"></div>
+<div id="gameRow" style="text-align:center;padding-bottom:10px;"><a href="/shows/minisodes.html" style="display:inline-block;font-family:'Fredoka One',cursive;background:#2ec4b6;color:#06231f;border-radius:10px;padding:12px 18px;font-size:15px;text-decoration:none;">🐥 Watch round one: The Minis</a></div>
+<div id="notifyRow"><button id="notifyBtn">🔔 Tell me when new episodes are ready!</button></div>
+<a id="homeLink" href="/">← back to crankychickens.com</a>
+</div>
+<script>
+const C=document.getElementById('c'),ctx=C.getContext('2d');
+const W=640,H=400,GY=310;
+const FF="'Fredoka One',cursive";
+let T=0,playing=false,muted=false,lastTs=null;
+// ══ CC WATCH BEACON ══
+// Same breadcrumb the full episodes leave (shared localStorage key cc_watched).
+(function(){
+  var SLUG='minisodes-2', EP='M2', KEY='cc_watched';
+  function rd(){try{return JSON.parse(localStorage.getItem(KEY)||'{}');}catch(e){return {};}}
+  function wr(o){try{localStorage.setItem(KEY,JSON.stringify(o));}catch(e){}}
+  var all=rd();
+  var rec=all[SLUG]||{ep:EP,firstSeen:Date.now(),plays:0,maxProgress:0,finished:false};
+  rec.ep=EP;rec.plays++;rec.lastSeen=Date.now();
+  all[SLUG]=rec;wr(all);
+  window.ccMark=function(t,total){
+    if(!total)return;
+    var p=Math.max(0,Math.min(1,t/total));
+    if(p<=rec.maxProgress+0.005)return;   // throttled
+    rec.maxProgress=p;
+    if(p>=0.97)rec.finished=true;
+    var a=rd();a[SLUG]=rec;wr(a);
+  };
+})();
+let voicesOn=true,lastSpokenLine=null;
+
+// ══ VOICES ══
+const VOICE_PROFILES={
+  'SCRATCHY':{pitch:0.7,rate:0.95},
+  'PEARL':{pitch:1.5,rate:1.15},
+  'NARRATOR':{pitch:1.0,rate:0.92},
+  'PIP':{pitch:1.65,rate:1.25},
+  'DOT':{pitch:1.95,rate:1.28},
+  'CRUMB':{pitch:2.0,rate:0.95},
+  'SPECK':{pitch:1.75,rate:1.1},
+  'FLECK':{pitch:1.9,rate:1.32},
+  'MOTE':{pitch:2.0,rate:0.95},
+  'AN EVEN SMALLER VOICE':{pitch:2.0,rate:1.5},
+};
+// Pin each character to an accent, so every device casts the same voices.
+// The five accents and their order come from the reference phone (see /voice-check.html).
+const CC_ACCENTS=['en-au','en-gb','en-us','en-gb','en-us'];
+const CC_FALLBACK={'en-au':['en-gb','en-us'],'en-gb':['en-au','en-us'],'en-ng':['en-gb','en-us'],'en-us':['en-gb','en-au']};
+function ccPickVoice(who,pool){
+  if(!pool||!pool.length)return null;
+  const h=Math.abs(who.split('').reduce((a,ch)=>a+ch.charCodeAt(0),0));
+  const want=CC_ACCENTS[h%CC_ACCENTS.length];
+  const tries=[want].concat(CC_FALLBACK[want]||[]);
+  for(const loc of tries){
+    const m=pool.filter(v=>(v.lang||'').replace('_','-').toLowerCase()===loc);
+    if(m.length)return m.find(v=>/google/i.test(v.name))||m[0];
+  }
+  return pool[h%pool.length];
+}
+let voicePool=[];
+function loadVoices(){voicePool=(speechSynthesis.getVoices()||[]).filter(v=>v.lang&&v.lang.startsWith('en'));}
+if('speechSynthesis' in window){loadVoices();speechSynthesis.onvoiceschanged=loadVoices;}
+// the very small voice turns out to be Speck, so it gets Speck's voice
+const VOICE_AS={'A VERY SMALL VOICE':'SPECK'};
+function speakLine(who,text){
+  who=VOICE_AS[who]||who;
+  if(!voicesOn||!('speechSynthesis' in window))return;
+  let clean=text.replace(/\([^)]*\)/g,'').replace(/\*[^*]*\*/g,'').replace(/\.\.\./g,' ').trim();
+  if(!clean)return;
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(clean);
+  const prof=VOICE_PROFILES[who]||{pitch:1,rate:1};
+  u.pitch=prof.pitch;u.rate=prof.rate;u.volume=0.9;
+  if(voicePool.length>0){
+    const pv=ccPickVoice(who,voicePool);if(pv)u.voice=pv;
+  }
+  if(!u.lang)u.lang=(u.voice&&u.voice.lang?u.voice.lang.replace('_','-'):'en-US');speechSynthesis.speak(u);
+}
+function stopSpeech(){if('speechSynthesis' in window)speechSynthesis.cancel();}
+
+// ══ AUDIO ══
+let AC=null,musicTimer=null,curMood=null,nextNoteTime=0,stepIdx=0;
+function ac(){if(!AC)AC=new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();return AC;}
+function tone(f,d,v,tp,when){if(muted)return;try{const a=ac(),o=a.createOscillator(),g=a.createGain();o.type=tp;o.connect(g);g.connect(a.destination);o.frequency.setValueAtTime(f,when);g.gain.setValueAtTime(v,when);g.gain.exponentialRampToValueAtTime(0.001,when+d);o.start(when);o.stop(when+d+0.02);}catch(e){}}
+function noise(d,v,when){try{const a=ac(),buf=a.createBuffer(1,Math.floor(a.sampleRate*d),a.sampleRate),dd=buf.getChannelData(0);for(let i=0;i<dd.length;i++)dd[i]=(Math.random()*2-1)*Math.pow(1-i/dd.length,1.5);const s=a.createBufferSource(),g=a.createGain();s.buffer=buf;s.connect(g);g.connect(a.destination);g.gain.setValueAtTime(v,when);s.start(when);}catch(e){}}
+function sfx(n){if(muted)return;try{const a=ac(),t=a.currentTime;
+  if(n==='bark'){tone(300,0.08,0.3,'square',t);tone(250,0.1,0.25,'square',t+0.1);}
+  else if(n==='cluck'){[0,0.12,0.24].forEach((tt,i)=>tone([420,380,440][i],0.09,0.22,'square',t+tt));}
+  else if(n==='pop'){tone(500,0.06,0.22,'square',t);}
+  else if(n==='fanfare'){[0,0.14,0.28,0.42].forEach((tt,i)=>tone([392,494,587,784][i],0.22,0.2,'square',t+tt));}
+  else if(n==='bloop'){[300,450,600].forEach((f,i)=>tone(f,0.09,0.14,'sine',t+i*0.09));}
+  else if(n==='ding'){tone(1319,0.45,0.2,'sine',t);tone(1760,0.5,0.12,'sine',t+0.08);}
+  else if(n==='tick'){tone(900,0.035,0.16,'square',t);}
+  else if(n==='gasp'){tone(500,0.12,0.12,'sine',t);tone(760,0.2,0.12,'sine',t+0.1);}
+  else if(n==='thunk'){tone(90,0.3,0.4,'square',t);tone(60,0.4,0.3,'sawtooth',t+0.04);}
+  else if(n==='bonk'){tone(220,0.12,0.3,'square',t);tone(140,0.25,0.3,'triangle',t+0.06);}
+  else if(n==='squeak'){tone(1500,0.06,0.14,'sine',t);tone(1900,0.08,0.12,'sine',t+0.06);}
+  else if(n==='slurp'){[0,0.22,0.44].forEach(tt=>{tone(520,0.16,0.16,'sine',t+tt);tone(260,0.14,0.14,'sine',t+tt+0.08);});}
+  else if(n==='sniff'){noise(0.12,0.12,t);noise(0.12,0.12,t+0.2);}
+  else if(n==='sneeze'){noise(0.7,0.5,t);tone(700,0.2,0.25,'sawtooth',t);tone(180,0.5,0.3,'sawtooth',t+0.1);}
+  else if(n==='whee'){tone(500,0.5,0.14,'sine',t);tone(900,0.5,0.12,'sine',t+0.15);tone(1300,0.4,0.1,'sine',t+0.3);}
+  else if(n==='whoosh'){noise(1.0,0.4,t);tone(320,0.8,0.07,'sine',t);}
+  else if(n==='hic'){tone(520,0.07,0.28,'square',t);tone(900,0.12,0.24,'square',t+0.07);}
+  else if(n==='flutter'){[0,0.07,0.14,0.21,0.28].forEach(tt=>noise(0.05,0.1,t+tt));}
+}catch(e){}}
+const MOODS={
+  theme:{bpm:132,bass:[130,0,130,0,98,0,98,0],mel:[523,659,784,659,523,392,440,523]},
+  calm:{bpm:84,bass:[98,0,0,0,110,0,0,0],mel:[392,0,440,0,523,0,440,0]},
+  adventure:{bpm:120,bass:[110,110,0,110,98,98,0,98],mel:[440,0,523,587,523,0,440,392]},
+  heart:{bpm:88,bass:[130,0,110,0,98,0,110,0],mel:[523,587,659,0,587,523,440,0]},
+  mini:{bpm:156,bass:[196,0,196,0,147,0,147,0],mel:[1047,1319,1568,1319,1047,0,1175,1319]},
+  sneak:{bpm:104,bass:[98,0,0,98,0,0,92,0],mel:[0,784,0,740,0,784,0,659]},
+  worry:{bpm:80,bass:[82,0,0,0,78,0,0,0],mel:[330,0,311,0,330,0,294,0]},
+  none:null,
+};
+function setMood(m){
+  if(m===curMood)return;curMood=m;stepIdx=0;
+  if(musicTimer){clearInterval(musicTimer);musicTimer=null;}
+  if(!m||m==='none'||!MOODS[m])return;
+  const mood=MOODS[m];nextNoteTime=ac().currentTime+0.05;
+  const stepDur=60/mood.bpm/2;
+  musicTimer=setInterval(()=>{
+    if(muted||!playing)return;
+    const a=ac();
+    while(nextNoteTime<a.currentTime+0.15){
+      const b=mood.bass[stepIdx%8],ml=mood.mel[stepIdx%8];
+      if(b)tone(b,stepDur*0.85,0.09,'triangle',nextNoteTime);
+      if(ml)tone(ml,stepDur*0.6,0.045,'square',nextNoteTime);
+      nextNoteTime+=stepDur;stepIdx++;
+    }
+  },60);
+}
+
+let fr_g=0;
+function clamp01(v){return Math.max(0,Math.min(1,v));}
+function ease(p){p=clamp01(p);return 1-(1-p)*(1-p);}
+// ══ SPRITES (the regular-sized cast, same as the episodes) ══
+function dChicken(x,y,fr,fc=1,talk=false,walk=false){
+  ctx.save();ctx.translate(x,y);if(fc<0)ctx.scale(-1,1);
+  ctx.globalAlpha=0.18;ctx.fillStyle='#000';ctx.beginPath();ctx.ellipse(0,2,15,4,0,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
+  const bob=walk?Math.abs(Math.sin(fr*0.2))*3:Math.sin(fr*0.06)*1.5;
+  ctx.translate(0,-bob);
+  ctx.fillStyle='#ff9f1c';ctx.beginPath();ctx.ellipse(0,-14,14,13,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#ffcc6e';ctx.beginPath();ctx.ellipse(0,-12,9,8,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#ff9f1c';ctx.beginPath();ctx.arc(0,-26,10,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#ff3333';ctx.beginPath();ctx.moveTo(-6,-33);ctx.lineTo(-8,-40);ctx.lineTo(-3,-36);ctx.lineTo(0,-42);ctx.lineTo(3,-36);ctx.lineTo(8,-40);ctx.lineTo(6,-33);ctx.closePath();ctx.fill();
+  ctx.fillStyle='white';ctx.beginPath();ctx.ellipse(-2,-27,5,6,-0.3,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.ellipse(6,-27,5,6,0.3,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#1a1a2e';ctx.beginPath();ctx.arc(-1,-26,3,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.arc(7,-26,3,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle='#cc2200';ctx.lineWidth=2.2;ctx.beginPath();ctx.moveTo(-6,-31);ctx.lineTo(1,-29);ctx.stroke();ctx.beginPath();ctx.moveTo(3,-29);ctx.lineTo(10,-31);ctx.stroke();
+  const bo=talk?Math.abs(Math.sin(fr*0.35))*3:0;
+  ctx.fillStyle='#ff6b00';ctx.beginPath();ctx.moveTo(-3,-22);ctx.lineTo(3,-22);ctx.lineTo(0,-18+bo);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#e08010';ctx.beginPath();ctx.ellipse(-12,-14,4,8,0.4,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.ellipse(12,-14,4,8,-0.4,0,Math.PI*2);ctx.fill();
+  const ls=walk?Math.sin(fr*0.25)*4:0;
+  ctx.fillStyle='#ff6b00';ctx.fillRect(-7+ls,-3,4,4);ctx.fillRect(3-ls,-3,4,4);
+  ctx.fillRect(-9+ls,1,4,2);ctx.fillRect(-4+ls,1,4,2);ctx.fillRect(1-ls,1,4,2);ctx.fillRect(6-ls,1,4,2);
+  ctx.restore();
+}
+function dHen(x,y,fr,fc=1,talk=false,walk=false){
+  ctx.save();ctx.translate(x,y);if(fc<0)ctx.scale(-1,1);
+  ctx.globalAlpha=0.18;ctx.fillStyle='#000';ctx.beginPath();ctx.ellipse(0,2,14,4,0,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
+  const bob=walk?Math.abs(Math.sin(fr*0.22))*3:Math.sin(fr*0.07)*1.5;
+  ctx.translate(0,-bob);
+  ctx.fillStyle='#f8f0e0';ctx.beginPath();ctx.ellipse(0,-13,13,12,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#fff8ee';ctx.beginPath();ctx.ellipse(0,-11,8,7,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#f8f0e0';ctx.beginPath();ctx.arc(0,-24,9,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#ff6688';ctx.beginPath();ctx.arc(-2,-32,3,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.arc(2,-34,3,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='white';ctx.beginPath();ctx.ellipse(-2,-25,4,5,-0.2,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.ellipse(5,-25,4,5,0.2,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#1a1a2e';ctx.beginPath();ctx.arc(-1,-24,2.5,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.arc(6,-24,2.5,0,Math.PI*2);ctx.fill();
+  const bo=talk?Math.abs(Math.sin(fr*0.35))*2.5:0;
+  ctx.fillStyle='#ffaa33';ctx.beginPath();ctx.moveTo(-2,-20);ctx.lineTo(3,-20);ctx.lineTo(0,-17+bo);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#e8ddc8';ctx.beginPath();ctx.ellipse(-11,-13,3.5,7,0.4,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.ellipse(11,-13,3.5,7,-0.4,0,Math.PI*2);ctx.fill();
+  const ls=walk?Math.sin(fr*0.25)*3:0;
+  ctx.fillStyle='#ffaa33';ctx.fillRect(-6+ls,-2,3,3);ctx.fillRect(3-ls,-2,3,3);
+  ctx.restore();
+}
+function dKevin(x,y,fr,fc=1,excited=false){
+  ctx.save();ctx.translate(x,y);if(fc<0)ctx.scale(-1,1);
+  ctx.globalAlpha=0.18;ctx.fillStyle='#000';ctx.beginPath();ctx.ellipse(0,2,13,4,0,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
+  const wig=excited?Math.sin(fr*0.4)*4:Math.sin(fr*0.08)*1;
+  ctx.fillStyle='#a0714a';ctx.beginPath();ctx.ellipse(0,-9,13,8,0,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle='#a0714a';ctx.lineWidth=4;ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(-11,-11);ctx.quadraticCurveTo(-18,-16+wig,-20,-10+wig);ctx.stroke();
+  ctx.fillStyle='#a0714a';ctx.beginPath();ctx.arc(9,-16,8,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#7a5030';ctx.beginPath();ctx.ellipse(4,-22,3,5,0.5,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.ellipse(13,-22,3,5,-0.5,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#1a1a2e';ctx.beginPath();ctx.arc(8,-17,2,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.arc(13,-17,2,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#332211';ctx.beginPath();ctx.arc(16,-14,2.5,0,Math.PI*2);ctx.fill();
+  if(excited){ctx.fillStyle='#ff8888';ctx.beginPath();ctx.ellipse(15,-10,2,3.5,0.3,0,Math.PI*2);ctx.fill();}
+  ctx.fillStyle='#cc3333';ctx.fillRect(2,-13,12,3);
+  ctx.fillStyle='#8a5f3d';ctx.fillRect(-8,-2,3,4);ctx.fillRect(-2,-2,3,4);ctx.fillRect(4,-2,3,4);ctx.fillRect(9,-2,3,4);
+  ctx.restore();
+}
+function dCorn(x,y,fr,s=1){
+  ctx.save();ctx.translate(x,y);ctx.scale(s,s);
+  ctx.fillStyle='#ffcc02';ctx.beginPath();ctx.ellipse(0,0,5,7,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#ffd700';for(let r=0;r<3;r++)for(let cc=0;cc<2;cc++)ctx.fillRect(-3+cc*4,-4+r*4,3,3);
+  ctx.restore();
+}
+function dCornPile(x,y,count){
+  for(let i=0;i<count;i++){const row=Math.floor(i/5),col=i%5;dCorn(x+col*13-26+row*6,y-row*10,0,0.9);}
+}
+
+// ══ SPRITES (the Minis) ══
+// Drawn at the same size as Scratchy, then shrunk by the scene. That is the whole joke.
+const MINI={
+  pip:{body:'#2ec4b6',belly:'#a6ece4',wing:'#1f9d92',hat:'acorn',brow:true,ph:0},
+  dot:{body:'#ff8fc7',belly:'#ffd6ea',wing:'#e868a8',hat:'bow',comb:'#ffe14d',ph:2},
+  crumb:{body:'#ffe14d',belly:'#fff6b8',wing:'#f0c400',hat:'shell',ph:4},
+  mm:{body:'#b98cff',belly:'#e4d4ff',wing:'#9566e0',comb:'#ff3333',ph:1},
+  // the purple ones, tinier than the Minis. Speck is the one from the end of round one.
+  speck:{body:'#b98cff',belly:'#e4d4ff',wing:'#9566e0',comb:'#ff3333',ph:1},
+  fleck:{body:'#b98cff',belly:'#e4d4ff',wing:'#9566e0',hat:'seed',ph:3},
+  mote:{body:'#b98cff',belly:'#e4d4ff',wing:'#9566e0',hat:'fluff',ph:5},
+  // the blue ones, tinier than the purple ones
+  nn:{body:'#4d8dff',belly:'#cfe0ff',wing:'#2f66d6',comb:'#ffd400',ph:2},
+};
+function miniFn(k){const m=MINI[k];return function(x,y,fr,fc,talk,walk,a,o){
+  ctx.save();ctx.translate(x,y);if(fc<0)ctx.scale(-1,1);
+  const carry=(o&&o.carry)||(a&&a.carry),air=o&&o.air;
+  if(!air){ctx.globalAlpha=0.18;ctx.fillStyle='#000';ctx.beginPath();ctx.ellipse(0,2,14,4,0,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;}
+  const bob=walk?Math.abs(Math.sin(fr*0.32+m.ph))*4:Math.sin(fr*0.08+m.ph)*1.5;
+  ctx.translate(0,-bob);
+  ctx.fillStyle=m.body;ctx.beginPath();ctx.ellipse(0,-13,13,12,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle=m.belly;ctx.beginPath();ctx.ellipse(0,-11,8,7,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle=m.body;ctx.beginPath();ctx.arc(0,-27,12,0,Math.PI*2);ctx.fill();
+  if(m.comb){ctx.fillStyle=m.comb;[[-5,-38,3.5],[0,-40,4],[5,-38,3.5]].forEach(c=>{ctx.beginPath();ctx.arc(c[0],c[1],c[2],0,Math.PI*2);ctx.fill();});}
+  ctx.fillStyle='white';ctx.beginPath();ctx.ellipse(-3,-28,5.5,6.5,-0.2,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.ellipse(7,-28,5.5,6.5,0.2,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#1a1a2e';ctx.beginPath();ctx.arc(-1.5,-27,3.2,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.arc(8,-27,3.2,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='white';ctx.beginPath();ctx.arc(-0.5,-28.5,1.1,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.arc(9,-28.5,1.1,0,Math.PI*2);ctx.fill();
+  if(m.brow){ctx.strokeStyle='#0d5c55';ctx.lineWidth=2.4;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-8,-35);ctx.lineTo(0,-32);ctx.stroke();ctx.beginPath();ctx.moveTo(4,-32);ctx.lineTo(12,-35);ctx.stroke();}
+  const bo=talk?Math.abs(Math.sin(fr*0.4))*3.5:0;
+  ctx.fillStyle='#ff8a1c';ctx.beginPath();ctx.moveTo(-1,-22);ctx.lineTo(6,-22);ctx.lineTo(2.5,-18+bo);ctx.closePath();ctx.fill();
+  ctx.fillStyle=m.wing;
+  if(carry||air){const fl=air?Math.sin(fr*0.9)*0.5:0;
+    ctx.beginPath();ctx.ellipse(-13,-24,4,8,-0.5+fl,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.ellipse(13,-24,4,8,0.5-fl,0,Math.PI*2);ctx.fill();}
+  else{ctx.beginPath();ctx.ellipse(-12,-13,4,7,0.4,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.ellipse(12,-13,4,7,-0.4,0,Math.PI*2);ctx.fill();}
+  const ls=walk?Math.sin(fr*0.4+m.ph)*4:0;
+  ctx.fillStyle='#ff8a1c';ctx.fillRect(-7+ls,-3,4,5);ctx.fillRect(3-ls,-3,4,5);
+  if(m.hat==='acorn'){ctx.fillStyle='#7a5030';ctx.beginPath();ctx.ellipse(0,-33,13.5,9,0,Math.PI,0);ctx.fill();ctx.fillRect(-13.5,-34,27,3);
+    ctx.fillStyle='#5a3a20';ctx.fillRect(-1.5,-47,3,6);ctx.strokeStyle='rgba(0,0,0,0.18)';ctx.lineWidth=1;for(let i=-8;i<=8;i+=4){ctx.beginPath();ctx.moveTo(i,-41);ctx.lineTo(i+2,-35);ctx.stroke();}}
+  else if(m.hat==='bow'){ctx.fillStyle='#ff3d7f';ctx.beginPath();ctx.moveTo(-8,-40);ctx.lineTo(-17,-46);ctx.lineTo(-17,-34);ctx.closePath();ctx.fill();ctx.beginPath();ctx.moveTo(-8,-40);ctx.lineTo(1,-46);ctx.lineTo(1,-34);ctx.closePath();ctx.fill();ctx.beginPath();ctx.arc(-8,-40,3,0,Math.PI*2);ctx.fill();}
+  else if(m.hat==='shell'){ctx.fillStyle='#fffdf2';ctx.beginPath();ctx.moveTo(-11,-33);ctx.lineTo(-7,-37);ctx.lineTo(-3.5,-33);ctx.lineTo(0,-37);ctx.lineTo(3.5,-33);ctx.lineTo(7,-37);ctx.lineTo(11,-33);ctx.bezierCurveTo(11,-47,-11,-47,-11,-33);ctx.fill();ctx.strokeStyle='rgba(0,0,0,0.15)';ctx.lineWidth=1;ctx.stroke();}
+  else if(m.hat==='seed'){ctx.fillStyle='#4a3324';ctx.beginPath();ctx.ellipse(0,-36,11,7,0,Math.PI,0);ctx.fill();ctx.fillRect(-11,-37,22,2.5);ctx.fillStyle='rgba(255,255,255,0.3)';ctx.beginPath();ctx.ellipse(-4,-40,3,1.4,-0.3,0,Math.PI*2);ctx.fill();}
+  else if(m.hat==='fluff'){ctx.strokeStyle='#fffdf2';ctx.lineWidth=1.8;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(0,-38);ctx.lineTo(0,-48);ctx.stroke();for(let i=0;i<7;i++){const an=-Math.PI/2+(i-3)*0.42;ctx.beginPath();ctx.moveTo(0,-48);ctx.lineTo(Math.cos(an)*8,-48+Math.sin(an)*8);ctx.stroke();}}
+  ctx.restore();
+};}
+function dKernel(x,y,s,rot){ctx.save();ctx.translate(x,y);ctx.rotate(rot||0);ctx.scale(s,s);
+  ctx.fillStyle='#f5b800';ctx.beginPath();ctx.moveTo(0,-46);ctx.bezierCurveTo(26,-46,24,-12,10,0);ctx.lineTo(-10,0);ctx.bezierCurveTo(-24,-12,-26,-46,0,-46);ctx.fill();
+  ctx.fillStyle='#ffd84a';ctx.beginPath();ctx.ellipse(-4,-28,8,12,0.1,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#fff3c4';ctx.beginPath();ctx.roundRect(-9,-6,18,7,3);ctx.fill();
+  ctx.restore();}
+
+// ══ BACKGROUNDS ══
+function drawCoop(x,y){
+  ctx.fillStyle='#a05c30';ctx.fillRect(x,y-60,90,60);
+  ctx.fillStyle='#7a4522';ctx.beginPath();ctx.moveTo(x-8,y-60);ctx.lineTo(x+45,y-90);ctx.lineTo(x+98,y-60);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#4a2c14';ctx.fillRect(x+32,y-38,26,38);
+  ctx.fillStyle='#ffe9a0';ctx.fillRect(x+10,y-50,16,14);ctx.fillRect(x+64,y-50,16,14);
+}
+function blade(x,h,w,col,sw){ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(x-w/2,GY+2);ctx.quadraticCurveTo(x-w/4+sw*0.5,GY-h*0.6,x+sw,GY-h);ctx.quadraticCurveTo(x+w/4+sw*0.5,GY-h*0.6,x+w/2,GY+2);ctx.closePath();ctx.fill();}
+const PEB=[[40,340,22,9],[150,372,30,11],[262,336,16,7],[330,380,26,10],[430,346,20,8],[520,372,32,12],[600,338,18,7],[90,388,14,6]];
+const BGS={
+  farmDay(){const g=ctx.createLinearGradient(0,0,0,GY);g.addColorStop(0,'#66aadd');g.addColorStop(1,'#cceeff');ctx.fillStyle=g;ctx.fillRect(0,0,W,GY);
+    ctx.fillStyle='#fff6cc';ctx.beginPath();ctx.arc(540,60,24,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='rgba(255,255,255,0.8)';[[130,70],[300,50]].forEach(([cx,cy])=>{ctx.beginPath();ctx.ellipse(cx,cy,30,12,0,0,Math.PI*2);ctx.fill();});
+    ctx.fillStyle='#6a9d4a';ctx.fillRect(0,GY,W,H-GY);drawCoop(60,GY);},
+  // ground level: everything here is six times bigger than you are used to
+  macro(){const g=ctx.createLinearGradient(0,0,0,GY);g.addColorStop(0,'#7cc4ea');g.addColorStop(1,'#d9f3c4');ctx.fillStyle=g;ctx.fillRect(0,0,W,GY);
+    for(let i=0;i<14;i++){const x=i*50+((i*37)%30)-12,h=130+((i*53)%130);blade(x,h,30,i%2?'#7dbb62':'#6aa852',Math.sin(fr_g*0.02+i)*7);}
+    for(let i=0;i<9;i++){const x=i*80+((i*29)%40)-10,h=60+((i*41)%60);blade(x,h,34,'#4f8f3f',Math.sin(fr_g*0.025+i*2)*5);}
+    ctx.fillStyle='#8a6a44';ctx.fillRect(0,GY,W,H-GY);ctx.fillStyle='#a07c50';ctx.fillRect(0,GY,W,8);
+    ctx.fillStyle='#6f5436';PEB.forEach(p=>{ctx.beginPath();ctx.ellipse(p[0],p[1],p[2],p[3],0,0,Math.PI*2);ctx.fill();});},
+  // riding on Kevin
+  fur(){const g=ctx.createLinearGradient(0,0,0,GY);g.addColorStop(0,'#66aadd');g.addColorStop(1,'#cceeff');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);},
+  // even closer to the ground
+  deep(){const g=ctx.createLinearGradient(0,0,0,GY);g.addColorStop(0,'#c9eab0');g.addColorStop(1,'#e9f7d2');ctx.fillStyle=g;ctx.fillRect(0,0,W,GY);
+    for(let i=0;i<5;i++)blade(i*150+40,330+((i*71)%60),120,i%2?'#7dbb62':'#6aa852',Math.sin(fr_g*0.015+i)*10);
+    ctx.fillStyle='#8a6a44';ctx.fillRect(0,GY,W,H-GY);
+    ctx.fillStyle='#75593a';[[80,360,70,26],[300,392,90,24],[520,356,80,28]].forEach(p=>{ctx.beginPath();ctx.ellipse(p[0],p[1],p[2],p[3],0,0,Math.PI*2);ctx.fill();});},
+  // purple-one level: a grain of sand is a chair
+  micro(){const g=ctx.createLinearGradient(0,0,0,GY);g.addColorStop(0,'#bfe6a8');g.addColorStop(1,'#eef9d8');ctx.fillStyle=g;ctx.fillRect(0,0,W,GY);
+    for(let i=0;i<4;i++)blade(i*190+90,360+((i*71)%60),150,i%2?'#8cc672':'#7ab862',Math.sin(fr_g*0.012+i)*10);
+    ctx.fillStyle='#8a6a44';ctx.fillRect(0,GY,W,H-GY);ctx.fillStyle='#9a7850';ctx.fillRect(0,GY,W,6);
+    [[60,352,30,22,'#d9c08a'],[210,384,38,24,'#cdb27a'],[372,350,26,20,'#e3cc98'],[500,386,34,22,'#d9c08a'],[604,348,28,22,'#cdb27a']].forEach(p=>{ctx.fillStyle=p[4];ctx.beginPath();ctx.roundRect(p[0]-p[2],p[1]-p[3],p[2]*2,p[3]*2,9);ctx.fill();});},
+  // one more size down
+  deeper(){const g=ctx.createLinearGradient(0,0,0,GY);g.addColorStop(0,'#d8efb8');g.addColorStop(1,'#f6fbe2');ctx.fillStyle=g;ctx.fillRect(0,0,W,GY);
+    blade(90,560,300,'#8cc672',Math.sin(fr_g*0.01)*8);blade(600,560,340,'#7ab862',Math.sin(fr_g*0.01+2)*8);
+    ctx.fillStyle='#8a6a44';ctx.fillRect(0,GY,W,H-GY);
+    [[110,374,90,34,'#d9c08a'],[360,398,110,30,'#cdb27a'],[590,368,84,34,'#e3cc98']].forEach(p=>{ctx.fillStyle=p[4];ctx.beginPath();ctx.roundRect(p[0]-p[2],p[1]-p[3],p[2]*2,p[3]*2,16);ctx.fill();});},
+};
+// the coop wall, seen from mini height, with the Minis' front door
+function wall(stuck){
+  ctx.fillStyle='#8a4f28';ctx.fillRect(0,0,132,GY);
+  ctx.strokeStyle='rgba(0,0,0,0.2)';ctx.lineWidth=3;[0,104,208].forEach(yy=>{ctx.beginPath();ctx.moveTo(0,yy);ctx.lineTo(132,yy);ctx.stroke();});
+  ctx.fillStyle='#6d3d1e';ctx.fillRect(126,0,6,GY);
+  ctx.fillStyle='#2a1608';ctx.beginPath();ctx.moveTo(44,GY);ctx.lineTo(44,GY-34);ctx.arc(68,GY-34,24,Math.PI,0);ctx.lineTo(92,GY);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#ffe9a0';ctx.beginPath();ctx.roundRect(36,GY-88,64,18,4);ctx.fill();
+  ctx.fillStyle='#4a2c14';ctx.font=`bold 9px ${FF}`;ctx.textAlign='center';ctx.fillText('MINI COOP',68,GY-75);ctx.textAlign='left';
+  if(stuck)dKernel(86,GY,1.5,-0.22);
+}
+
+// ══ DIALOGUE ══
+function wrapText(text,max){
+  const words=text.split(' ');const lines=[];let cur='';
+  words.forEach(w=>{if((cur+' '+w).trim().length>max){lines.push(cur.trim());cur=w;}else cur+=' '+w;});
+  if(cur.trim())lines.push(cur.trim());
+  return lines;
+}
+function bubble(x,y,who,text){
+  const lines=wrapText(text,26);
+  ctx.font=`13px ${FF}`;
+  let mw=0;lines.forEach(l=>{mw=Math.max(mw,ctx.measureText(l).width);});
+  ctx.font=`bold 9px ${FF}`;mw=Math.max(mw,ctx.measureText(who).width);
+  const bw=Math.max(mw+24,70),bh=lines.length*17+26;
+  let bx=x-bw/2;bx=Math.max(8,Math.min(W-bw-8,bx));
+  let by=y-bh-56;if(by<6)by=6;
+  const tx=Math.max(bx+14,Math.min(bx+bw-14,x));
+  ctx.fillStyle='rgba(255,255,255,0.97)';
+  ctx.beginPath();ctx.roundRect(bx,by,bw,bh,10);ctx.fill();
+  ctx.strokeStyle='rgba(0,0,0,0.25)';ctx.lineWidth=1.5;ctx.stroke();
+  ctx.fillStyle='rgba(255,255,255,0.97)';
+  ctx.beginPath();ctx.moveTo(tx-7,by+bh-1);ctx.lineTo(tx,by+bh+10);ctx.lineTo(tx+7,by+bh-1);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#cc5500';ctx.font=`bold 9px ${FF}`;ctx.textAlign='left';
+  ctx.fillText(who,bx+12,by+14);
+  ctx.fillStyle='#1a1a2e';ctx.font=`13px ${FF}`;
+  lines.forEach((l,i)=>ctx.fillText(l,bx+12,by+31+i*17));
+}
+function narrate(text){
+  ctx.fillStyle='rgba(0,0,0,0.75)';ctx.fillRect(0,H-42,W,42);
+  ctx.fillStyle='rgba(255,230,180,0.95)';ctx.font=`15px ${FF}`;ctx.textAlign='center';
+  ctx.fillText(text,W/2,H-16);ctx.textAlign='left';
+}
+function txt(s,x,y,size,col,bold,al){ctx.fillStyle=col||'#1a1a2e';ctx.font=`${bold?'bold ':''}${size}px ${FF}`;ctx.textAlign=al||'center';ctx.fillText(s,x,y);ctx.textAlign='left';}
+
+const DRAW={
+  scratchy:dChicken,pearl:dHen,
+  kevin:(x,y,fr,fc,talk,walk,a,o)=>dKevin(x,y,fr,fc,walk||(a&&a.excited)||(o&&o.excited)),
+  pip:miniFn('pip'),dot:miniFn('dot'),crumb:miniFn('crumb'),mm:miniFn('mm'),
+  speck:miniFn('speck'),fleck:miniFn('fleck'),mote:miniFn('mote'),nn:miniFn('nn'),
+};
+const TOP={scratchy:42,pearl:37,kevin:27,pip:48,dot:46,crumb:46,mm:44,speck:44,fleck:44,mote:56,nn:44};
+const WHO_KEY={'SCRATCHY':'scratchy','PEARL':'pearl','PIP':'pip','DOT':'dot','CRUMB':'crumb','A VERY SMALL VOICE':'speck','SPECK':'speck','FLECK':'fleck','MOTE':'mote','AN EVEN SMALLER VOICE':'nn'};
+function _vis(a,lt){return !(a.from!==undefined&&lt<a.from)&&!(a.until!==undefined&&lt>=a.until);}
+
+function drawCast(sc,lt,talkWho){
+  (sc.cast||[]).forEach(a=>{
+    a._hid=true;
+    if(!_vis(a,lt))return;
+    let x=a.x,y=a.y===undefined?GY:a.y,s=a.s||1,fc=a.fc||1,walking=false,o=null;
+    if(a.move){const m=a.move,p=clamp01((lt-m.t0)/(m.t1-m.t0));x=a.x+(m.x1-a.x)*p;if(m.y1!==undefined)y+=(m.y1-y)*p;walking=lt>=m.t0&&lt<m.t1;if(m.fc&&p>=1)fc=m.fc;}
+    if(a.at){o=a.at.call(sc,lt,a)||{};if(o.hide)return;
+      if(o.x!==undefined)x=o.x;if(o.y!==undefined)y=o.y;if(o.s!==undefined)s=o.s;if(o.fc!==undefined)fc=o.fc;if(o.walk!==undefined)walking=o.walk;}
+    a._hid=false;
+    ctx.save();ctx.translate(x,y);if(o&&o.rot)ctx.rotate(o.rot);ctx.scale(s,s);
+    DRAW[a.who](0,0,fr_g,fc,talkWho===a.who&&!a.mute,walking,a,o);
+    ctx.restore();
+    a._x=x;a._y=y;a._s=s;
+  });
+}
+function activeLine(lines,lt){
+  let cur=null;
+  (lines||[]).forEach(l=>{if(lt>=l.t&&lt<l.t+l.d)cur=l;});
+  return cur;
+}
+
+// ── script helper: auto-times lines so nothing overlaps ──
+function _d(text){return Math.max(2.2,text.replace(/\([^)]*\)/g,'').length/14+1.0);}
+function S(o){
+  let c=o.t0===undefined?0.8:o.t0;
+  o.lines=(o.script||[]).map(r=>{const x=r[2]||{};
+    if(x.wait)c+=x.wait;
+    const d=x.d||_d(r[1]);const l={t:c,who:r[0],text:r[1],d:d,at:x.at};
+    c+=d+(x.gap===undefined?0.4:x.gap);return l;});
+  if(!o.dur)o.dur=Math.ceil((c+(o.tail===undefined?0.8:o.tail))*10)/10;
+  if(o.setup)o.setup(o.lines);
+  return o;
+}
+function every(sc,key,val,name){if(playing&&sc[key]!==val){sc[key]=val;if(val)sfx(name);}else if(!playing)sc[key]=val;}
+
+// ══════════════════════════════════════════════════════════════
+// ══ THE TINIER ONES — five minisodes, about two minutes each ══
+// 1 You Are On Our Roof · 2 Too Much Chicken · 3 The Juice Box
+// 4 Bus Number Crumb · 5 All The Way Down
+// The purple chickens from the last shot of round one (shows/minisodes.html).
+// ══════════════════════════════════════════════════════════════
+const MS=0.85,CS=0.52,BIG=5;            // mini-level view, same numbers as round one
+const PS=0.8,MOS=0.55,GS=4.2,GCS=2.6;   // purple-level view: a purple one, Mote, a giant Mini, giant Crumb
+
+function LN(L,s){const l=L.find(l=>l.text.indexOf(s)===0);if(!l)throw new Error('line not found: '+s);return l;}
+function tag(s,x,y){ctx.font=`bold 11px ${FF}`;const w=ctx.measureText(s).width+14;
+  ctx.fillStyle='rgba(255,255,255,0.95)';ctx.beginPath();ctx.roundRect(x-w/2,y-13,w,18,6);ctx.fill();
+  ctx.strokeStyle='rgba(0,0,0,0.3)';ctx.lineWidth=1;ctx.stroke();txt(s,x,y,11,'#1a1024',true);}
+function spot(x,y,r,label,lx,ly){ctx.strokeStyle='#1a1024';ctx.lineWidth=2;ctx.setLineDash([5,4]);
+  ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);
+  const an=Math.atan2(ly+6-y,lx-x);ctx.beginPath();ctx.moveTo(x+Math.cos(an)*r,y+Math.sin(an)*r);ctx.lineTo(lx,ly+6);ctx.stroke();tag(label,lx,ly);}
+function banner(s){ctx.fillStyle='rgba(26,16,36,0.85)';ctx.fillRect(0,0,W,30);txt(s,W/2,21,15,'#ffd400',true);}
+// the pebble, seen by a Mini (it is a pebble) and by a purple one (it is a house)
+function roofPebble(x){ctx.fillStyle='#b9b2a6';ctx.beginPath();ctx.ellipse(x,GY+8,96,20,0,Math.PI,0);ctx.fill();
+  ctx.fillStyle='#2a1608';ctx.beginPath();ctx.arc(x-66,GY+8,5,Math.PI,0);ctx.fill();}
+function pebbleHome(x){
+  ctx.fillStyle='#b9b2a6';ctx.beginPath();ctx.ellipse(x,GY,120,78,0,Math.PI,0);ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,0.2)';ctx.beginPath();ctx.ellipse(x-44,GY-50,34,11,-0.35,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='rgba(0,0,0,0.1)';ctx.beginPath();ctx.ellipse(x,GY,120,20,0,Math.PI,0);ctx.fill();
+  ctx.fillStyle='#2a1608';ctx.beginPath();ctx.moveTo(x+38,GY);ctx.lineTo(x+38,GY-22);ctx.arc(x+54,GY-22,16,Math.PI,0);ctx.lineTo(x+70,GY);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#ffe9a0';ctx.beginPath();ctx.arc(x-22,GY-24,9,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#8a8378';ctx.lineWidth=2;ctx.stroke();
+  ctx.fillStyle='#ffe9a0';ctx.beginPath();ctx.roundRect(x+12,GY-62,84,16,4);ctx.fill();txt('TINIER COOP',x+54,GY-50,9,'#4a2c14',true);}
+function juiceDrop(x,y,w,h){ctx.fillStyle='rgba(255,90,150,0.9)';ctx.beginPath();ctx.ellipse(x,y-h,w,h,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,0.55)';ctx.beginPath();ctx.ellipse(x-w*0.4,y-h*1.4,w*0.22,h*0.16,-0.5,0,Math.PI*2);ctx.fill();}
+function bigWord(s,x,y,size,col){ctx.save();ctx.translate(x,y);ctx.rotate(-0.08);ctx.lineWidth=8;ctx.lineJoin='round';ctx.strokeStyle='#1a1024';
+  ctx.font=`bold ${size}px ${FF}`;ctx.textAlign='center';ctx.strokeText(s,0,0);ctx.fillStyle=col;ctx.fillText(s,0,0);ctx.restore();ctx.textAlign='left';}
+function formDrop(sc,lt,cx,label){
+  if(lt<sc.drop)return;const p=ease((lt-sc.drop)/1.5),sw=(1-p)*Math.sin(lt*5)*46;
+  if(p<1){ctx.save();ctx.translate(cx+sw,-70+p*(GY-110));ctx.rotate((1-p)*Math.sin(lt*5)*0.35);
+    ctx.fillStyle='#fffdf2';ctx.strokeStyle='#1a1024';ctx.lineWidth=2;ctx.beginPath();ctx.rect(-95,-62,190,124);ctx.fill();ctx.stroke();
+    txt(label,0,-30,20,'#1a1024',true);ctx.fillStyle='#b8b0a0';for(let i=0;i<5;i++)ctx.fillRect(-72,-12+i*14,144-(i%2)*30,5);ctx.restore();}
+  else{ctx.fillStyle='#fffdf2';ctx.strokeStyle='#1a1024';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(cx-112,GY);ctx.lineTo(cx,GY-66);ctx.lineTo(cx+112,GY);ctx.closePath();ctx.fill();ctx.stroke();
+    ctx.fillStyle='#e8e0cc';ctx.beginPath();ctx.moveTo(cx,GY-66);ctx.lineTo(cx+112,GY);ctx.lineTo(cx+40,GY);ctx.closePath();ctx.fill();
+    ctx.save();ctx.translate(cx-34,GY-22);ctx.rotate(-0.53);txt(label,0,0,13,'#1a1024',true);ctx.restore();
+    ctx.fillStyle='#2a1608';ctx.beginPath();ctx.moveTo(cx-16,GY);ctx.lineTo(cx,GY-26);ctx.lineTo(cx+16,GY);ctx.closePath();ctx.fill();
+    [[-5,1],[6,0]].forEach(e=>{ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(cx+e[0],GY-9+e[1],3,0,7);ctx.fill();ctx.fillStyle='#1a1a2e';ctx.beginPath();ctx.arc(cx+e[0]+0.6,GY-9+e[1],1.5,0,7);ctx.fill();});}
+}
+
+const MINIS=[
+ // ───────────────────────── 1 ─────────────────────────
+ {title:'You Are On Our Roof',emoji:'🏠',col:['#c9a4ff','#8a5ce6'],scenes:[
+  // start exactly where round one stopped: the Minis, looking down
+  S({bg:'deep',music:'sneak',
+   cast:[
+    {who:'pip',x:548,s:3.4,fc:-1},{who:'dot',x:436,s:3.4,fc:-1},{who:'crumb',x:344,s:2.1,fc:-1},
+    {who:'speck',x:150,s:0.42},{who:'fleck',x:184,s:0.42},{who:'mote',x:118,s:0.3},
+   ],
+   extra(lt){roofPebble(548);},
+   script:[
+    ['NARRATOR','Three mini chickens are staring at the ground.',{wait:1.2}],
+    ['NARRATOR','To explain why, we need a recap. It is a tiny one.'],
+   ]}),
+  // the recap
+  S({bg:'farmDay',music:'calm',
+   cast:[{who:'scratchy',x:300}],
+   setup(L){this.m0=L[1].t;this.f0=L[2].t+1;this.f1=L[3].t-0.2;this.events=[{t:this.m0,sfx:'squeak'},{t:this.f0,sfx:'flutter'}];},
+   extra(lt){dCornPile(440,GY-4,11);
+     if(lt>=this.m0){const kx=560;dCorn(kx,GY-9+Math.sin(lt*14),0,0.9);
+       [-5,0,5].forEach((dx,i)=>{ctx.save();ctx.translate(kx+dx,GY+1);ctx.scale(0.13,0.13);DRAW[['pip','crumb','dot'][i]](0,0,fr_g,1,false,true);ctx.restore();});
+       spot(kx,GY-6,24,'THE MINIS (real size)',kx,GY-66);}
+     if(lt>=this.f0&&lt<this.f1){ctx.save();ctx.translate(236,GY-52);ctx.rotate(-0.12);ctx.fillStyle='#fffdf2';ctx.strokeStyle='#1a1024';ctx.lineWidth=1.5;ctx.beginPath();ctx.rect(-17,-22,34,44);ctx.fill();ctx.stroke();
+       txt('7-B',0,-8,9,'#1a1024',true);ctx.fillStyle='#b8b0a0';for(let i=0;i<3;i++)ctx.fillRect(-11,-1+i*7,22,3);ctx.restore();}
+     banner('PREVIOUSLY, ON THE MINIS');},
+   script:[
+    ['NARRATOR','Previously. This is Scratchy. He is cranky. He counts corn.'],
+    ['NARRATOR','These are the Minis. Pip, Dot and Crumb. They took one corn.'],
+    ['NARRATOR','Scratchy filed a form about it. Then everybody made friends.'],
+    ['SCRATCHY','We are not friends. We have a deal.'],
+    ['NARRATOR','And then the Minis looked down.'],
+   ]}),
+  // and now we are caught up
+  S({bg:'deep',music:'mini',
+   cast:[
+    {who:'pip',x:548,s:3.4,fc:-1,at(lt){return lt<this.step?null:{x:548+ease((lt-this.step)/0.5)*40};}},
+    {who:'dot',x:436,s:3.4,fc:-1},{who:'crumb',x:344,s:2.1,fc:-1},
+    {who:'speck',x:150,s:0.42},{who:'fleck',x:184,s:0.42},{who:'mote',x:118,s:0.3},
+   ],
+   setup(L){const a=LN(L,'Oh. Sorry.');this.step=a.t+a.d+0.3;
+     this.events=[{t:0.3,sfx:'squeak'},{t:L[1].t,sfx:'ding'},{t:this.step+0.25,sfx:'thunk'}];},
+   shake(lt){return lt>=this.step+0.25&&lt<this.step+0.55?4:0;},
+   extra(lt){roofPebble(548);},
+   script:[
+    ['A VERY SMALL VOICE','Excuse me. You are standing on our roof.',{wait:0.6}],
+    ['CRUMB','...Small.',{d:2.4}],
+    ['PIP','Nobody move. I think the ground is talking.'],
+    ['DOT','It is not the ground! It is chickens! Purple ones! Hi!'],
+    ['SPECK','I am Speck. This is Fleck. That is Mote. Mote is new.'],
+    ['MOTE','Huge.'],
+    ['DOT','How long have you lived under there?'],
+    ['SPECK','Always. You have stood on us since Tuesday.'],
+    ['FLECK','We knocked! For two days! With a seed!'],
+    ['PIP','We thought that was a cricket.'],
+    ['FLECK','Your foot is in our kitchen!'],
+    ['PIP','Oh. Sorry. Moving the foot.'],
+    ['SPECK','Thank you. We shall call you The Teal Mountain That Yells.',{wait:0.8}],
+    ['PIP','I do NOT yell!'],
+    ['DOT','You are yelling right now.'],
+    ['NARRATOR','Far above, a very large chicken felt proud. He did not know why.'],
+   ]}),
+ ]},
+ // ───────────────────────── 2 ─────────────────────────
+ {title:'Too Much Chicken',emoji:'🎁',col:['#ff8fc7','#e868a8'],scenes:[
+  S({bg:'micro',music:'calm',
+   cast:[{who:'speck',x:316,s:PS},{who:'fleck',x:384,s:PS,fc:-1},{who:'mote',x:436,s:MOS,fc:-1}],
+   extra(lt){pebbleHome(130);ctx.fillStyle='#fff6cc';ctx.beginPath();ctx.arc(560,58,30,0,Math.PI*2);ctx.fill();},
+   script:[
+    ['NARRATOR','Down here, a grain of sand is a chair. A pebble is a house.'],
+    ['NARRATOR','Every morning, Speck does the weather.'],
+    ['SPECK','Today will be sunny. With a chance of feet.'],
+    ['FLECK','How many feet?'],
+    ['SPECK','Six. They come in pairs.'],
+    ['FLECK','Should I bring an umbrella?'],
+    ['SPECK','An umbrella will not help. Wear your seed.'],
+    ['FLECK','I am always wearing my seed.'],
+   ]}),
+  S({bg:'micro',music:'mini',
+   cast:[
+    {who:'dot',x:880,s:GS,fc:-1},
+    {who:'speck',x:300,s:PS,at(lt){return this.pp(lt,300,0);}},
+    {who:'fleck',x:352,s:PS,at(lt){return this.pp(lt,352,1);}},
+    {who:'mote',x:396,s:MOS,at(lt){return this.pp(lt,396,2);}},
+   ],
+   setup(L){
+     const t0=LN(L,'Giant incoming').t-0.6;this.cast[0].move={t0:t0,t1:t0+2.4,x1:548};
+     this.stomp=[t0+0.4,t0+1.1,t0+1.8];
+     const hi=LN(L,'Hi! I brought');this.toss=hi.t+hi.d;this.landT=this.toss+1;
+     this.blow=LN(L,'Dot blew').t+0.6;this.back=this.blow+2.2;
+     this.drop=LN(L,'It was a mini form').t+0.4;this.land=this.drop+1.5;
+     this.events=this.stomp.map(t=>({t:t,sfx:'thunk'})).concat([{t:this.landT,sfx:'bonk'},{t:this.blow,sfx:'whoosh'},{t:this.land,sfx:'flutter'},{t:LN(L,'Free second').t,sfx:'ding'}]);
+     this.cast.slice(1).forEach(a=>{a.until=this.land;});
+     this.pp=function(lt,x0,i){
+       if(lt<this.blow)return null;
+       const q=lt-this.blow;
+       if(q<1)return {x:x0-(x0+70)*q*q,y:GY-Math.sin(q*Math.PI)*70,rot:-q*9,air:true};
+       const b=this.back+i*0.25;
+       if(lt<b)return {hide:true};
+       const p=clamp01((lt-b)/1.4);return {x:-30+(x0+30)*p,walk:p<1};};
+     // the present: one crumb of corn
+     this.cr=function(lt){
+       const d=this.cast[0];
+       if(lt<this.toss)return {x:(d._x===undefined?880:d._x)-70,y:GY-34,r:-0.2};
+       if(lt<this.landT){const q=lt-this.toss;return {x:478+(184-478)*q,y:GY-34+34*q-Math.sin(q*Math.PI)*120,r:-0.2-q*6.08};}
+       if(lt<this.blow)return {x:184,y:GY,r:0};
+       const q=lt-this.blow;if(q<1.1)return {x:184-290*q,y:GY,r:-q*8};
+       return null;};},
+   shake(lt){let m=0;this.stomp.forEach(t=>{if(lt>=t&&lt<t+0.3)m=6;});if(lt>=this.landT&&lt<this.landT+0.3)m=4;return m;},
+   extra(lt){pebbleHome(130);},
+   over(lt){const c=this.cr(lt);if(c)dKernel(c.x,c.y,1.15,c.r);
+     if(lt>=this.blow&&lt<this.blow+1.3){const q=lt-this.blow;ctx.strokeStyle='rgba(255,255,255,'+(0.85*(1-q/1.3))+')';ctx.lineWidth=4;ctx.lineCap='round';
+       for(let i=0;i<7;i++){const x=470-q*520-((i*53)%90),y=150+i*24;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-90,y);ctx.stroke();}
+       if(q<0.9)bigWord('WHOOSH!',250,120,48,'#bfe9ff');}
+     formDrop(this,lt,330,'FORM 7-B');},
+   script:[
+    ['NARRATOR','The forecast was correct.'],
+    ['FLECK','Giant incoming! Everybody hold on to the house!',{wait:0.4}],
+    ['DOT','Hi! I brought a welcome present! One crumb of corn!',{wait:1.6}],
+    ['SPECK','It is in the doorway.',{wait:1.6}],
+    ['DOT','You are welcome!'],
+    ['SPECK','It is the size of the doorway. It is IN the doorway.'],
+    ['MOTE','Huge.'],
+    ['FLECK','One crumb feeds our whole town for forty-seven days!'],
+    ['SPECK','Not if the town is behind it.'],
+    ['DOT','I can fix it! I am so helpful!'],
+    ['NARRATOR','Dot blew on it. Gently. For a Mini.'],
+    ['NARRATOR','The crumb moved. So did everybody else.',{wait:1}],
+    ['SPECK','We would like to file a grievance.',{wait:0.6}],
+    ['DOT','Ooh! Scratchy does those! I will get you a form!'],
+    ['NARRATOR','It was a mini form. It was still bigger than their house.'],
+    ['FLECK','Free second roof!',{at:[330,GY-72],wait:0.3}],
+   ]}),
+ ]},
+ // ───────────────────────── 3 ─────────────────────────
+ {title:'The Juice Box',emoji:'🧃',col:['#ff9ec4','#d6336c'],scenes:[
+  S({bg:'micro',music:'heart',
+   cast:[
+    {who:'pip',x:552,s:GS,fc:-1},
+    {who:'speck',x:232,s:PS},{who:'fleck',x:286,s:PS},{who:'mote',x:332,s:MOS},
+   ],
+   setup(L){this.place=LN(L,'Here. One juice box').t+1.2;this.mine=LN(L,'You are holding it').t;this.gulp=LN(L,'Pip drank').t+0.8;
+     this.events=[{t:this.place+0.5,sfx:'bloop'},{t:this.mine,sfx:'squeak'},{t:this.gulp,sfx:'slurp'}];},
+   extra(lt){pebbleHome(40);},
+   over(lt){
+     if(lt>=this.place){const q=clamp01((lt-this.place)/0.5),wob=q<1?0:Math.sin(lt*4)*2;
+       juiceDrop(486+(424-486)*q,GY-150+150*q*q,42+wob,30-wob);}
+     if(lt>=this.mine&&lt<this.gulp+0.6){ctx.fillStyle='#b98cff';ctx.beginPath();ctx.arc(492,GY-64,1.6,0,Math.PI*2);ctx.fill();
+       spot(492,GY-64,13,'THEIR JUICE BOX (real size)',392,GY-142);}},
+   script:[
+    ['NARRATOR','A deal needs a juice box. That is the law. Pip wrote the law.'],
+    ['PIP','Here. One juice box. Our smallest size.'],
+    ['SPECK','It is a lake.',{wait:1}],
+    ['PIP','It is one drop.'],
+    ['FLECK','It is a LOT of drop to us!'],
+    ['MOTE','Huge.'],
+    ['PIP','Huh. That sounded familiar.'],
+    ['SPECK','A deal goes both ways. Here. Our biggest juice box.'],
+    ['PIP','Where is it?'],
+    ['SPECK','You are holding it.'],
+    ['PIP','I am holding nothing.'],
+    ['FLECK','It took us a week to fill that nothing!'],
+    ['NARRATOR','Pip drank the nothing. It tasted a little bit like grape.'],
+    ['NARRATOR','Then the purple ones did what anybody does with a lake.'],
+   ]}),
+  S({bg:'micro',music:'adventure',
+   cast:[
+    {who:'crumb',x:880,s:4,fc:-1},
+    {who:'speck',s:PS,at(lt){return this.boat(lt,-30);}},
+    {who:'fleck',s:PS,at(lt){return this.boat(lt,6);}},
+    {who:'mote',s:MOS,at(lt){return this.boat(lt,36);}},
+   ],
+   setup(L){this.k0=LN(L,'Land ho').t-0.4;this.cast[0].move={t0:this.k0,t1:this.k0+1.8,x1:568};
+     this.sip=LN(L,'Then Crumb got thirsty').t+0.8;this.dry=this.sip+3.6;
+     this.events=[this.k0+0.3,this.k0+1.0,this.k0+1.6].map(t=>({t:t,sfx:'thunk'})).concat([{t:this.sip,sfx:'slurp'},{t:this.sip+1.2,sfx:'slurp'},{t:this.sip+2.4,sfx:'slurp'}]);
+     this.wl=function(lt){return 30*(1-clamp01((lt-this.sip)/3.6));};
+     this.bx=function(lt){return 300+(this.wl(lt)>1?Math.sin(lt*0.7)*16:0);};
+     this.boat=function(lt,dx){const wl=this.wl(lt);return {x:this.bx(lt)+dx,y:GY-wl-5+(wl>1?Math.sin(lt*2.2+dx*0.05)*2.5:0)};};},
+   shake(lt){let m=0;(this.events||[]).forEach(e=>{if(e.sfx==='thunk'&&lt>=e.t&&lt<e.t+0.3)m=5;});return m;},
+   extra(lt){const wl=this.wl(lt);
+     ctx.fillStyle='#6f5436';ctx.beginPath();ctx.ellipse(312,GY+4,196,16,0,0,Math.PI*2);ctx.fill();
+     if(wl>0.5){ctx.fillStyle='rgba(255,90,150,0.9)';ctx.beginPath();ctx.moveTo(126,GY+6);
+       for(let x=126;x<=498;x+=12)ctx.lineTo(x,GY-wl+Math.sin(x*0.05+lt*3)*2.5);
+       ctx.lineTo(498,GY+6);ctx.closePath();ctx.fill();
+       ctx.strokeStyle='rgba(255,255,255,0.6)';ctx.lineWidth=2;for(let i=0;i<4;i++){const x=160+i*90+Math.sin(lt+i)*10;ctx.beginPath();ctx.moveTo(x,GY-wl+8);ctx.lineTo(x+22,GY-wl+8);ctx.stroke();}}},
+   over(lt){const b=this.boat(lt,0),bx=this.bx(lt);
+     // the boat is half a seed
+     ctx.fillStyle='#7a5030';ctx.beginPath();ctx.moveTo(bx-62,b.y-6);ctx.quadraticCurveTo(bx,b.y+22,bx+66,b.y-8);ctx.quadraticCurveTo(bx,b.y+4,bx-62,b.y-6);ctx.fill();
+     ctx.strokeStyle='#5a3a20';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(bx-58,b.y-4);ctx.quadraticCurveTo(bx,b.y+12,bx+62,b.y-6);ctx.stroke();
+     // Crumb brought a straw
+     const k=this.cast[0];if(lt>=this.sip&&lt<this.dry+0.4&&!k._hid){ctx.strokeStyle='#4f8f3f';ctx.lineWidth=7;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(k._x-12,GY-76);ctx.lineTo(482,GY-3);ctx.stroke();
+       ctx.strokeStyle='#7dbb62';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(k._x-12,GY-76);ctx.lineTo(482,GY-3);ctx.stroke();}},
+   script:[
+    ['SPECK',"Captain's log. Day one. The sea is strawberry."],
+    ['FLECK','We left four seconds ago.'],
+    ['SPECK',"Captain's log. I tasted the sea. The sea is excellent."],
+    ['MOTE','Huge juice.'],
+    ['FLECK','Land ho! No. Wait. That is a foot.'],
+    ['NARRATOR','Then Crumb got thirsty.',{d:5.2}],
+    ['SPECK','The sea is gone. I blame the yellow one.',{wait:0.6}],
+    ['CRUMB','Small juice.'],
+    ['FLECK','New plan! We ride the yellow one!'],
+    ['NARRATOR','This has happened before. They do not know that. I know that.'],
+   ]}),
+ ]},
+ // ───────────────────────── 4 ─────────────────────────
+ {title:'Bus Number Crumb',emoji:'🚌',col:['#ffe14d','#f0a400'],scenes:[
+  S({bg:'macro',music:'theme',
+   cast:[
+    {who:'scratchy',x:540,s:BIG,fc:-1},
+    {who:'dot',x:-110,s:MS,move:{t0:0.2,t1:2.6,x1:176}},
+    {who:'pip',x:-60,s:MS,move:{t0:0.2,t1:2.6,x1:236}},
+    {who:'crumb',x:-10,s:CS,move:{t0:0.2,t1:2.6,x1:306}},
+   ],
+   setup(L){this.show=LN(L,'They are purple').t;this.events=[{t:0.4,sfx:'whee'},{t:this.show,sfx:'squeak'}];},
+   over(lt){const c=this.cast[3];if(c._x===undefined)return;const y=c._y-25-Math.abs(Math.sin(fr_g*0.08+4))*0.8;
+     ['speck','fleck','mote'].forEach((k,i)=>{ctx.save();ctx.translate(c._x-4+i*4,y);ctx.scale(k==='mote'?0.07:0.1,k==='mote'?0.07:0.1);DRAW[k](0,0,fr_g,1,false,false,null,{air:true});ctx.restore();});
+     if(lt>=this.show)spot(c._x,y-2,11,'THE PURPLE ONES (real size)',c._x+72,GY-126);},
+   script:[
+    ['NARRATOR','Crumb is a chick. Crumb is now also a bus.'],
+    ['PIP','Scratchy! We found chickens! Tinier than us!'],
+    ['SCRATCHY','There is nothing tinier than you. I checked.'],
+    ['DOT','They are purple! They live under a pebble! One is named Mote!'],
+    ['SCRATCHY','I see a chick with lint on her hat.'],
+    ['CRUMB','Not lint.'],
+    ['SCRATCHY','I am not saying hello to lint.'],
+    ['PIP','Then look closer!'],
+   ]}),
+  // on the bus (the bus is Crumb's hat)
+  S({bg:'fur',music:'mini',bubY:GY-6,
+   cast:[
+    {who:'speck',x:130,s:1.1,at(lt){return this.ride(lt,0);}},
+    {who:'fleck',x:205,s:1.1,at(lt){return this.ride(lt,1);}},
+    {who:'mote',x:270,s:0.75,at(lt){return this.ride(lt,2);}},
+   ],
+   setup(L){this.in0=L[0].t+1.5;this.wave=LN(L,'Wave!').t;this.lens=LN(L,'Pearl held up').t+1;
+     const h=LN(L,'Then Crumb got');this.hic=h.t+h.d+0.6;this.dur=this.hic+2.4;
+     this.events=[{t:0.3,sfx:'whee'},{t:this.in0+0.4,sfx:'thunk'},{t:this.in0+1.1,sfx:'thunk'},{t:this.in0+1.8,sfx:'thunk'},{t:this.lens,sfx:'ding'},{t:this.hic,sfx:'hic'}];
+     this.b=function(lt){return Math.sin(lt*3)*2-(lt>=this.hic?34*Math.max(0,1-(lt-this.hic)/0.35):0);};
+     this.sx=function(lt){return 1040-570*ease((lt-this.in0)/2.2);};
+     this.ride=function(lt,i){const by=GY-6+this.b(lt);
+       if(lt<this.hic)return {y:by,carry:lt>=this.wave};
+       const q=lt-this.hic;return {x:[130,205,270][i]+[-90,40,170][i]*q,y:by-560*q+260*q*q,rot:q*[-7,6,9][i],air:true};};},
+   shake(lt){let m=0;[0.4,1.1,1.8].forEach(d=>{const t=this.in0+d;if(lt>=t&&lt<t+0.3)m=6;});if(lt>=this.hic&&lt<this.hic+0.5)m=9;return m;},
+   extra(lt){const b=this.b(lt),sx=this.sx(lt);
+     const ln=activeLine(this.lines,lt),talk=!!(ln&&ln.who==='SCRATCHY');
+     // Scratchy, the regular drawing, thirteen times bigger
+     if(lt>=this.in0){ctx.save();ctx.translate(sx,461);ctx.scale(13,13);dChicken(0,0,fr_g,-1,talk,false);ctx.restore();}
+     // the drop of water Pearl is holding up
+     if(lt>=this.lens&&lt<this.hic+0.2){const R=92*ease((lt-this.lens)/0.5),cx=444,cy=112;
+       ctx.save();ctx.beginPath();ctx.arc(cx,cy,R,0,Math.PI*2);ctx.clip();ctx.fillStyle='#d6efff';ctx.fillRect(cx-R,cy-R,R*2,R*2);
+       ctx.translate(cx,cy);ctx.scale(1.35,1.35);ctx.translate(-cx,-cy);ctx.translate(sx,461);ctx.scale(13,13);dChicken(0,0,fr_g,-1,talk,false);ctx.restore();
+       ctx.strokeStyle='rgba(90,170,255,0.95)';ctx.lineWidth=7;ctx.beginPath();ctx.arc(cx,cy,R,0,Math.PI*2);ctx.stroke();
+       ctx.strokeStyle='rgba(255,255,255,0.8)';ctx.lineWidth=4;ctx.lineCap='round';ctx.beginPath();ctx.arc(cx,cy,R*0.8,Math.PI*1.1,Math.PI*1.4);ctx.stroke();}
+     // Crumb's head, and Crumb's eggshell hat
+     ctx.fillStyle='#ffe14d';ctx.beginPath();ctx.ellipse(320,H+70+b,430,150,0,0,Math.PI*2);ctx.fill();
+     ctx.fillStyle='#fffdf2';ctx.strokeStyle='rgba(0,0,0,0.15)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-20,H+10);ctx.lineTo(-20,GY+8+b);ctx.quadraticCurveTo(200,GY-30+b,420,GY+18+b);
+     ctx.lineTo(446,GY+52+b);ctx.lineTo(408,GY+40+b);ctx.lineTo(384,GY+78+b);ctx.lineTo(340,GY+56+b);ctx.lineTo(310,H+10);ctx.closePath();ctx.fill();ctx.stroke();
+     ctx.strokeStyle='rgba(0,0,0,0.12)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(60,GY+30+b);ctx.lineTo(84,GY+48+b);ctx.lineTo(70,GY+66+b);ctx.stroke();
+     if(lt>=this.hic&&lt<this.hic+1.5)bigWord('HIC!',230,150,72,'#ffd400');},
+   script:[
+    ['SPECK','Next stop, The Mountain That Complains! Wings inside the chick!'],
+    ['FLECK','Is that the sky?',{wait:0.6}],
+    ['SPECK','That is not the sky. The sky does not have an eyebrow.'],
+    ['MOTE','Huge. Huge huge.'],
+    ['FLECK','Wave! Everybody wave at the sky!'],
+    ['NARRATOR','Pearl held up a drop of water. It worked like a magnifying glass.'],
+    ['SCRATCHY','...They are waving at me.',{at:[236,150]}],
+    ['SPECK','Good afternoon, sky! We would like to file a hello!'],
+    ['SCRATCHY','Fine. They exist. I will be cranky about it.',{at:[236,150]}],
+    ['NARRATOR','Then Crumb got the hiccups.'],
+   ]}),
+  S({bg:'micro',music:'worry',
+   cast:[
+    {who:'speck',x:250,s:PS,at(lt){return this.fall(lt,0.3);}},
+    {who:'fleck',x:330,s:PS,fc:-1,at(lt){return this.fall(lt,0.9);}},
+   ],
+   setup(L){this.events=[{t:0.9,sfx:'pop'},{t:1.5,sfx:'pop'}];
+     this.fall=function(lt,t0){const q=clamp01((lt-t0)/0.6);if(q<1)return {y:-40+q*q*(GY+40),rot:(1-q)*6,air:true};
+       const b=lt-t0-0.6;return {y:GY-Math.max(0,Math.sin(b*9))*14*Math.max(0,1-b*1.6)};};},
+   script:[
+    ['SPECK','Roll call! Speck. Here.',{wait:1.6}],
+    ['FLECK','Fleck! Here!'],
+    ['SPECK','Mote?'],
+    ['SPECK','...Mote?',{wait:1.3}],
+    ['NARRATOR','Mote was not there. To be continued. I still hate that.',{wait:0.8}],
+   ]}),
+ ]},
+ // ───────────────────────── 5 ─────────────────────────
+ {title:'All The Way Down',emoji:'🔍',col:['#8ecbff','#3d7bff'],scenes:[
+  S({bg:'micro',music:'worry',
+   cast:[
+    {who:'dot',x:690,s:GS,fc:-1},{who:'pip',x:574,s:GS,fc:-1},{who:'crumb',x:470,s:GCS,fc:-1},
+    {who:'speck',x:290,s:PS,at(lt){return lt<this.calm?{x:290+Math.sin(lt*2.2)*30,fc:Math.cos(lt*2.2)>0?1:-1,walk:true}:{fc:lt>=this.hush?-1:1};}},
+    {who:'fleck',x:356,s:PS,at(lt){return {fc:lt>=this.hush?-1:1};}},
+   ],
+   setup(L){this.calm=L[1].t;this.found=LN(L,'I was the small one').t;this.hush=LN(L,'...Hello?').t;
+     this.events=[{t:this.found,sfx:'squeak'},{t:this.hush,sfx:'gasp'}];},
+   extra(lt){this.music=lt>=this.found?'heart':'worry';pebbleHome(120);},
+   script:[
+    ['SPECK','Mote! Moooote!'],
+    ['PIP','We will help look. We are very good at being big now.'],
+    ['DOT','We checked the sand chair, the crumb, and under Crumb.'],
+    ['FLECK','Mote is so small. What if nobody ever sees Mote?'],
+    ['CRUMB','I was the small one.'],
+    ['CRUMB','Then I got found. Small ones get found.'],
+    ['NARRATOR','It was her longest speech ever. Nobody clapped. I clapped.'],
+    ['SPECK','Wait. Everybody hush.'],
+    ['MOTE','...Hello?',{at:[52,GY-96],wait:0.5}],
+    ['FLECK','It came from behind the house!'],
+   ]}),
+  // the last shot of round one, one size down
+  S({bg:'deeper',music:'none',
+   cast:[
+    {who:'mote',x:372,s:2.2,fc:-1},
+    {who:'speck',x:780,s:2.6,fc:-1,move:{t0:0.2,t1:1.5,x1:474}},
+    {who:'fleck',x:880,s:2.6,fc:-1,move:{t0:0.2,t1:1.6,x1:578}},
+    {who:'nn',x:150,s:0.42,from:9999},{who:'nn',x:178,s:0.36,from:9999,mute:true},{who:'nn',x:126,s:0.36,from:9999,mute:true},
+   ],
+   setup(L){const v=LN(L,'Excuse me').t-0.3;this.cast[3].from=v;this.cast[4].from=v+0.3;this.cast[5].from=v+0.6;
+     this.oh=LN(L,'Oh no').t;
+     this.events=[{t:v,sfx:'squeak'},{t:LN(L,'...Tiny').t,sfx:'ding'},{t:LN(L,'That is fair').t,sfx:'fanfare'}];},
+   extra(lt){this.music=lt>=this.oh?'heart':'none';
+     ctx.fillStyle='#e3cc98';ctx.beginPath();ctx.ellipse(372,GY+8,84,20,0,Math.PI,0);ctx.fill();},
+   script:[
+    ['FLECK','Mote! There you are! What are you looking at?',{wait:1.2}],
+    ['AN EVEN SMALLER VOICE','Excuse me. You are standing on our roof.',{wait:0.8}],
+    ['MOTE','...Tiny.',{wait:0.6,d:2.8}],
+    ['SPECK','Oh no. We are the mountains now.'],
+    ['FLECK','I will be so careful. Starting right now. Nobody breathe.'],
+    ['AN EVEN SMALLER VOICE','We shall call you The Purple Mountain That Says Sorry.'],
+    ['SPECK','That is fair.'],
+   ]}),
+  // everybody, in one picture
+  S({bg:'farmDay',music:'theme',
+   cast:[{who:'pearl',x:150},{who:'scratchy',x:214}],
+   setup(L){this.r=[L[0].t+0.6,L[1].t+0.4,L[2].t+0.4,LN(L,'...are looking').t];this.events=this.r.map(t=>({t:t,sfx:'pop'}));},
+   over(lt){const who=['pip','speck','nn',null],lab=['MINIS','PURPLE','BLUE','?'],cy=GY-86;
+     this.r.forEach((t,i)=>{if(lt<t)return;const cx=352+i*80,p=ease((lt-t)/0.35),R=33*p;
+       // little zoom lines from the size above
+       const px=i?cx-80+33:300,py=i?cy:GY-2;ctx.strokeStyle='rgba(26,16,36,0.55)';ctx.lineWidth=1.5;ctx.setLineDash([4,4]);
+       ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(cx-R*0.7,cy-R*0.7);ctx.moveTo(px,py);ctx.lineTo(cx-R*0.7,cy+R*0.7);ctx.stroke();ctx.setLineDash([]);
+       if(!i){ctx.fillStyle='#1a1024';ctx.beginPath();ctx.arc(300,GY-2,2,0,Math.PI*2);ctx.fill();}
+       ctx.fillStyle='#fffdf2';ctx.strokeStyle='#1a1024';ctx.lineWidth=3;ctx.beginPath();ctx.arc(cx,cy,R,0,Math.PI*2);ctx.fill();ctx.stroke();
+       if(p>=1){if(who[i]){ctx.save();ctx.translate(cx,cy+22);ctx.scale(0.8,0.8);DRAW[who[i]](0,0,fr_g,-1,false,false,null,{air:true});ctx.restore();}
+         else txt('?',cx,cy+13,38,'#1a1024',true);
+         if(who[i])tag(lab[i],cx,cy+56);}});},
+   script:[
+    ['NARRATOR','So. Scratchy looks down at the Minis.'],
+    ['NARRATOR','The Minis look down at the purple ones.'],
+    ['NARRATOR','The purple ones look down at the blue ones. And the blue ones...'],
+    ['SCRATCHY','Do not say it.'],
+    ['NARRATOR','...are looking at the ground.'],
+    ['PEARL','I love every single one of them. Even the ones I cannot see.'],
+    ['SCRATCHY','I am going to need more corn.'],
+   ]}),
+ ]},
+];
+
+// ── title cards, next-up cards, the goodbye card ──
+function cardBG(m){const g=ctx.createLinearGradient(0,0,W,H);g.addColorStop(0,m.col[0]);g.addColorStop(1,m.col[1]);ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='rgba(255,255,255,0.12)';for(let i=0;i<9;i++){ctx.beginPath();ctx.arc((i*97+fr_g*0.4)%700-30,60+((i*71)%300),14+(i%3)*10,0,Math.PI*2);ctx.fill();}}
+function parade(lt,dir){['speck','fleck','mote'].forEach((k,i)=>{const s=k==='mote'?0.7:1.15;const x=dir>0?-60+lt*150-i*64:W/2-64+i*64;
+  ctx.save();ctx.translate(x,H-36);ctx.scale(s,s);DRAW[k](0,0,fr_g,1,false,true);ctx.restore();});}
+function titleCard(m,n){return {dur:3.4,music:'mini',mini:n,events:[{t:0.15,sfx:'bloop'}],fx(lt){cardBG(m);
+  const p=playing?ease(lt/0.5):1;ctx.save();ctx.translate(W/2,150);ctx.scale(0.6+0.4*p,0.6+0.4*p);ctx.globalAlpha=p;
+  txt('MINISODE '+(n+1)+' OF '+MINIS.length,0,-64,16,'rgba(26,16,36,0.75)',true);
+  ctx.lineWidth=7;ctx.strokeStyle='#1a1024';ctx.lineJoin='round';
+  const ls=wrapText(m.title,18);ctx.font=`bold 44px ${FF}`;ctx.textAlign='center';
+  ls.forEach((l,i)=>{const y=(i-(ls.length-1)/2)*50+8;ctx.strokeText(l,0,y);ctx.fillStyle='#fffdf2';ctx.fillText(l,0,y);});
+  ctx.textAlign='left';ctx.restore();ctx.globalAlpha=1;
+  parade(playing?lt:Math.max(lt,1.7),1);}};}
+function nextCard(m,n){const nx=MINIS[n+1];return {dur:3.2,music:'none',mini:n,events:[{t:0.1,sfx:'tick'},{t:1.1,sfx:'tick'},{t:2.1,sfx:'tick'}],fx(lt){cardBG(nx);
+  txt('NEXT TINIER ONE',W/2,112,16,'rgba(26,16,36,0.75)',true);
+  ctx.lineWidth=6;ctx.strokeStyle='#1a1024';ctx.lineJoin='round';ctx.textAlign='center';
+  const ls=wrapText(nx.title,20);ctx.font=`bold 36px ${FF}`;ls.forEach((l,i)=>{const y=168+i*42;ctx.strokeText(l,W/2,y);ctx.fillStyle='#fffdf2';ctx.fillText(l,W/2,y);});
+  ctx.textAlign='left';
+  for(let i=0;i<3;i++){ctx.fillStyle=lt>i*1.05?'#1a1024':'rgba(26,16,36,0.25)';ctx.beginPath();ctx.arc(W/2-24+i*24,290,7,0,Math.PI*2);ctx.fill();}
+  parade(lt,0);}};}
+function byeCard(){return {dur:7,music:'theme',mini:MINIS.length-1,events:[{t:0.2,sfx:'fanfare'}],fx(lt){cardBG(MINIS[0]);
+  ctx.lineWidth=7;ctx.strokeStyle='#1a1024';ctx.lineJoin='round';ctx.font=`bold 40px ${FF}`;ctx.textAlign='center';
+  ['THE TINIER ONES','WILL RETURN'].forEach((l,i)=>{ctx.strokeText(l,W/2,120+i*50);ctx.fillStyle='#fffdf2';ctx.fillText(l,W/2,120+i*50);});ctx.textAlign='left';
+  if(lt>1.6)txt('(Bring a magnifying glass.)',W/2,216,17,'rgba(26,16,36,0.85)',true);
+  if(lt>3.2)txt('Longer tiny episodes were demanded. Demand met.',W/2,250,13,'rgba(26,16,36,0.7)');
+  parade(lt,0);}};}
+
+const SC=[];
+MINIS.forEach((m,n)=>{
+  const tc=titleCard(m,n);SC.push(tc);m._first=tc;
+  m.scenes.forEach(s=>{s.mini=n;SC.push(s);});
+  SC.push(n<MINIS.length-1?nextCard(m,n):byeCard());
+});
+let acc=0;SC.forEach(s=>{s.start=acc;acc+=s.dur;});
+const TOTAL=acc;
+MINIS.forEach(m=>{m.start=m._first.start;});
+let curSceneIdx=0,curMini=-1;
+
+// ══ RENDER ══
+function render(){
+  fr_g++;
+  let sc=SC[SC.length-1];curSceneIdx=SC.length-1;
+  for(let i=0;i<SC.length;i++){const s=SC[i];if(T>=s.start&&T<s.start+s.dur){sc=s;curSceneIdx=i;break;}}
+  const lt=T-sc.start;
+  if(sc.music!==undefined)setMood(playing?sc.music:curMood);
+  ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;
+  ctx.clearRect(0,0,W,H);
+  ctx.save();
+  const sh=sc.shake&&playing?sc.shake(lt):0;
+  if(sh){ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);ctx.translate((Math.random()-0.5)*sh,(Math.random()-0.5)*sh);}
+  if(sc.fx){sc.fx(lt);}
+  else if(sc.bg){BGS[sc.bg]();}
+  if(sc.extra)sc.extra(lt);
+  const line=activeLine(sc.lines,lt);
+  if(playing&&line&&line!==lastSpokenLine){lastSpokenLine=line;speakLine(line.who,line.text);}
+  if(!line)lastSpokenLine=null;
+  const talkWho=line&&line.who!=='NARRATOR'?(WHO_KEY[line.who]||null):null;
+  if(sc.cast)drawCast(sc,lt,talkWho);
+  if(sc.over)sc.over(lt);
+  ctx.restore();
+  if(line){
+    if(line.who==='NARRATOR')narrate(line.text);
+    else{
+      let ax=W/2,ay=GY,found=false;
+      (sc.cast||[]).forEach(a=>{if(!found&&a.who===talkWho&&!a._hid&&!a.mute){found=true;ax=a._x;ay=(sc.bubY===undefined||a._y<sc.bubY-40?a._y:sc.bubY)-TOP[a.who]*a._s+42-(a.lift||0);}});
+      if(line.at){ax=line.at[0];ay=line.at[1]+42;}
+      bubble(ax,ay,line.who,line.text);
+    }
+  }
+  (sc.events||[]).forEach(ev=>{
+    if(!ev._fired&&lt>=ev.t&&lt<ev.t+0.5&&playing){ev._fired=true;sfx(ev.sfx);}
+    if(lt<ev.t)ev._fired=false;
+  });
+  if(!playing&&T<TOTAL){ctx.fillStyle='rgba(0,0,0,0.35)';ctx.fillRect(0,0,W,H);ctx.fillStyle='rgba(255,204,2,0.95)';ctx.beginPath();ctx.arc(W/2,H/2,44,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#1a1024';ctx.beginPath();ctx.moveTo(W/2-13,H/2-22);ctx.lineTo(W/2+24,H/2);ctx.lineTo(W/2-13,H/2+22);ctx.closePath();ctx.fill();}
+  if(sc.mini!==curMini){curMini=sc.mini;document.querySelectorAll('#chapters button').forEach((b,i)=>b.classList.toggle('on',i===curMini));}
+  updateUI();
+}
+function fmtTime(s){const m=Math.floor(s/60),ss=Math.floor(s%60);return m+':'+String(ss).padStart(2,'0');}
+function updateUI(){
+  document.getElementById('seekFill').style.width=(T/TOTAL*100)+'%';
+  document.getElementById('timeLbl').textContent=fmtTime(T)+' / '+fmtTime(TOTAL);
+}
+function loop(ts){
+  if(window.ccMark)ccMark(T,TOTAL);
+  if(lastTs===null)lastTs=ts;
+  const dt=Math.min(0.1,(ts-lastTs)/1000);
+  lastTs=ts;
+  if(playing){T+=dt;if(T>=TOTAL){T=TOTAL;playing=false;document.getElementById('playBtn').textContent='↻ REPLAY';setMood('none');stopSpeech();}}
+  render();
+  requestAnimationFrame(loop);
+}
+
+// ══ CONTROLS ══
+function resetEvents(){stopSpeech();lastSpokenLine=null;SC.forEach(s=>{(s.events||[]).forEach(ev=>ev._fired=T-s.start>ev.t);});}
+function togglePlay(){
+  ac();
+  if(T>=TOTAL){T=0;resetEvents();}
+  playing=!playing;
+  document.getElementById('playBtn').textContent=playing?'⏸ PAUSE':'▶ PLAY';
+  if(!playing){setMood('none');stopSpeech();}
+}
+function jumpTo(n,autoplay){T=MINIS[n].start;resetEvents();if(autoplay&&!playing)togglePlay();}
+document.getElementById('playBtn').addEventListener('click',togglePlay);
+C.addEventListener('click',togglePlay);
+document.getElementById('muteBtn').addEventListener('click',()=>{
+  muted=!muted;
+  document.getElementById('muteBtn').textContent=muted?'🔇':'🔊';
+});
+document.getElementById('voiceBtn').addEventListener('click',()=>{
+  voicesOn=!voicesOn;
+  document.getElementById('voiceBtn').textContent=voicesOn?'🗣 VOICES: ON':'🗣 VOICES: OFF';
+  if(!voicesOn)stopSpeech();
+});
+const seekWrap=document.getElementById('seekWrap');
+function seekTo(clientX){
+  const r=seekWrap.getBoundingClientRect();
+  const p=Math.max(0,Math.min(1,(clientX-r.left)/r.width));
+  T=p*TOTAL;resetEvents();
+}
+seekWrap.addEventListener('click',e=>seekTo(e.clientX));
+seekWrap.addEventListener('touchstart',e=>{e.preventDefault();seekTo(e.touches[0].clientX);},{passive:false});
+(function(){
+  const ch=document.getElementById('chapters');
+  MINIS.forEach((m,n)=>{
+    const b=document.createElement('button');
+    const e=document.createElement('b');e.textContent=m.emoji;
+    const s=document.createElement('span');s.textContent=(n+1)+'. '+m.title;
+    b.appendChild(e);b.appendChild(s);
+    b.addEventListener('click',()=>jumpTo(n,true));
+    ch.appendChild(b);
+  });
+  // /shows/minisodes.html#3 opens on minisode 3
+  const h=parseInt((location.hash||'').replace('#',''),10);
+  if(h>=1&&h<=MINIS.length)T=MINIS[h-1].start;
+})();
+
+// ══ PUSH NOTIFICATIONS ══
+const VAPID_PUBLIC='BERqbNvZy1hEYZwXmo7ulSwQhdG2hj9fKr0Ndj6WPoz1gtemBpnpEg-JMazp_WJIUG1k64x2_-bDcRz5JSeZ_1o';
+function b64ToU8(s){const p='='.repeat((4-s.length%4)%4);const b=(s+p).replace(/-/g,'+').replace(/_/g,'/');const raw=atob(b);return Uint8Array.from([...raw].map(c=>c.charCodeAt(0)));}
+async function subscribePush(){
+  const btn=document.getElementById('notifyBtn');
+  if(!('serviceWorker' in navigator)||!('PushManager' in window)){
+    btn.textContent='🔔 Not supported here — try Chrome, or Add to Home Screen on iPad';return;
+  }
+  try{
+    const reg=await navigator.serviceWorker.register('/sw.js');
+    const perm=await Notification.requestPermission();
+    if(perm!=='granted'){btn.textContent='🔔 Blocked — allow notifications in settings';return;}
+    const sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64ToU8(VAPID_PUBLIC)});
+    await fetch('/.netlify/functions/github-proxy',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({action:'push_subscribe',sub:sub.toJSON()})});
+    localStorage.setItem('cc_push','1');
+    btn.textContent='🔔 ON — you will get new episode alerts!';
+    btn.style.borderColor='rgba(120,255,120,0.8)';
+  }catch(e){btn.textContent='🔔 Could not subscribe: '+e.message.slice(0,40);}
+}
+document.getElementById('notifyBtn').addEventListener('click',subscribePush);
+if(localStorage.getItem('cc_push')==='1'){
+  const btn=document.getElementById('notifyBtn');
+  btn.textContent='🔔 ON — you will get new episode alerts!';
+  btn.style.borderColor='rgba(120,255,120,0.8)';
+}
+
+requestAnimationFrame(loop);
+</script>
+<script src="/support.js" defer></script>
+</body>
+</html>
