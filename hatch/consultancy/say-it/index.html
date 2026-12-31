@@ -3,7 +3,7 @@
 <head>
 <!-- Google Analytics (GA4) -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-GP4SZY2B0Z"></script>
-<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-GP4SZY2B0Z');</script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());if(!/[?&]p=/.test(location.search))gtag('config','G-GP4SZY2B0Z'); /* a linked phone's address holds its key, so that view is not counted */</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex, nofollow">
@@ -126,6 +126,24 @@
   .three .card { margin-top: 0; }
   .none { color: var(--ink-dim); font-style: italic; }
   [hidden] { display: none !important; }
+  .link { margin-bottom: 1rem; }
+  .codes { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; margin-top: 0.8rem; }
+  @media (max-width: 520px) { .codes { grid-template-columns: 1fr; } }
+  .code { background: #fff; border: 2px solid var(--line); border-radius: 12px; padding: 0.8rem; text-align: center; }
+  .code canvas { width: 100%; max-width: 190px; height: auto; image-rendering: pixelated; display: block; margin: 0.4rem auto; }
+  .code a { display: inline-block; margin-top: 0.3rem; font-weight: 700; }
+  .dot { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 50%; background: #b9b5a6; margin-right: 0.35rem; vertical-align: middle; }
+  .dot.on { background: var(--go); }
+  .inbox { display: grid; gap: 0.5rem; margin-top: 0.6rem; }
+  .inbox .card { margin-top: 0; }
+  body.phone-only { background: var(--paper); padding: 0; max-width: 560px; }
+  body.phone-only > header, body.phone-only > section, body.phone-only > footer { display: none; }
+  #phoneApp { border-radius: 0; min-height: 100vh; padding: 1rem 1rem 2rem; }
+  #phoneApp .thread { display: grid; gap: 0.1rem; margin: 0.8rem 0 1rem; }
+  #phoneApp .bubble { font-size: 1.15rem; }
+  #phoneApp .when { font-size: 0.78rem; color: var(--ink-dim); margin-top: 0.15rem; }
+  #phoneApp .replies { display: grid; gap: 0.5rem; }
+  #phoneApp .replies button { width: 100%; font-size: 1.2rem; min-height: 3.4rem; }
 
   .truth { display: grid; gap: 0.6rem; }
   .truth > div { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 0.9rem 1rem; }
@@ -135,6 +153,22 @@
 </style>
 </head>
 <body>
+
+<main class="screen" id="phoneApp" hidden>
+  <p class="who" id="phWho">Pretend phone</p>
+  <h3 id="phTitle">Linked. Waiting for the front desk.</h3>
+  <div class="thread" id="phThread" aria-live="polite"></div>
+  <div class="replies" id="phReplies">
+    <button type="button" data-c="I’m coming">I’m coming</button>
+    <button type="button" class="second" data-c="Running late">Running late</button>
+    <button type="button" class="second" data-c="I can’t make it">I can’t make it</button>
+    <button type="button" class="second" id="phRead">🔊 Read the last message to me</button>
+  </div>
+  <label for="phText">Or type a reply</label>
+  <input type="text" id="phText" maxlength="200" autocomplete="off">
+  <div class="rowb"><button type="button" id="phSend">Send</button></div>
+  <p class="hint" id="phFoot" style="margin-top:1.2rem">This is a pretend phone in a demo. Nothing here is a real text message. Please do not type real names.</p>
+</main>
 
 <header>
   <p class="eyebrow">Cranky Chickens Consulting · a private demo</p>
@@ -164,6 +198,22 @@
   <h2 id="h-try">Now try it</h2>
   <p style="margin-bottom:1rem">This is the front desk at a pretend practice. The screens inside the light box are what staff and parents would see: plain, calm, no chickens.</p>
 
+  <div class="screen link" id="linkBox" hidden>
+    <h3>Try it with real phones</h3>
+    <p class="hint" id="linkHint">Link two phones. One plays the visiting parent, the other plays the other parent. Change the schedule here and watch what each phone gets, and what it never gets.</p>
+    <div class="rowb" id="linkGo"><button type="button" id="linkBtn">Link two phones</button></div>
+    <div id="linkLive" hidden>
+      <div class="codes">
+        <div class="code"><p class="who"><span class="dot" id="dotV"></span><span id="nmV">Visiting parent</span></p><canvas id="qrV" width="148" height="148" role="img" aria-label="A square code to scan with the first phone’s camera"></canvas><a id="lnV" target="_blank" rel="noopener">Or open it in a new tab</a></div>
+        <div class="code"><p class="who"><span class="dot" id="dotO"></span><span id="nmO">Other parent</span></p><canvas id="qrO" width="148" height="148" role="img" aria-label="A square code to scan with the second phone’s camera"></canvas><a id="lnO" target="_blank" rel="noopener">Or open it in a new tab</a></div>
+      </div>
+      <p class="hint" style="margin-top:0.7rem">Point each phone’s camera at one code. Anyone with a code can read that phone’s side, so do not pass them on. <span id="linkEnds"></span></p>
+      <h4>What the phones said</h4>
+      <div class="inbox" id="inbox" aria-live="polite"><p class="hint">Nothing yet. Tap a reply on one of the phones, or type something on it.</p></div>
+      <div class="rowb"><button type="button" class="second" id="linkEnd">End the session and delete it</button></div>
+    </div>
+  </div>
+
   <div class="tabs" role="tablist" aria-label="Parts of the demo">
     <button role="tab" id="t-change" aria-controls="p-change" aria-selected="true" type="button">Change the schedule</button>
     <button role="tab" id="t-parent" aria-controls="p-parent" aria-selected="false" type="button" tabindex="-1">Two parents, kept apart</button>
@@ -178,6 +228,7 @@
     <p class="hint">Write it the way you would tell a person. One change per line.</p>
     <label for="say">Your change</label>
     <textarea id="say" spellcheck="false"></textarea>
+    <p class="hint" id="readNote" hidden style="margin-top:0.4rem">What you type here is sent to Anthropic’s AI service to be read, and is not kept. Use the made-up families, not real names.</p>
     <div class="rowb">
       <button type="button" id="show">Show me what will change</button>
     </div>
@@ -188,6 +239,8 @@
 
     <h4>The next two weeks</h4>
     <div id="cal"></div>
+    <div class="rowb"><button type="button" class="second" id="ics">Add these visits to my own calendar</button></div>
+    <p class="hint" style="margin-top:0.4rem">A real calendar file with the repeating visits. It opens in Google Calendar, Apple Calendar or Outlook.</p>
   </div>
 
   <!-- 2. parents kept apart -->
@@ -252,10 +305,11 @@
 <section aria-labelledby="h-truth">
   <h2 id="h-truth">What is real and what is pretend</h2>
   <div class="truth">
-    <div><b>Real: the behavior.</b><p>Edits change a series without deleting it. Each change sends one message per parent, and each parent only ever sees their own side. History stays. The month sheet is built from the same calendar. That all runs here in your browser.</p></div>
-    <div><b>Pretend: the people and the sending.</b><p>Every family, partner, price and phone number is invented. No text, email or payment leaves this page.</p></div>
+    <div><b>Real: the behavior.</b><p>Edits change a series without deleting it. Each change sends one message per parent, and each parent only ever sees their own side. History stays. The month sheet is built from the same calendar.</p></div>
+    <div><b>Real: the reading, the linked phones and the files.</b><p>When this page is live, an AI service reads your note and the page checks it before anything happens. Linked phones get their messages over the internet, and the server will only ever hand a phone its own side. The calendar file, the spreadsheet and the certificate are real files you can keep.</p></div>
+    <div><b>Pretend: the people, the text messages and the money.</b><p>Every family, partner, price and phone number is invented. Linked phones show messages on a web page, not as real texts. No payment is taken.</p></div>
+    <div><b>What is kept.</b><p>Nothing about you. A note sent to be read is not stored. A linked session is held for one hour, or until you end it, and then deleted. Close this tab and the pretend calendar resets.</p></div>
     <div><b>Placeholders: the safety rules.</b><p>The minutes between parents, the doors, the late limit and what happens with a court order are examples. The real ones come from the practice and from each family's court order, and staff set them.</p></div>
-    <div><b>Simple for now: the reading.</b><p>This demo reads five kinds of change with plain rules. A real version would read any wording and still stop at the same check before anything is sent.</p></div>
     <div><b>Not built yet.</b><p>A live link to Google Calendar, real text messages, real payments, and the privacy and safety work a practice holding court and family information needs.</p></div>
   </div>
 </section>
@@ -404,34 +458,49 @@ function findDuration(low){
   return { n: n, unit: m[2] };
 }
 
-function readLine(raw){
+// Rules reading: one line of the note → plain fields. The live reader returns the same fields.
+function ruleSpec(raw){
   var text = raw.trim().replace(/^\s*(?:\d+[.)]|[-•*])\s*/, '');
   if (!text) return null;
-  var low = text.toLowerCase(), f = findFamily(low), person = findPerson(low);
-  var out = { text: text, kind: 'unknown' };
+  var low = text.toLowerCase(), spec = { text: text, hint: 'sched', f: findFamily(low), person: findPerson(low) };
   var phone = low.match(/\(?\b(\d{3})\)?[\s.-]?(\d{3})[\s.-]?(\d{4})\b/);
-
-  if (phone && /\b(phone|number|cell|mobile)\b/.test(low)) {
+  if (phone && /\b(phone|number|cell|mobile)\b/.test(low)) { spec.hint = 'phone'; spec.phone = phone[1] + '-' + phone[2] + '-' + phone[3]; return spec; }
+  if (/\b(skip|cancel|no visit)\b/.test(low) && !/\b(all|series|schedule|every)\b/.test(low)) { spec.hint = 'skip'; spec.date = findSingle(low); return spec; }
+  if (/\b(remove|discharge|no longer|stop|end)\b|\boff the (schedule|calendar)\b|\bcancel\b/.test(low)) { spec.hint = 'end'; spec.eff = findEffective(low); return spec; }
+  spec.day = findDay(low); spec.min = findTime(low); spec.eff = findEffective(low); spec.until = findUntil(low); spec.dur = findDuration(low);
+  return spec;
+}
+// Live reading: the model's fields, already checked by the server, turned into the same shape.
+function modelSpec(c, note){
+  var f = c.family ? fam(c.family) : null, person = null;
+  if (c.parent) S.families.forEach(function(x){ if (x.visiting.name === c.parent) person = { f: x, role: 'visiting' }; if (x.other.name === c.parent) person = { f: x, role: 'other' }; });
+  var hint = { move: 'sched', add: 'sched', skip: 'skip', end: 'end', phone: 'phone' }[c.kind] || 'unknown';
+  return { text: note, hint: hint, f: f, person: person, phone: c.phone, day: c.day, min: c.min, eff: c.effective, until: c.until, dur: null, date: c.date, why: c.why };
+}
+// What those fields mean against this calendar. Every check lives here, whoever did the reading.
+function resolve(spec){
+  var out = { text: spec.text, kind: 'unknown' }, f = spec.f, person = spec.person;
+  if (spec.hint === 'unknown') { out.why = spec.why || 'I could not tell what should change.'; return out; }
+  if (spec.hint === 'phone') {
     if (!person) { out.why = f ? 'Which parent in the ' + f.name + ' family? Say the name, like "' + f.visiting.name + '".' : 'I could not tell whose number this is. Say the parent\u2019s first name.'; return out; }
-    out.kind = 'phone'; out.f = person.f; out.role = person.role; out.phone = phone[1] + '-' + phone[2] + '-' + phone[3]; return out;
+    if (!spec.phone) { out.why = 'I need the new number, all ten digits.'; return out; }
+    out.kind = 'phone'; out.f = person.f; out.role = person.role; out.phone = spec.phone; return out;
   }
   if (!f && person) f = person.f;
-  if (!f) { out.why = 'I could not tell which family this is about. The families here are Maple, Birch, Cedar and Aspen.'; return out; }
+  if (!f) { out.why = spec.why || 'I could not tell which family this is about. The families here are Maple, Birch, Cedar and Aspen.'; return out; }
   out.f = f;
   var cur = activeSeries(f.id, TODAY);
-
-  if (/\b(skip|cancel|no visit)\b/.test(low) && !/\b(all|series|schedule|every)\b/.test(low)) {
-    var one = findSingle(low);
+  if (spec.hint === 'skip') {
     if (!cur) { out.why = 'The ' + f.name + ' family has no visits on the calendar to skip.'; return out; }
-    if (!one) one = nextDow(TODAY, cur.dow);
-    var real = nextDow(one, cur.dow);
-    out.kind = 'skip'; out.cur = cur; out.date = real; out.asked = one; return out;
+    var one = spec.date && spec.date >= TODAY ? spec.date : nextDow(TODAY, cur.dow);
+    out.kind = 'skip'; out.cur = cur; out.date = nextDow(one, cur.dow); return out;
   }
-  if (/\b(remove|discharge|no longer|stop|end)\b|\boff the (schedule|calendar)\b|\bcancel\b/.test(low)) {
+  if (spec.hint === 'end') {
     if (!cur) { out.why = 'The ' + f.name + ' family is already off the calendar.'; return out; }
-    out.kind = 'end'; out.cur = cur; out.eff = findEffective(low) || TODAY; return out;
+    out.kind = 'end'; out.cur = cur; out.eff = spec.eff && spec.eff >= TODAY ? spec.eff : TODAY; return out;
   }
-  var day = findDay(low), time = findTime(low), eff = findEffective(low), until = findUntil(low), dur = findDuration(low);
+  var day = spec.day == null ? null : spec.day, time = spec.min == null ? null : spec.min, dur = spec.dur;
+  var eff = spec.eff && spec.eff >= TODAY ? spec.eff : null, until = spec.until && spec.until > TODAY ? spec.until : null;
   if (!cur) {
     if (day === null || time === null) { out.why = 'The ' + f.name + ' family is not on the calendar yet. To add them I need a day and a time, like "Sundays at 2pm".'; return out; }
     var st = nextDow(eff || TODAY, day);
@@ -449,6 +518,7 @@ function readLine(raw){
   if (out.end) out.end = lastDow(out.end, nd);
   return out;
 }
+function readLine(raw){ var s = ruleSpec(raw); return s ? resolve(s) : null; }
 
 // what each change means, in plain words, and who hears about it
 function describe(c){
@@ -538,13 +608,28 @@ function drawCal(){
   });
   $('cal').innerHTML = h;
 }
+var pendingSpecs = [];
+function ruleSpecs(text){ return text.split(/\n+/).map(ruleSpec).filter(Boolean); }
 function showPlan(){
-  var lines = $('say').value.split(/\n+/).map(readLine).filter(Boolean);
+  var text = $('say').value;
+  if (!text.trim()) { pendingSpecs = []; $('plan').innerHTML = '<div class="card hold"><b class="t">Nothing to read yet.</b>Write a change in the box, or tap one of the examples.</div>'; return; }
+  if (!LIVE.reader) { renderPlan(ruleSpecs(text), 'rules'); return; }
+  $('plan').innerHTML = '<div class="card"><b class="t">Reading your note\u2026</b></div>';
+  var sched = {}; S.families.forEach(function(f){ var c = activeSeries(f.id, TODAY); if (c) sched[f.id] = { day: c.dow, min: c.min }; });
+  api({ action: 'read', text: text.slice(0, 600), context: { today: TODAY, schedule: sched } }, 9000).then(function(r){
+    if ($('say').value !== text) return;                       // they kept typing; this answer is stale
+    if (r && r.ok && Array.isArray(r.changes)) renderPlan(r.changes.map(function(c){ return modelSpec(c, text.trim()); }), 'ai');
+    else renderPlan(ruleSpecs(text), 'fallback');
+  });
+}
+function renderPlan(specs, by){
+  pendingSpecs = specs;
+  var lines = specs.map(resolve);
   pending = lines.filter(function(c){ return c.kind !== 'unknown'; });
-  if (!lines.length) { $('plan').innerHTML = '<div class="card hold"><b class="t">Nothing to read yet.</b>Write a change in the box, or tap one of the examples.</div>'; return; }
   var h = '<h4>Here is what will change</h4>', texts = 0;
+  h += '<p class="hint">' + (by === 'ai' ? 'Read by the live AI reader. It only reads; the checks and the texts below come from this page.' : by === 'fallback' ? 'The live reader did not answer, so this was read by the built-in rules.' : 'Read by the built-in rules.') + '</p>';
   lines.forEach(function(c){
-    if (c.kind === 'unknown') { h += '<div class="card hold"><b class="t">I did not change anything for this line.</b><p>“' + esc(c.text) + '”</p><p class="hint">' + esc(c.why) + '</p></div>'; return; }
+    if (c.kind === 'unknown') { h += '<div class="card hold"><b class="t">I did not change anything for this.</b><p>“' + esc(c.text) + '”</p><p class="hint">' + esc(c.why) + '</p></div>'; return; }
     var r = describe(c), k = clash(c);
     h += '<div class="card"><b class="t">' + esc(r.title) + '</b>' + r.lines.map(function(l){ return '<p>' + l + '</p>'; }).join('');
     if (k) h += '<p><span class="badge h">Heads up</span> The ' + k.name + ' family is here at an overlapping time. You can still go ahead.</p>';
@@ -562,14 +647,21 @@ function showPlan(){
 }
 function sendPlan(){
   undoStack.push(JSON.stringify(S));
-  var texts = 0, n = pending.length;
-  // re-read against the live state so two lines about one family stack correctly
-  $('say').value.split(/\n+/).forEach(function(line){ var c = readLine(line); if (c && c.kind !== 'unknown') { texts += describe(c).texts.length; apply(c); } });
-  pending = [];
+  var texts = 0, n = 0, sent = [];
+  // each change is checked again against the calendar as it now stands, so two changes for one family stack correctly
+  pendingSpecs.forEach(function(spec){
+    if (spec.f) spec.f = fam(spec.f.id); if (spec.person) spec.person.f = fam(spec.person.f.id);
+    var c = resolve(spec); if (c.kind === 'unknown') return;
+    var d = describe(c); texts += d.texts.length; n++; apply(c);
+    d.texts.forEach(function(t){ sent.push({ f: c.f, role: t.to === c.f.visiting ? 'visiting' : 'other', text: t.body }); });
+  });
+  pending = []; pendingSpecs = [];
+  var live = ROOM && sent.length;
   $('plan').innerHTML = '<div class="card go"><b class="t">Done.</b><p>' + n + ' change' + (n === 1 ? '' : 's') + ' made. ' +
-    (texts ? texts + ' pretend text' + (texts === 1 ? '' : 's') + ' sent, one per parent.' : 'No texts were needed.') + ' Nothing was deleted.</p>' +
+    (texts ? texts + (live ? ' message' : ' pretend text') + (texts === 1 ? '' : 's') + ' sent, one per parent' + (live ? ', to the linked phones.' : '.') : 'No texts were needed.') + ' Nothing was deleted.</p>' +
     '<div class="rowb"><button type="button" class="second" id="undo">Undo that</button></div></div>';
   $('say').value = '';
+  sent.forEach(function(m){ pushTo(m.role, m.f, m.text); });
   drawAll();
 }
 function drawPhones(){
@@ -705,26 +797,250 @@ function drawClass(){
   h += '</div>';
   if (!c.full && c.step === 1) h += '<div class="card"><b class="t">Step 1 of 2: who is coming?</b><label for="clsWho">Your name, as the court has it</label><input type="text" id="clsWho" value="' + esc(c.who) + '" autocomplete="off"><div class="rowb"><button type="button" data-c="pay">Next: pay $' + CLASS_FEE + ' (pretend)</button></div></div>';
   if (c.step === 2) h += '<div class="card go"><b class="t">You are in, ' + esc(c.who) + '.</b><p>We sent the class link to your phone. Keep your camera on during class so we can sign your certificate.</p><div class="rowb"><button type="button" class="second" data-c="done">Skip ahead: class is over</button></div></div>';
-  if (c.step === 3) h += '<div class="cert"><p>Certificate of completion</p><p class="big">' + esc(c.who) + '</p><p>completed the 6-hour co-parenting class at ' + CENTER + ' on ' + longDate(sat) + '.</p><p class="hint" style="margin-top:0.6rem">Sample only. Ready the moment class ends, as a link in a text.</p></div><div class="rowb"><button type="button" class="second" data-c="reset">Start again</button></div>';
+  if (c.step === 3) h += '<div class="cert"><p>Certificate of completion</p><p class="big">' + esc(c.who) + '</p><p>completed the 6-hour co-parenting class at ' + CENTER + ' on ' + longDate(sat) + '.</p><p class="hint" style="margin-top:0.6rem">Sample only. Ready the moment class ends, as a link in a text.</p></div><div class="rowb"><button type="button" data-c="cert">Download the certificate</button><button type="button" class="second" data-c="reset">Start again</button></div>';
   if (c.waited) h += '<div class="card go"><b class="t">Got it.</b><p>We will text you once when the next class opens.</p></div>';
   h += '<div class="rowb"><button type="button" class="second" data-c="toggle">Staff: mark this class ' + (c.full ? 'open again' : 'full') + '</button></div>';
   $('classBox').innerHTML = h;
 }
 function drawAll(){ drawCal(); drawPlanBox(); drawPhones(); drawLens(); drawHard(); drawCounty(); drawClass(); }
 
+
+// ═════════════════════════════ live parts: the reader, linked phones, real files ═════════════════════════════
+// Off when this page is opened as a file. On when it is served from the site.
+var API = '/.netlify/functions/say-it';
+var LIVE = { on: /^https?:$/.test(location.protocol), reader: false };
+var ROOM = null;   // { room, key, visiting, other, expiresAt, seen: {visiting, other}, done: {} }
+function api(body, ms){
+  if (!LIVE.on) return Promise.resolve(null);
+  var ctl = window.AbortController ? new AbortController() : null, t = ctl ? setTimeout(function(){ ctl.abort(); }, ms || 8000) : 0;
+  return fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: ctl ? ctl.signal : undefined })
+    .then(function(r){ return r.json(); }).catch(function(){ return null; }).then(function(r){ clearTimeout(t); return r; });
+}
+function apiGet(q){ return fetch(API + '?' + q, { cache: 'no-store' }).then(function(r){ return r.json(); }).catch(function(){ return null; }); }
+function hhmmNow(ms){ var d = new Date(ms); return clock(d.getHours() * 60 + d.getMinutes()); }
+
+// A scan code, drawn by this page (the same drawing Coop Support uses). One fixed size: version 5, 37 squares a side,
+// lowest error correction, up to 106 characters. Returns rows of true (dark) and false, or null if too long.
+function scanCode(text) {
+  var bytes = []; for (var i = 0; i < text.length; i++) { var ch = text.charCodeAt(i); if (ch > 126 || ch < 32) return null; bytes.push(ch); }
+  var N = 37, DATA = 108, EC = 26; if (bytes.length > DATA - 2) return null;
+  var bits = []; var put = function (v, n) { for (var b = n - 1; b >= 0; b--) bits.push((v >>> b) & 1); };
+  put(4, 4); put(bytes.length, 8); bytes.forEach(function (b) { put(b, 8); });
+  put(0, Math.min(4, DATA * 8 - bits.length)); while (bits.length % 8) bits.push(0);
+  var cw = []; for (i = 0; i < bits.length; i += 8) { var v = 0; for (var k = 0; k < 8; k++) v = (v << 1) | bits[i + k]; cw.push(v); }
+  for (var pad = 0xEC; cw.length < DATA; pad ^= 0xEC ^ 0x11) cw.push(pad);
+  var mul = function (x, y) { var z = 0; for (var b = 7; b >= 0; b--) { z = (z << 1) ^ ((z >>> 7) * 0x11D); z ^= ((y >>> b) & 1) * x; } return z; };
+  var gen = []; for (i = 0; i < EC - 1; i++) gen.push(0); gen.push(1);
+  var rootv = 1; for (i = 0; i < EC; i++) { for (var j = 0; j < EC; j++) { gen[j] = mul(gen[j], rootv); if (j + 1 < EC) gen[j] ^= gen[j + 1]; } rootv = mul(rootv, 2); }
+  var rem = []; for (i = 0; i < EC; i++) rem.push(0);
+  cw.forEach(function (b) { var f = b ^ rem.shift(); rem.push(0); gen.forEach(function (c, x) { rem[x] ^= mul(c, f); }); });
+  var all = cw.concat(rem);
+  var m = [], fn = []; for (i = 0; i < N; i++) { m.push([]); fn.push([]); for (j = 0; j < N; j++) { m[i].push(false); fn[i].push(false); } }
+  var set = function (x, y, dark) { m[y][x] = !!dark; fn[y][x] = true; };
+  for (i = 0; i < N; i++) { set(6, i, i % 2 === 0); set(i, 6, i % 2 === 0); }
+  [[3, 3], [N - 4, 3], [3, N - 4]].forEach(function (c) {
+    for (var dy = -4; dy <= 4; dy++) for (var dx = -4; dx <= 4; dx++) { var x = c[0] + dx, y = c[1] + dy, d = Math.max(Math.abs(dx), Math.abs(dy)); if (x >= 0 && x < N && y >= 0 && y < N) set(x, y, d !== 2 && d !== 4); }
+  });
+  for (var ay = -2; ay <= 2; ay++) for (var ax = -2; ax <= 2; ax++) set(30 + ax, 30 + ay, Math.max(Math.abs(ax), Math.abs(ay)) !== 1);
+  var fmt = 1 << 3, r = fmt; for (i = 0; i < 10; i++) r = (r << 1) ^ ((r >>> 9) * 0x537);   // error level L, mask 0
+  var f15 = ((fmt << 10) | r) ^ 0x5412, bit = function (n) { return ((f15 >>> n) & 1) === 1; };
+  for (i = 0; i <= 5; i++) set(8, i, bit(i));
+  set(8, 7, bit(6)); set(8, 8, bit(7)); set(7, 8, bit(8));
+  for (i = 9; i < 15; i++) set(14 - i, 8, bit(i));
+  for (i = 0; i < 8; i++) set(N - 1 - i, 8, bit(i));
+  for (i = 8; i < 15; i++) set(8, N - 15 + i, bit(i));
+  set(8, N - 8, true);
+  var n = 0;
+  for (var right = N - 1; right >= 1; right -= 2) {
+    if (right === 6) right = 5;
+    for (var vert = 0; vert < N; vert++) for (j = 0; j < 2; j++) {
+      var x = right - j, up = ((right + 1) & 2) === 0, y = up ? N - 1 - vert : vert;
+      if (!fn[y][x]) { if (n < all.length * 8) m[y][x] = ((all[n >>> 3] >>> (7 - (n & 7))) & 1) === 1; n++; }
+    }
+  }
+  for (var yy = 0; yy < N; yy++) for (var xx = 0; xx < N; xx++) if (!fn[yy][xx] && (xx + yy) % 2 === 0) m[yy][xx] = !m[yy][xx];
+  return m;
+}
+function drawCode(cv, text){
+  var g = scanCode(text), c2 = cv.getContext('2d'), q = 4, n = 37, sz = (n + 8) * q;
+  cv.width = cv.height = sz; c2.fillStyle = '#fff'; c2.fillRect(0, 0, sz, sz);
+  if (!g) return;
+  c2.fillStyle = '#000';
+  for (var y = 0; y < n; y++) for (var x = 0; x < n; x++) if (g[y][x]) c2.fillRect((x + 4) * q, (y + 4) * q, q, q);
+}
+
+// ── the front desk's side of a linked session ──
+function playsAs(f, role){ return f[role].name + ' · ' + f.name + ' family'; }
+function pushTo(role, f, text, quiet){
+  if (!ROOM) return;
+  api({ action: 'push', room: ROOM.room, key: ROOM.key, role: role, items: [{ as: playsAs(f, role), text: text, quiet: !!quiet }] });
+}
+function nextVisitText(f, role){
+  var nv = nextVisit(f.id); if (!nv) return CENTER + ': You have no visits scheduled right now. Questions? Call the front desk.';
+  var s = nv.s;
+  return role === 'visiting'
+    ? CENTER + ': Your visit with ' + f.child + ' is ' + longDate(nv.date) + '. Please arrive at ' + words(s.min - f.plan.gap) + ', front door. The visit starts at ' + words(s.min) + '. Afterward, please wait inside ' + f.plan.gap + ' minutes before you leave.'
+    : CENTER + ': Drop-off for ' + f.child + ' is ' + longDate(nv.date) + ' at ' + words(s.min) + ', side door. Pick-up is at ' + words(s.min + s.dur) + ', same door.';
+}
+function pairFamily(){ return fam($('famPick').value); }
+function greetPhones(){ if (!ROOM) return; var f = pairFamily(); ['visiting', 'other'].forEach(function(r){ pushTo(r, f, nextVisitText(f, r)); }); drawLinkNames(); }
+function drawLinkNames(){ var f = pairFamily(); $('nmV').textContent = 'Phone 1 plays ' + f.visiting.name; $('nmO').textContent = 'Phone 2 plays ' + f.other.name; }
+function startLink(){
+  $('linkBtn').disabled = true; $('linkBtn').textContent = 'Linking\u2026';
+  api({ action: 'room' }).then(function(r){
+    $('linkBtn').disabled = false; $('linkBtn').textContent = 'Link two phones';
+    if (!r || !r.ok) { $('linkHint').textContent = (r && r.error) || 'The phones could not be linked just now. Everything else on this page still works.'; return; }
+    ROOM = { room: r.room, key: r.key, expiresAt: r.expiresAt, seen: { visiting: 0, other: 0 }, items: [], called: false };
+    var base = location.origin + location.pathname + '?p=' + r.room + '.';
+    drawCode($('qrV'), base + r.visiting); drawCode($('qrO'), base + r.other);
+    $('lnV').href = base + r.visiting; $('lnO').href = base + r.other;
+    $('linkEnds').textContent = 'This session deletes itself at ' + hhmmNow(r.expiresAt) + '.';
+    $('linkGo').hidden = true; $('linkLive').hidden = false;
+    greetPhones(); deskPoll();
+  });
+}
+function endLink(){
+  if (!ROOM) return; var old = ROOM; ROOM = null;
+  api({ action: 'end', room: old.room, key: old.key });
+  $('linkLive').hidden = true; $('linkGo').hidden = false; $('inbox').innerHTML = '<p class="hint">Nothing yet. Tap a reply on one of the phones, or type something on it.</p>';
+  $('linkHint').textContent = 'That session is deleted. You can link the phones again whenever you like.';
+}
+function deskPoll(){
+  if (!ROOM) return;
+  var mine = ROOM;
+  if (document.hidden) { setTimeout(deskPoll, 2500); return; }
+  apiGet('room=' + mine.room + '&key=' + mine.key).then(function(r){
+    if (ROOM !== mine) return;
+    if (r && r.status === 410 || (r && !r.ok && r.error === 'This session has ended.')) { ROOM = null; $('linkLive').hidden = true; $('linkGo').hidden = false; $('linkHint').textContent = 'That session ended and was deleted. You can link the phones again.'; return; }
+    if (r && r.ok) {
+      $('dotV').className = 'dot' + (r.joined.visiting ? ' on' : ''); $('dotO').className = 'dot' + (r.joined.other ? ' on' : '');
+      r.inbox.forEach(function(i){ if (i.n > mine.seen[i.role]) { mine.seen[i.role] = i.n; phoneSaid(i); } });
+    }
+    setTimeout(deskPoll, 2500);
+  });
+}
+// Something arrived from a phone. The desk answers that phone, and only that phone.
+function phoneSaid(i){
+  var f = pairFamily(), me = f[i.role], them = f[i.role === 'visiting' ? 'other' : 'visiting'], item = { role: i.role, who: me.name, text: i.text, at: i.at, note: '', act: false };
+  if (i.choice && /coming/i.test(i.text)) { S.replies[f.id + ':' + i.role] = i.text; pushTo(i.role, f, 'Thank you. See you then.'); item.note = 'Marked as coming. ' + them.name + ' is not told.'; }
+  else if (i.choice && /late/i.test(i.text)) { S.replies[f.id + ':' + i.role] = i.text; pushTo(i.role, f, CENTER + ': Thank you for telling us. If you are more than ' + LATE_LIMIT + ' minutes late, today\u2019s visit cannot happen and the front desk will call you.'); item.note = them.name + ' is not told that ' + me.name + ' is late.'; item.act = true; }
+  else if (i.choice) { S.replies[f.id + ':' + i.role] = i.text; pushTo(i.role, f, CENTER + ': Thank you for telling us. The front desk will call you today.'); item.note = them.name + ' has not been told anything yet.'; item.act = true; }
+  else {
+    if (f.plan.order) item.note = 'Held. Not delivered to ' + them.name + ', and never will be. Court order on file: no automatic reply was sent, and this goes to the director today.';
+    else { pushTo(i.role, f, CENTER + ': We cannot pass messages between parents, or share anything about the other parent. The front desk has seen your message and will call you.'); item.note = 'Held. Not delivered to ' + them.name + ', and never will be. ' + me.name + ' was told the rule.'; }
+  }
+  mine_items().push(item); drawInbox(); drawPhones(); drawLens();
+}
+function mine_items(){ return ROOM ? ROOM.items : []; }
+function drawInbox(){
+  var items = mine_items();
+  if (!items.length) return;
+  $('inbox').innerHTML = items.slice().reverse().map(function(it){
+    var idx = items.indexOf(it);
+    return '<div class="card"><p class="who">' + esc(it.who) + '\u2019s phone · ' + hhmmNow(it.at) + '</p><div class="bubble me" style="margin-left:0">' + esc(it.text) + '</div><p class="hint" style="margin-top:0.4rem">' + esc(it.note) + '</p>' +
+      (it.act && !it.done ? '<div class="rowb"><button type="button" class="second" data-off="' + idx + '">Call off today\u2019s visit</button></div>' : '') +
+      (it.done ? '<p style="margin-top:0.4rem"><span class="badge h">Visit called off</span> Each phone was told only its own part. No reason was given to the other parent.</p>' : '') + '</div>';
+  }).join('');
+}
+function callOff(idx){
+  var it = mine_items()[idx]; if (!it || it.done) return; it.done = true;
+  var f = pairFamily(), other = it.role === 'visiting' ? 'other' : 'visiting';
+  pushTo(it.role, f, CENTER + ': Today\u2019s visit is called off. The front desk will call you about the next one.');
+  pushTo(other, f, CENTER + ': Today\u2019s visit is not happening. ' + (other === 'other' ? 'Please do not bring ' + f.child + '.' : 'Please do not come in.') + ' We will text you the next date.');
+  drawInbox();
+}
+
+// ── a phone's side ──
+function phoneMode(room, tok){
+  document.body.classList.add('phone-only'); $('phoneApp').hidden = false;
+  var lastN = -1, lastMine = -1, lastText = '';
+  function paint(r){
+    var all = r.feed.map(function(x){ return { at: x.at, text: x.text, me: false }; }).concat(r.mine.map(function(x){ return { at: x.at, text: x.text, me: true }; }));
+    all.sort(function(a, b){ return a.at - b.at; });
+    var as = r.feed.length ? r.feed[r.feed.length - 1].as : '';
+    $('phWho').textContent = as ? 'You are playing: ' + as : 'Pretend phone';
+    $('phTitle').textContent = all.length ? 'Messages' : 'Linked. Waiting for the front desk.';
+    $('phThread').innerHTML = all.map(function(m){ return '<div class="bubble' + (m.me ? ' me' : '') + '">' + esc(m.text) + '</div><p class="when"' + (m.me ? ' style="text-align:right"' : '') + '>' + hhmmNow(m.at) + '</p>'; }).join('');
+    var fromDesk = r.feed.length ? r.feed[r.feed.length - 1].text : ''; lastText = fromDesk;
+    $('phFoot').textContent = 'This is a pretend phone in a demo. Nothing here is a real text message. Please do not type real names. It stops working at ' + hhmmNow(r.expiresAt) + '.';
+    window.scrollTo(0, document.body.scrollHeight);
+  }
+  function poll(){
+    if (document.hidden) { setTimeout(poll, 2500); return; }
+    apiGet('room=' + room + '&tok=' + tok).then(function(r){
+      if (r && r.ok) { var n = r.feed.length ? r.feed[r.feed.length - 1].n : 0, k = r.mine.length ? r.mine[r.mine.length - 1].n : 0; if (n !== lastN || k !== lastMine) { lastN = n; lastMine = k; paint(r); } }
+      else if (r && !r.ok) { $('phTitle').textContent = 'This session has ended.'; $('phThread').innerHTML = ''; $('phReplies').hidden = true; $('phSend').disabled = true; $('phWho').textContent = 'Pretend phone'; return; }
+      setTimeout(poll, 2500);
+    });
+  }
+  function say(text, choice){ return api({ action: 'say', room: room, tok: tok, text: text, choice: !!choice }).then(function(){ return apiGet('room=' + room + '&tok=' + tok); }).then(function(r){ if (r && r.ok) { lastMine = r.mine.length ? r.mine[r.mine.length - 1].n : 0; paint(r); } }); }
+  $('phReplies').addEventListener('click', function(e){
+    var b = e.target.closest('button'); if (!b) return;
+    if (b.id === 'phRead') { if (lastText && window.speechSynthesis) { speechSynthesis.cancel(); var u = new SpeechSynthesisUtterance(lastText); u.rate = 0.92; speechSynthesis.speak(u); } return; }
+    say(b.dataset.c, true);
+  });
+  function sendTyped(){ var t = $('phText').value.trim(); if (!t) return; $('phText').value = ''; say(t, false); }
+  $('phSend').addEventListener('click', sendTyped);
+  $('phText').addEventListener('keydown', function(e){ if (e.key === 'Enter') sendTyped(); });
+  poll();
+}
+
+// ── real files ──
+function save(name, type, data){ var a = document.createElement('a'); a.href = URL.createObjectURL(data instanceof Blob ? data : new Blob([data], { type: type })); a.download = name; document.body.appendChild(a); a.click(); a.remove(); }
+function icsFile(){
+  var stamp = function(d, min){ return d.replace(/-/g, '') + 'T' + pad(Math.floor(min / 60)) + pad(min % 60) + '00'; };
+  var out = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Cranky Chickens Consulting//Say It demo//EN', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:Henhouse Family Center (demo)'];
+  S.series.forEach(function(s){
+    if (s.end && s.end < TODAY) return;
+    var f = fam(s.fam), first = nextDow(s.start > TODAY ? s.start : TODAY, s.dow);
+    if (s.end && first > s.end) return;
+    out.push('BEGIN:VEVENT', 'UID:sayit-' + s.id + '-' + first + '@hatch.crankychickens.com', 'DTSTAMP:' + stamp(TODAY, 720) + 'Z',
+      'DTSTART:' + stamp(first, s.min), 'DTEND:' + stamp(first, s.min + s.dur),
+      'RRULE:FREQ=WEEKLY' + (s.end ? ';UNTIL=' + stamp(s.end, 1439) : ';COUNT=26'),
+      'SUMMARY:Visit: ' + f.name + ' family (demo)',
+      'DESCRIPTION:Made-up family from a scheduling demo. ' + f.visiting.name + ' arrives ' + f.plan.gap + ' minutes early by the front door. ' + f.other.name + ' drops off at the start by the side door.');
+    s.skips.forEach(function(d){ if (d >= first) out.push('EXDATE:' + stamp(d, s.min)); });
+    out.push('END:VEVENT');
+  });
+  out.push('END:VCALENDAR');
+  save('henhouse-visits-demo.ics', 'text/calendar', out.join('\r\n'));
+}
+function certFile(who){
+  var cv = document.createElement('canvas'); cv.width = 1400; cv.height = 990; var g = cv.getContext('2d');
+  g.fillStyle = '#fffdf6'; g.fillRect(0, 0, 1400, 990);
+  g.strokeStyle = '#8d897b'; g.lineWidth = 6; g.strokeRect(40, 40, 1320, 910); g.lineWidth = 2; g.strokeRect(56, 56, 1288, 878);
+  g.fillStyle = '#1c1c1a'; g.textAlign = 'center';
+  g.font = '34px Georgia, serif'; g.fillText('Certificate of Completion', 700, 220);
+  g.font = 'bold 76px Georgia, serif'; g.fillText(String(who).slice(0, 40), 700, 400);
+  g.font = '32px Georgia, serif'; g.fillText('completed the 6-hour co-parenting class at', 700, 500); g.fillText(CENTER, 700, 550);
+  g.font = '26px Georgia, serif'; g.fillStyle = '#55554e'; g.fillText(longDate(nextDow(addDays(TODAY, 7), 6)), 700, 640);
+  g.font = '22px Georgia, serif'; g.fillText('SAMPLE from a demo. Henhouse Family Center is not a real place.', 700, 860);
+  cv.toBlob(function(b){ if (b) save('certificate-sample.png', 'image/png', b); });
+}
+
 // ═════════════════════════════ wiring ═════════════════════════════
 $('famPick').innerHTML = $('famPick2').innerHTML = S.families.map(function(f){ return '<option value="' + f.id + '">' + f.name + ' family</option>'; }).join('');
 drawExamples(); drawAll();
 $('show').addEventListener('click', showPlan);
+$('ics').addEventListener('click', icsFile);
+$('linkBtn').addEventListener('click', startLink);
+$('linkEnd').addEventListener('click', endLink);
+$('inbox').addEventListener('click', function(e){ var b = e.target.closest('button[data-off]'); if (b) callOff(+b.dataset.off); });
+(function(){
+  var m = location.search.match(/[?&]p=([A-Za-z0-9_-]{16})\.([A-Za-z0-9_-]{12})/);
+  if (m && LIVE.on) { phoneMode(m[1], m[2]); return; }
+  if (!LIVE.on) return;
+  apiGet('').then(function(r){ if (r && r.ok) { LIVE.reader = !!r.reader; $('readNote').hidden = !r.reader; $('linkBox').hidden = false; } });
+})();
 $('examples').addEventListener('click', function(e){ var b = e.target.closest('button'); if (!b) return; $('say').value = EXAMPLES[+b.dataset.i]; showPlan(); $('plan').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); });
 $('plan').addEventListener('click', function(e){
   var b = e.target.closest('button'); if (!b) return;
   if (b.id === 'send') sendPlan();
-  else if (b.id === 'nope') { pending = []; $('plan').innerHTML = '<div class="card"><b class="t">Okay. Nothing changed.</b></div>'; }
+  else if (b.id === 'nope') { pending = []; pendingSpecs = []; $('plan').innerHTML = '<div class="card"><b class="t">Okay. Nothing changed.</b></div>'; }
   else if (b.id === 'undo') { var prev = undoStack.pop(); if (prev) { S = JSON.parse(prev); drawAll(); $('plan').innerHTML = '<div class="card"><b class="t">Undone.</b><p>The calendar is back the way it was.</p></div>'; } }
 });
-$('famPick').addEventListener('change', function(){ $('famPick2').value = $('famPick').value; drawAll(); });
-$('famPick2').addEventListener('change', function(){ $('famPick').value = $('famPick2').value; drawAll(); });
+$('famPick').addEventListener('change', function(){ $('famPick2').value = $('famPick').value; drawAll(); greetPhones(); });
+$('famPick2').addEventListener('change', function(){ $('famPick').value = $('famPick2').value; drawAll(); greetPhones(); });
 $('planBox').addEventListener('change', function(e){
   var f = fam($('famPick').value);
   if (e.target.id === 'gapPick') f.plan.gap = +e.target.value;
@@ -748,6 +1064,7 @@ $('classBox').addEventListener('click', function(e){
   else if (a === 'pay') { c.who = ($('clsWho').value || 'Sample Parent').trim().slice(0, 60); c.step = 2; c.taken = Math.min(c.seats, c.taken + 1); }
   else if (a === 'done') c.step = 3;
   else if (a === 'reset') { c.step = 0; }
+  else if (a === 'cert') { certFile(c.who); return; }
   else if (a === 'toggle') { c.full = !c.full; c.waited = false; if (c.full) c.step = 0; }
   else if (a === 'wait') c.waited = true;
   drawClass();
