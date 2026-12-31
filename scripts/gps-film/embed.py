@@ -40,7 +40,7 @@ function play(t){   // called every frame by the stage
 var PARTS=[['Start',['road','title']],['The Drive',['drive']],['Features',['pitch','feat']],['The School',['school']],['Reviews',['testi']],['The End',['end']]];
 var scenes=PARTS.map(function(p){var bs=BEATS.filter(function(b){return p[1].indexOf(b.scene)>=0;});var a=bs[0].t,e=bs[bs.length-1].t+bs[bs.length-1].dur;
   return {dur:e-a,ch:p[0],music:'waltz',fx:function(lt){play(a+lt);}};});
-return {scenes:scenes,total:TL.total};
+return {scenes:scenes,total:TL.total,beats:BEATS};
 })();
 // GPS-FILM-END
 '''

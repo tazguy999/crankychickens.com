@@ -60,7 +60,7 @@ button:active{transform:scale(0.96);}
   <div id="seekWrap"><div id="seekBar"><div id="seekFill"></div></div></div>
   <div id="timeLbl">0:00 / 0:00</div>
   <button id="muteBtn">🔊</button>
-  <button id="voiceBtn">🗣 VOICES: ON</button>
+  <button id="voiceBtn">🗣 VOICES: ORIGINAL</button>
   <button id="fullBtn">⛶ BIG</button>
 </div>
 <div id="resumeRow"><button id="resumeBtn" style="display:none"></button></div>
@@ -94,6 +94,24 @@ let T=0,playing=false,muted=false,lastTs=null;
   };
 })();
 let voicesOn=true,lastSpokenLine=null;
+// The VOICES button has three settings. ORIGINAL (the default) is the device's own voices, as always.
+// STUDIO plays the recorded voices from classics/audio/. OFF is silence. The choice is remembered ('cc_voices').
+const HAS_DEVICE_VOICES=('speechSynthesis' in window);
+let voiceMode='orig';
+try{const m=localStorage.getItem('cc_voices');if(m==='studio'||m==='off')voiceMode=m;}catch(e){}
+{const q=/[?&]voices=(studio|orig|off)/.exec(location.search);if(q)voiceMode=q[1];}
+if(!HAS_DEVICE_VOICES&&voiceMode==='orig')voiceMode='studio';   // a TV browser with no voices of its own would otherwise be silent
+voicesOn=voiceMode!=='off';
+let voAudio=null,voMap={},voFor=null;
+function voBuild(){voMap={};voFor=PICK;const man=(typeof VO!=='undefined'&&VO[PICK])||{};
+  if(SHOW.beats){SHOW.beats.forEach(b=>{if(man['0-'+b.i])voMap[(b.who==='THE SPIRIT'?'THE GHOST':b.who)+'|'+b.text]='s00-'+b.i;});return;}
+  SC.forEach((sc,si)=>(sc.lines||[]).forEach((l,li)=>{const k=l.who+'|'+l.text;if(man[si+'-'+li]&&!voMap[k])voMap[k]='s'+String(si).padStart(2,'0')+'-'+li;}));}
+// plays the recording of this line; false means there is none, and the device voice is used for that line instead
+function playStudio(who,text){if(voFor!==PICK)voBuild();const f=voMap[who+'|'+text];if(!f)return false;
+  try{if(!voAudio){voAudio=new Audio();voAudio.preload='auto';}
+    voAudio.pause();voAudio.src='classics/audio/'+PICK+'/'+f+'.mp3?v='+VO_VER;voAudio.muted=muted;const p=voAudio.play();if(p&&p.catch)p.catch(()=>{});}catch(e){return false;}
+  return true;}
+function voiceLabel(){return '🗣 VOICES: '+(voiceMode==='studio'?'STUDIO':voiceMode==='off'?'OFF':'ORIGINAL');}
 
 // ══ VOICES ══
 const VOICE_PROFILES={
@@ -124,8 +142,10 @@ let voicePool=[];
 function loadVoices(){voicePool=(speechSynthesis.getVoices()||[]).filter(v=>v.lang&&v.lang.startsWith('en'));}
 if('speechSynthesis' in window){loadVoices();speechSynthesis.onvoiceschanged=loadVoices;}
 function speakLine(who,text){
-  if(!voicesOn||!('speechSynthesis' in window))return;
+  if(!voicesOn)return;
   if(who==='KEVIN')return;
+  if(voiceMode==='studio'&&playStudio(who,text))return;
+  if(!('speechSynthesis' in window))return;
   let clean=text.replace(/\([^)]*\)/g,'').replace(/\*[^*]*\*/g,'').trim();
   if(!clean||clean==='...')return;
   speechSynthesis.cancel();
@@ -137,7 +157,7 @@ function speakLine(who,text){
   }
   if(!u.lang)u.lang=(u.voice&&u.voice.lang?u.voice.lang.replace('_','-'):'en-US');speechSynthesis.speak(u);
 }
-function stopSpeech(){if('speechSynthesis' in window)speechSynthesis.cancel();}
+function stopSpeech(){if('speechSynthesis' in window)speechSynthesis.cancel();if(voAudio){try{voAudio.pause();}catch(e){}}}
 
 // ══ AUDIO ══
 let AC=null,musicTimer=null,curMood=null,nextNoteTime=0,stepIdx=0;
@@ -1621,14 +1641,18 @@ function play(t){   // called every frame by the stage
 var PARTS=[['Start',['road','title']],['The Drive',['drive']],['Features',['pitch','feat']],['The School',['school']],['Reviews',['testi']],['The End',['end']]];
 var scenes=PARTS.map(function(p){var bs=BEATS.filter(function(b){return p[1].indexOf(b.scene)>=0;});var a=bs[0].t,e=bs[bs.length-1].t+bs[bs.length-1].dur;
   return {dur:e-a,ch:p[0],music:'waltz',fx:function(lt){play(a+lt);}};});
-return {scenes:scenes,total:TL.total};
+return {scenes:scenes,total:TL.total,beats:BEATS};
 })();
 // GPS-FILM-END
+// STUDIO-VO-START  (made by scripts/classics-voices/install.py: which lines have a studio recording, and how long each runs)
+const VO_VER=1;
+const VO={"gps":{"0-1":0.98,"0-2":0.56,"0-3":2.04,"0-4":1.59,"0-5":3.71,"0-6":3.69,"0-7":2.23,"0-8":1.44,"0-9":7.77,"0-10":0.96,"0-11":5.6,"0-12":1.6,"0-13":1.91,"0-14":4.65,"0-15":6.96,"0-16":1.32,"0-17":7.42,"0-18":1.41,"0-19":3.73,"0-20":6.63,"0-21":5.34,"0-22":1.36,"0-23":2.27,"0-24":1.9,"0-25":1.66,"0-26":1.76,"0-27":3.27,"0-28":3.37,"0-29":6.59,"0-31":2.32,"0-32":5.61,"0-33":7.86,"0-34":3.19},"king":{"1-0":5.93,"1-1":5.72,"1-2":1.86,"1-3":6.35,"1-4":1.0,"1-5":3.28,"1-6":1.82,"1-7":1.52,"1-8":4.55,"1-9":5.94,"1-10":3.84,"1-12":3.78,"3-0":6.2,"3-1":6.37,"3-2":3.58,"3-3":5.67,"3-4":1.29,"3-5":2.4,"3-6":3.55,"3-7":3.58,"3-8":2.95,"3-9":3.64,"3-10":1.19,"3-11":0.68,"3-12":0.94,"3-13":2.84,"3-14":3.66,"3-15":5.15,"5-0":2.41,"5-1":1.0,"5-2":2.23,"5-3":2.78,"5-4":1.49,"5-5":1.64,"5-6":3.16,"5-7":0.73,"5-8":2.46,"5-9":3.28,"5-10":1.56,"5-11":1.72,"5-12":5.55,"5-13":1.24,"5-14":5.34,"5-15":4.19,"5-16":1.45,"5-17":4.8,"5-18":0.69,"5-19":0.6,"5-20":0.69,"6-0":4.5,"6-1":3.76,"6-3":5.3,"6-5":1.88,"6-6":4.56,"6-7":1.42,"6-8":1.47,"6-9":3.43,"6-10":2.57,"6-12":2.44,"7-0":3.94,"7-1":7.56,"7-2":2.39,"7-3":0.77,"7-4":4.19,"7-5":6.09,"7-6":0.8,"7-7":4.26,"7-8":1.15,"7-9":0.74,"7-10":2.06,"7-11":2.52,"7-12":3.61,"7-13":3.9,"7-15":2.65,"7-16":3.08,"7-17":3.32,"7-18":1.03,"7-19":1.2,"7-20":4.03,"7-21":5.18},"peter":{"1-0":6.21,"1-1":5.15,"1-2":1.0,"1-3":4.4,"1-4":0.69,"1-5":2.2,"1-6":1.26,"1-7":3.03,"1-8":2.4,"1-9":3.19,"1-10":3.0,"3-0":3.87,"3-1":4.81,"3-2":2.85,"3-3":2.52,"3-4":0.44,"3-6":1.02,"3-7":3.77,"3-8":3.11,"3-9":2.87,"5-0":2.68,"5-1":4.76,"5-3":3.44,"5-4":3.22,"5-5":2.29,"5-6":3.95,"5-7":2.02,"5-8":2.67,"5-9":2.67,"5-10":1.19,"7-0":4.55,"7-1":3.04,"7-2":2.89,"7-4":3.92,"7-5":1.66,"7-6":0.55,"8-0":4.73,"8-1":2.21,"8-2":3.04,"8-3":3.07,"8-4":3.9,"8-5":1.29,"8-6":1.46,"10-0":4.11,"10-1":4.42,"10-2":5.14,"10-3":3.43,"10-4":2.47,"10-5":0.56,"10-6":1.26,"10-7":0.89,"10-8":1.24,"10-9":2.65,"10-10":2.66,"10-11":2.12,"10-12":2.51,"12-0":4.09,"12-1":1.56,"12-2":3.03,"12-4":2.5,"12-5":4.59,"12-6":4.81,"12-7":3.46,"12-8":2.17,"12-10":4.25,"12-11":3.36,"12-12":0.75,"12-13":2.2,"12-14":2.28,"14-0":3.05,"14-1":3.01,"14-2":0.87,"14-3":1.27,"14-4":3.81,"14-5":3.36,"14-6":2.51,"14-7":1.9,"16-0":4.45,"16-1":4.25,"16-2":1.9,"16-3":3.02,"16-4":4.45,"16-5":2.64,"16-6":1.65,"17-0":4.89,"17-1":3.05,"17-2":2.55,"18-0":4.39,"18-1":2.75,"18-2":2.87,"18-3":2.95,"18-4":4.35,"18-6":3.55,"18-7":4.73,"18-8":2.16}};
+// STUDIO-VO-END
 const SHOWS={
   king:{slug:'classics-king-in-yellow',ep:'CL1',title:'The King in Yellow(ish)',blurb:'A play so spooky that nobody is allowed to read Act Two. Pearl reads Act Two.',scenes:KING},
   peter:{slug:'classics-struwwelpeter',ep:'CL2',title:'Der Struwwelpeter(ish)',blurb:'A very bossy book of warnings from 1845. Pearl fixes every ending.',scenes:PETER},
   // a commercial break. Drawn on a wider canvas (size) and played live with the device's voices; see scripts/gps-film
-  gps:{slug:'classics-gps-commercial',ep:'CL3',title:'G.P.S. The Ghost Positioning System',blurb:'A word from our sponsor: the only map app haunted by the Ghost of Christmas Past.',size:[1280,720],scenes:GPS.scenes},
+  gps:{slug:'classics-gps-commercial',ep:'CL3',title:'G.P.S. The Ghost Positioning System',blurb:'A word from our sponsor: the only map app haunted by the Ghost of Christmas Past.',size:[1280,720],scenes:GPS.scenes,beats:GPS.beats},
 };
 
 function pickFromHash(){const h=(location.hash||'').replace('#','');return SHOWS[h]?h:'king';}
@@ -1711,8 +1735,11 @@ function setPlaying(p){if(p&&SHOW&&SHOW.video)return;ac();if(p&&T>=TOTAL)T=0;pla
 function jumpTo(t){T=Math.max(0,Math.min(TOTAL-0.01,t));stopSpeech();lastSpokenLine=null;SC.forEach(s=>{(s.events||[]).forEach(ev=>ev._fired=T-s.start>ev.t);});}
 document.getElementById('playBtn').addEventListener('click',()=>setPlaying(!playing));
 C.addEventListener('click',()=>setPlaying(!playing));
-document.getElementById('muteBtn').addEventListener('click',()=>{muted=!muted;document.getElementById('muteBtn').textContent=muted?'🔇':'🔊';});
-document.getElementById('voiceBtn').addEventListener('click',()=>{voicesOn=!voicesOn;document.getElementById('voiceBtn').textContent=voicesOn?'🗣 VOICES: ON':'🗣 VOICES: OFF';if(!voicesOn)stopSpeech();});
+document.getElementById('muteBtn').addEventListener('click',()=>{muted=!muted;document.getElementById('muteBtn').textContent=muted?'🔇':'🔊';if(voAudio)voAudio.muted=muted;});
+document.getElementById('voiceBtn').textContent=voiceLabel();
+document.getElementById('voiceBtn').addEventListener('click',()=>{const order=HAS_DEVICE_VOICES?['orig','studio','off']:['studio','off'];
+  voiceMode=order[(order.indexOf(voiceMode)+1)%order.length];voicesOn=voiceMode!=='off';try{localStorage.setItem('cc_voices',voiceMode);}catch(e){}
+  stopSpeech();document.getElementById('voiceBtn').textContent=voiceLabel();});
 document.getElementById('fullBtn').addEventListener('click',()=>{try{const el=document.getElementById('stageWrap');if(document.fullscreenElement)document.exitFullscreen();else if(el.requestFullscreen)el.requestFullscreen();else if(el.webkitRequestFullscreen)el.webkitRequestFullscreen();}catch(e){}});
 const seekWrap=document.getElementById('seekWrap');
 function seekTo(clientX){const r=seekWrap.getBoundingClientRect();jumpTo(Math.max(0,Math.min(1,(clientX-r.left)/r.width))*TOTAL);}
