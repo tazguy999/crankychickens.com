@@ -32,7 +32,7 @@ vo=sl('// ══ STUDIO VOICES ══','// ══ AUDIO (HD mix')
 assert vo.count("const VO_DIR='/hd/audio/episode-1/';")==1
 vo=vo.replace("const VO_DIR='/hd/audio/episode-1/';","const VO_DIR='/hd/audio/movie-3/';")
 man=open(R+'hd/audio/movie-3/manifest.json').read() if os.path.exists(R+'hd/audio/movie-3/manifest.json') else '{}'
-vo=vo.replace('/*__VO__*/{}',man);vo=re.sub(r"const VO_VER='\d+';","const VO_VER='1';",vo)
+vo=vo.replace('/*__VO__*/{}',man);vo=re.sub(r"const VO_VER='\d+';","const VO_VER='2';",vo)
 core=sl('let AC=null,master=null','function tone(f,d,v,tp,when)')
 music=sl('function semis(','// ══ DRAWING HELPERS ══')
 assert music.count("if(!m||m==='none'||!MOODS[m])return;")==1 and music.count('const mood=MOODS[m];')==1

@@ -35,7 +35,7 @@ def build(n):
     assert vo.count("const VO_DIR='/hd/audio/episode-1/';")==1
     vo=vo.replace("const VO_DIR='/hd/audio/episode-1/';",f"const VO_DIR='/hd/audio/episode-{n}/';")
     mp=R+f'hd/audio/episode-{n}/manifest.json'
-    vo=vo.replace('/*__VO__*/{}',open(mp).read() if os.path.exists(mp) else '{}');vo=re.sub(r"const VO_VER='\d+';","const VO_VER='1';",vo)
+    vo=vo.replace('/*__VO__*/{}',open(mp).read() if os.path.exists(mp) else '{}');vo=re.sub(r"const VO_VER='\d+';","const VO_VER='2';",vo)
     core=sl('let AC=null,master=null','function tone(f,d,v,tp,when)')
     music=sl('function semis(','// ══ DRAWING HELPERS ══')
     music=music.replace("if(!m||m==='none'||!MOODS[m])return;","if(!HDM(m))return;").replace('const mood=MOODS[m];','const mood=HDM(m);')

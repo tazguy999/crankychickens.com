@@ -29,7 +29,7 @@ def level(x,shout):
     if pk>lim:x=np.tanh(x/pk*1.6)/np.tanh(1.6)*lim
     n=min(len(x),int(0.006*24000));x[:n]*=np.linspace(0,1,n);m=min(len(x),int(0.03*24000));x[-m:]*=np.linspace(1,0,m)
     return x
-PRON=[('Tulum','Tuloom')]   # names the voice model stumbles on, spelled the way they sound
+PRON=[('Tulum','Tuloom'),('Plié','Pleeay')]   # names the voice model stumbles on, spelled the way they sound
 def main():
     lines=json.load(open(sys.argv[1]))
     if os.environ.get('PART'):k,n=map(int,os.environ['PART'].split('/'));lines=[L for i,L in enumerate(lines) if i%n==k]   # split a long job across processes
