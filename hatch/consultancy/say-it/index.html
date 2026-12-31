@@ -807,7 +807,8 @@ function drawAll(){ drawCal(); drawPlanBox(); drawPhones(); drawLens(); drawHard
 
 // ═════════════════════════════ live parts: the reader, linked phones, real files ═════════════════════════════
 // Off when this page is opened as a file. On when it is served from the site.
-var API = '/.netlify/functions/say-it';
+// The hatch site has no key of its own; the functions live on the main site, as they do for the other services.
+var API = (/^hatch\./.test(location.hostname) ? 'https://crankychickens.com' : '') + '/.netlify/functions/say-it';
 var LIVE = { on: /^https?:$/.test(location.protocol), reader: false };
 var ROOM = null;   // { room, key, visiting, other, expiresAt, seen: {visiting, other}, done: {} }
 function api(body, ms){
