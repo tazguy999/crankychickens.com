@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- Google Analytics (GA4) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-GP4SZY2B0Z"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-GP4SZY2B0Z');</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Big software, small coop: the pitch from Cranky Chickens Consulting</title>
+<meta name="description" content="Cranky Chickens Consulting builds big-company software for shops of one to ten people. Three ways in, a working demo first, and chickens built in as first-line help.">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,700;1,9..144,300&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#0d0d0d; --surface:#141414; --border:#222; --accent:#c8f060; --accent2:#60c8f0; --warn:#f0b860; --text:#e8e8e0; --text-dim:#9a9a92; --paper:#fbfaf6; --ink:#1c1c1a; --ink-dim:#55554e; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:var(--bg); color:var(--text); font-family:'Fraunces',Georgia,serif; min-height:100vh; padding:2.5rem 1.1rem 5rem; max-width:780px; margin:0 auto; line-height:1.55; }
+  .mono, .eyebrow, h2, button, .tag, th, .num { font-family:'DM Mono',ui-monospace,monospace; }
+  header { border-bottom:1px solid var(--border); padding-bottom:1.6rem; margin-bottom:2.2rem; }
+  .eyebrow { font-size:.7rem; letter-spacing:.15em; text-transform:uppercase; color:var(--accent); margin-bottom:1rem; }
+  h1 { font-size:clamp(2.3rem,8vw,3.6rem); font-weight:700; line-height:1.05; letter-spacing:-.02em; text-wrap:balance; }
+  h1 em { font-style:italic; color:var(--accent); }
+  .subtitle { margin-top:1rem; color:var(--text-dim); font-size:1.12rem; font-weight:300; }
+  h2 { font-size:.74rem; letter-spacing:.12em; text-transform:uppercase; color:var(--accent2); margin-bottom:.9rem; font-weight:500; }
+  section { margin-bottom:3rem; }
+  p { font-weight:300; font-size:1.05rem; }
+  a { color:var(--accent); }
+  .tag { display:inline-block; font-size:.66rem; letter-spacing:.08em; text-transform:uppercase; background:rgba(240,184,96,.14); color:var(--warn); border-radius:4px; padding:.2rem .5rem; }
+  button { font-size:.9rem; font-weight:500; border-radius:8px; padding:.8rem 1.1rem; cursor:pointer; border:0; background:var(--accent); color:#111; }
+  button.quiet { background:transparent; color:var(--accent); border:1px solid var(--accent); }
+  button:focus-visible, a:focus-visible, summary:focus-visible { outline:3px solid var(--accent2); outline-offset:2px; }
+
+  .film { background:var(--surface); border:1px solid var(--border); border-radius:10px; overflow:hidden; }
+  .film canvas { display:block; width:100%; height:auto; background:#1b2a3a; }
+  .film .cap { min-height:3.6rem; padding:.9rem 1rem .3rem; font-size:1.12rem; font-weight:300; }
+  .film .bar { display:flex; gap:.6rem; padding:.6rem 1rem 1rem; align-items:center; flex-wrap:wrap; }
+  .film progress { flex:1 1 8rem; height:6px; accent-color:var(--accent); }
+  details.script { margin-top:.8rem; color:var(--text-dim); }
+  details.script summary { cursor:pointer; font-family:'DM Mono',monospace; font-size:.75rem; letter-spacing:.06em; }
+  details.script ol { margin:.6rem 0 0 1.2rem; display:grid; gap:.35rem; font-weight:300; }
+
+  .strip { display:grid; grid-template-columns:repeat(2,1fr); gap:.8rem; }
+  @media (max-width:560px) { .strip { grid-template-columns:1fr; } }
+  .panel { background:var(--paper); color:var(--ink); border:3px solid #111; border-radius:6px; overflow:hidden; box-shadow:4px 4px 0 #000; }
+  .panel canvas { display:block; width:100%; height:auto; }
+  .panel .txt { padding:.6rem .8rem .8rem; border-top:3px solid #111; font-family:system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif; }
+  .panel .txt strong { display:block; font-size:1.05rem; }
+  .panel .txt span { display:block; font-size:.95rem; color:var(--ink-dim); margin:.15rem 0 .4rem; }
+  .panel .txt a { color:#1d4f91; font-weight:600; font-size:.95rem; }
+
+  .doors { display:grid; gap:.7rem; }
+  .door { display:grid; grid-template-columns:84px 1fr; gap:.8rem; align-items:center; background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:.7rem .9rem .7rem .5rem; }
+  .door canvas { width:84px; height:84px; display:block; }
+  .door .num { color:var(--accent); font-size:.7rem; letter-spacing:.1em; text-transform:uppercase; }
+  .door strong { display:block; font-size:1.25rem; line-height:1.2; }
+  .door span { color:var(--text-dim); font-weight:300; }
+  .out { margin-top:.7rem; background:rgba(200,240,96,.1); border:2px solid var(--accent); border-radius:12px; padding:.9rem 1rem; text-align:center; }
+  .out strong { font-size:1.25rem; display:block; }
+  .inc { margin-top:.6rem; text-align:center; border:1px dashed #444; border-radius:12px; padding:.7rem 1rem; color:var(--text-dim); }
+
+  .steps { counter-reset:s; display:grid; gap:.5rem; list-style:none; }
+  .steps li { counter-increment:s; display:grid; grid-template-columns:2.4rem 1fr; gap:.7rem; align-items:center; background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:.7rem .9rem; }
+  .steps li::before { content:counter(s); font-family:'DM Mono',monospace; width:2.2rem; height:2.2rem; border-radius:50%; border:1.5px solid var(--accent2); color:var(--accent2); display:grid; place-items:center; }
+  .steps li.hot { border-color:var(--accent); background:rgba(200,240,96,.08); }
+  .steps strong { display:block; font-size:1.12rem; }
+  .steps span { color:var(--text-dim); font-weight:300; }
+
+  table { width:100%; border-collapse:collapse; font-size:1rem; }
+  th { text-align:left; font-size:.66rem; letter-spacing:.08em; text-transform:uppercase; color:var(--text-dim); font-weight:500; padding:.4rem .3rem; border-bottom:1px solid #333; }
+  td { padding:.6rem .3rem; border-bottom:1px solid var(--border); font-weight:300; vertical-align:top; }
+  td strong { font-weight:700; }
+  .two { display:grid; grid-template-columns:1fr 1fr; gap:.7rem; }
+  @media (max-width:520px) { .two { grid-template-columns:1fr; } }
+  .box { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:.9rem 1rem; }
+  .box h3 { font-family:'DM Mono',monospace; font-size:.72rem; letter-spacing:.1em; text-transform:uppercase; margin-bottom:.5rem; font-weight:500; }
+  .box.yes h3 { color:var(--accent); } .box.no h3 { color:var(--warn); }
+  ul.plain { list-style:none; display:grid; gap:.4rem; }
+  ul.plain li { font-weight:300; }
+  .box.yes li::before { content:'\2713  '; color:var(--accent); } .box.no li::before { content:'\2717  '; color:var(--warn); }
+  ul.risk { list-style:none; display:grid; gap:.5rem; }
+  ul.risk li { background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:.7rem .9rem; font-weight:300; }
+  ul.risk strong { font-weight:700; }
+  ol.ask { margin-left:1.3rem; display:grid; gap:.4rem; font-weight:300; font-size:1.08rem; }
+  .quote { color:var(--text-dim); font-style:italic; font-weight:300; margin-top:.7rem; }
+  footer { border-top:1px solid var(--border); padding-top:1.2rem; color:var(--text-dim); font-size:.9rem; font-weight:300; }
+</style>
+</head>
+<body>
+<header>
+  <p class="eyebrow">Cranky Chickens Consulting · the pitch</p>
+  <h1>Big software. <em>Small coop.</em></h1>
+  <p class="subtitle">For shops of one to ten people. You see it working before you pay.</p>
+</header>
+
+<section aria-labelledby="h-film">
+  <h2 id="h-film">1. The cartoon · one minute</h2>
+  <div class="film">
+    <canvas id="c" width="640" height="360" role="img" aria-label="A short cartoon. Pearl runs a shop of one with big-company problems. A generic app does not fit and a custom build costs too much. Three new doors: bring your Claude artifact, book one hour, or send a sketch. Each leads to a working demo, then one fixed price, with chickens built in as first-line help."></canvas>
+    <p class="cap" id="cap">Pearl runs a shop of one. Press play.</p>
+    <div class="bar">
+      <button id="play" type="button">▶ Play</button>
+      <button id="again" type="button" class="quiet">Start over</button>
+      <progress id="prog" max="100" value="0" aria-label="How far through the cartoon"></progress>
+    </div>
+  </div>
+  <details class="script"><summary>Read it instead</summary><ol id="scriptList"></ol></details>
+</section>
+
+<section aria-labelledby="h-strip">
+  <h2 id="h-strip">2. The comic strip · things we already built</h2>
+  <div class="strip" id="strip"></div>
+  <p class="quote">Every panel is a real tool you can open. The chickens did not make these up. They are too tired.</p>
+</section>
+
+<section aria-labelledby="h-doors">
+  <h2 id="h-doors">3. The details · three ways into the coop</h2>
+  <div class="doors">
+    <div class="door"><canvas id="m1" width="168" height="168" role="img" aria-label="Pearl the hen"></canvas><div><p class="num">Door 1</p><strong>Bring your Claude artifact</strong><span>You made a thing. We quote it and build it for real.</span></div></div>
+    <div class="door"><canvas id="m2" width="168" height="168" role="img" aria-label="Scratchy the chicken"></canvas><div><p class="num">Door 2</p><strong>Book one hour with us</strong><span>We build the artifact together, live.</span></div></div>
+    <div class="door"><canvas id="m3" width="168" height="168" role="img" aria-label="Kevin"></canvas><div><p class="num">Door 3</p><strong>Send a sketch</strong><span>Crayon is fine. Demo within 24 hours.</span></div></div>
+  </div>
+  <div class="out"><strong>A working demo you can click</strong>Then one fixed price to build it.</div>
+  <div class="inc">Built into every job: chickens as first-line help.</div>
+</section>
+
+<section aria-labelledby="h-steps">
+  <h2 id="h-steps">What happens next</h2>
+  <ol class="steps">
+    <li><div><strong>Listen</strong><span>We read your old emails and forms.</span></div></li>
+    <li class="hot"><div><strong>Show</strong><span>A free working demo, with made-up data.</span></div></li>
+    <li><div><strong>Pilot</strong><span>Fixed price. Your worst problems first.</span></div></li>
+    <li><div><strong>Subscribe</strong><span>One flat yearly fee.</span></div></li>
+    <li><div><strong>Reuse</strong><span>The next shop like yours starts from yours.</span></div></li>
+  </ol>
+</section>
+
+<section aria-labelledby="h-rules">
+  <h2 id="h-rules">House rules, and where to see each one</h2>
+  <table>
+    <tr><th>Rule</th><th>See it in</th></tr>
+    <tr><td><strong>A person approves.</strong> Nothing sends until you tap Send.</td><td><a href="../say-it/">Say it</a></td></tr>
+    <tr><td><strong>AI gives opinions. Rules decide.</strong> El Jaguar may argue with a finding. He cannot change it.</td><td><a href="../">The Candling</a></td></tr>
+    <tr><td><strong>Chickens answer first.</strong> A few questions, then small steps.</td><td><a href="../coop-support/">Coop Support</a></td></tr>
+    <tr><td><strong>Plain rules you can check.</strong> No mystery.</td><td><a href="../pecking-order/">The Pecking Order</a></td></tr>
+    <tr><td><strong>We say what we saw.</strong> With quotes. No verdicts.</td><td><a href="../am-i-evil/">Am I Evil?</a></td></tr>
+  </table>
+</section>
+
+<section aria-labelledby="h-cost">
+  <h2 id="h-cost">What it costs <span class="tag">rough, not a quote</span></h2>
+  <table>
+    <tr><th></th><th>Year one</th><th>Each year after</th></tr>
+    <tr><td><strong>Standard</strong></td><td>about $6,000</td><td>about $3,600</td></tr>
+    <tr><td><strong>Sensitive or regulated data</strong></td><td>about $12,000</td><td>about $6,000</td></tr>
+  </table>
+</section>
+
+<section aria-labelledby="h-fit">
+  <h2 id="h-fit">Is this your coop?</h2>
+  <div class="two">
+    <div class="box yes"><h3>Yes</h3><ul class="plain"><li>1 to 10 people</li><li>Your work has rules that apps ignore</li><li>You or your clients avoid technology</li><li>You can budget a yearly fee</li></ul></div>
+    <div class="box no"><h3>No</h3><ul class="plain"><li>An existing app already fits</li><li>You need 24-hour support</li><li>Nobody checks what goes out</li><li>No time to try a demo</li></ul></div>
+  </div>
+</section>
+
+<section aria-labelledby="h-risk">
+  <h2 id="h-risk">What could go wrong · Scratchy insisted</h2>
+  <ul class="risk">
+    <li><strong>One builder.</strong> Needs a backup person.</li>
+    <li><strong>Lots of hand-holding.</strong> Support hours are capped.</li>
+    <li><strong>Liability.</strong> A company and insurance stand behind it.</li>
+    <li><strong>AI misreads.</strong> A person approves every change.</li>
+  </ul>
+</section>
+
+<section aria-labelledby="h-ask">
+  <h2 id="h-ask">What we ask first</h2>
+  <ol class="ask">
+    <li>What eats most of your week?</li>
+    <li>What rules must the software follow?</li>
+    <li>Who uses it besides you?</li>
+    <li>What can you spend in a year?</li>
+  </ol>
+</section>
+
+<footer>Built by Nick Weber with the Cranky Chickens. Unlisted. Prices are rough estimates.</footer>
+
+<script>
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+var C = $('c'), MAIN = C.getContext('2d'), ctx = MAIN;
+function dChicken(x,y,fr,fc=1,talk=false,walk=false){
+  ctx.save();ctx.translate(x,y);if(fc<0)ctx.scale(-1,1);
+  ctx.globalAlpha=0.18;ctx.fillStyle='#000';ctx.beginPath();ctx.ellipse(0,2,15,4,0,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
+  const bob=walk?Math.abs(Math.sin(fr*0.2))*3:Math.sin(fr*0.06)*1.5;
+  ctx.translate(0,-bob);
+  ctx.fillStyle='#ff9f1c';ctx.beginPath();ctx.ellipse(0,-14,14,13,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#ffcc6e';ctx.beginPath();ctx.ellipse(0,-12,9,8,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#ff9f1c';ctx.beginPath();ctx.arc(0,-26,10,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#ff3333';ctx.beginPath();ctx.moveTo(-6,-33);ctx.lineTo(-8,-40);ctx.lineTo(-3,-36);ctx.lineTo(0,-42);ctx.lineTo(3,-36);ctx.lineTo(8,-40);ctx.lineTo(6,-33);ctx.closePath();ctx.fill();
+  ctx.fillStyle='white';ctx.beginPath();ctx.ellipse(-2,-27,5,6,-0.3,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.ellipse(6,-27,5,6,0.3,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#1a1a2e';ctx.beginPath();ctx.arc(-1,-26,3,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.arc(7,-26,3,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle='#cc2200';ctx.lineWidth=2.2;ctx.beginPath();ctx.moveTo(-6,-31);ctx.lineTo(1,-29);ctx.stroke();ctx.beginPath();ctx.moveTo(3,-29);ctx.lineTo(10,-31);ctx.stroke();
+  const bo=talk?Math.abs(Math.sin(fr*0.35))*3:0;
+  ctx.fillStyle='#ff6b00';ctx.beginPath();ctx.moveTo(-3,-22);ctx.lineTo(3,-22);ctx.lineTo(0,-18+bo);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#e08010';ctx.beginPath();ctx.ellipse(-12,-14,4,8,0.4,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.ellipse(12,-14,4,8,-0.4,0,Math.PI*2);ctx.fill();
+  const ls=walk?Math.sin(fr*0.25)*4:0;
+  ctx.fillStyle='#ff6b00';ctx.fillRect(-7+ls,-3,4,4);ctx.fillRect(3-ls,-3,4,4);
+  ctx.fillRect(-9+ls,1,4,2);ctx.fillRect(-4+ls,1,4,2);ctx.fillRect(1-ls,1,4,2);ctx.fillRect(6-ls,1,4,2);
+  ctx.restore();
+}
+function dHen(x,y,fr,fc=1,talk=false,walk=false){
+  ctx.save();ctx.translate(x,y);if(fc<0)ctx.scale(-1,1);
+  ctx.globalAlpha=0.18;ctx.fillStyle='#000';ctx.beginPath();ctx.ellipse(0,2,14,4,0,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
+  const bob=walk?Math.abs(Math.sin(fr*0.22))*3:Math.sin(fr*0.07)*1.5;
+  ctx.translate(0,-bob);
+  ctx.fillStyle='#f8f0e0';ctx.beginPath();ctx.ellipse(0,-13,13,12,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#fff8ee';ctx.beginPath();ctx.ellipse(0,-11,8,7,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#f8f0e0';ctx.beginPath();ctx.arc(0,-24,9,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#ff6688';ctx.beginPath();ctx.arc(-2,-32,3,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.arc(2,-34,3,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='white';ctx.beginPath();ctx.ellipse(-2,-25,4,5,-0.2,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.ellipse(5,-25,4,5,0.2,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#1a1a2e';ctx.beginPath();ctx.arc(-1,-24,2.5,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.arc(6,-24,2.5,0,Math.PI*2);ctx.fill();
+  const bo=talk?Math.abs(Math.sin(fr*0.35))*2.5:0;
+  ctx.fillStyle='#ffaa33';ctx.beginPath();ctx.moveTo(-2,-20);ctx.lineTo(3,-20);ctx.lineTo(0,-17+bo);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#e8ddc8';ctx.beginPath();ctx.ellipse(-11,-13,3.5,7,0.4,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.ellipse(11,-13,3.5,7,-0.4,0,Math.PI*2);ctx.fill();
+  const ls=walk?Math.sin(fr*0.25)*3:0;
+  ctx.fillStyle='#ffaa33';ctx.fillRect(-6+ls,-2,3,3);ctx.fillRect(3-ls,-2,3,3);
+  ctx.restore();
+}
+function dJaguar(x,y,fr,fc=1,talk=false){
+  ctx.save();ctx.translate(x,y);if(fc<0)ctx.scale(-1,1);
+  ctx.globalAlpha=0.18;ctx.fillStyle='#000';ctx.beginPath();ctx.ellipse(0,2,18,5,0,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
+  ctx.translate(0,-Math.sin(fr*0.05)*1.5);
+  ctx.fillStyle='#f4a261';ctx.beginPath();ctx.ellipse(0,-16,18,14,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#8b4513';[[-7,-10],[9,-13],[-2,-24],[12,-22],[3,-15]].forEach(([sx,sy])=>{ctx.beginPath();ctx.arc(sx,sy,3.2,0,Math.PI*2);ctx.fill();});
+  ctx.strokeStyle='#e07840';ctx.lineWidth=4;ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(-14,-12);ctx.quadraticCurveTo(-26,-6+Math.sin(fr*0.08)*8,-32,-14+Math.sin(fr*0.06)*10);ctx.stroke();
+  ctx.fillStyle='#f4a261';ctx.beginPath();ctx.arc(2,-34,12,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.moveTo(-6,-42);ctx.lineTo(-11,-52);ctx.lineTo(-1,-44);ctx.fill();
+  ctx.beginPath();ctx.moveTo(10,-42);ctx.lineTo(15,-52);ctx.lineTo(5,-44);ctx.fill();
+  ctx.fillStyle='white';ctx.beginPath();ctx.arc(-3,-34,6,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.arc(8,-34,6,0,Math.PI*2);ctx.fill();
+  const px=Math.cos(fr*0.1)*1.5,py=Math.sin(fr*0.1)*1.5;
+  ctx.fillStyle='#1a1a2e';ctx.beginPath();ctx.arc(-3+px,-35+py,3,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.arc(8-px,-35-py,3,0,Math.PI*2);ctx.fill();
+  const mo=talk?Math.abs(Math.sin(fr*0.35))*2:0;
+  ctx.strokeStyle='#5c3317';ctx.lineWidth=1.8;ctx.beginPath();ctx.arc(2,-28+mo,4,0.2,Math.PI-0.2);ctx.stroke();
+  ctx.fillStyle='#f4a261';ctx.fillRect(-11,-4,7,5);ctx.fillRect(5,-4,7,5);
+  ctx.restore();
+}
+function dBarb(x,y,fr,fc=1,talk=false){
+  ctx.save();ctx.translate(x,y);if(fc<0)ctx.scale(-1,1);
+  ctx.globalAlpha=0.18;ctx.fillStyle='#000';ctx.beginPath();ctx.ellipse(0,2,13,4,0,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
+  ctx.fillStyle='#7799cc';ctx.beginPath();ctx.moveTo(-12,0);ctx.lineTo(-8,-28);ctx.lineTo(8,-28);ctx.lineTo(12,0);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#ffddbb';ctx.beginPath();ctx.arc(0,-36,9,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#ddd8d0';ctx.beginPath();ctx.arc(0,-43,6,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.arc(0,-38,9,Math.PI,0);ctx.fill();
+  ctx.fillStyle='#1a1a2e';ctx.beginPath();ctx.arc(-3,-37,1.5,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.arc(3,-37,1.5,0,Math.PI*2);ctx.fill();
+  const sm=talk?Math.abs(Math.sin(fr*0.3))*1.5:0;
+  ctx.strokeStyle='#cc6666';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(0,-33+sm,3,0.2,Math.PI-0.2);ctx.stroke();
+  ctx.fillStyle='#ffddbb';ctx.fillRect(-14,-24,4,12);ctx.fillRect(10,-24,4,12);
+  ctx.fillStyle='#556688';ctx.fillRect(-8,0,6,3);ctx.fillRect(2,0,6,3);
+  ctx.restore();
+}
+function dKevin(x,y,fr,fc=1,excited=false){
+  ctx.save();ctx.translate(x,y);if(fc<0)ctx.scale(-1,1);
+  ctx.globalAlpha=0.18;ctx.fillStyle='#000';ctx.beginPath();ctx.ellipse(0,2,13,4,0,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
+  const wig=excited?Math.sin(fr*0.4)*4:Math.sin(fr*0.08)*1;
+  ctx.fillStyle='#a0714a';ctx.beginPath();ctx.ellipse(0,-9,13,8,0,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle='#a0714a';ctx.lineWidth=4;ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(-11,-11);ctx.quadraticCurveTo(-18,-16+wig,-20,-10+wig);ctx.stroke();
+  ctx.fillStyle='#a0714a';ctx.beginPath();ctx.arc(9,-16,8,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#7a5030';ctx.beginPath();ctx.ellipse(4,-22,3,5,0.5,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.ellipse(13,-22,3,5,-0.5,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#1a1a2e';ctx.beginPath();ctx.arc(8,-17,2,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.arc(13,-17,2,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#332211';ctx.beginPath();ctx.arc(16,-14,2.5,0,Math.PI*2);ctx.fill();
+  if(excited){ctx.fillStyle='#ff8888';ctx.beginPath();ctx.ellipse(15,-10,2,3.5,0.3,0,Math.PI*2);ctx.fill();}
+  ctx.fillStyle='#cc3333';ctx.fillRect(2,-13,12,3);
+  ctx.fillStyle='#8a5f3d';ctx.fillRect(-8,-2,3,4);ctx.fillRect(-2,-2,3,4);ctx.fillRect(4,-2,3,4);ctx.fillRect(9,-2,3,4);
+  ctx.restore();
+}
+function dIguana(x,y,fr,fc=1,talk=false){
+  ctx.save();ctx.translate(x,y);if(fc<0)ctx.scale(-1,1);
+  ctx.globalAlpha=0.15;ctx.fillStyle='#000';ctx.beginPath();ctx.ellipse(0,2,16,3,0,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
+  ctx.fillStyle='#66aa44';ctx.beginPath();ctx.ellipse(0,-6,15,7,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#88cc55';for(let i=0;i<5;i++)ctx.fillRect(-10+i*5,-14,3,5);
+  ctx.strokeStyle='#559933';ctx.lineWidth=3.5;ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(-13,-5);ctx.quadraticCurveTo(-24,-2,-30,-8+Math.sin(fr*0.05)*4);ctx.stroke();
+  ctx.fillStyle='#66aa44';ctx.beginPath();ctx.arc(13,-9,7,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#ffee66';ctx.beginPath();ctx.arc(15,-11,2.8,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#1a1a2e';ctx.beginPath();ctx.arc(15,-11,1.4,0,Math.PI*2);ctx.fill();
+  const mo=talk?Math.abs(Math.sin(fr*0.3))*1.5:0;
+  ctx.strokeStyle='#447722';ctx.lineWidth=1.3;ctx.beginPath();ctx.moveTo(17,-6+mo);ctx.lineTo(21,-5+mo);ctx.stroke();
+  ctx.fillStyle='#559933';ctx.fillRect(-8,0,3,3);ctx.fillRect(0,0,3,3);ctx.fillRect(8,0,3,3);
+  ctx.restore();
+}
+function dCrab(x,y,fr){
+  ctx.save();ctx.translate(x,y);
+  ctx.fillStyle='#dd4433';ctx.beginPath();ctx.ellipse(0,-6,10,7,0,0,Math.PI*2);ctx.fill();
+  const cl=Math.sin(fr*0.15)*2;
+  ctx.fillStyle='#cc3322';ctx.beginPath();ctx.arc(-12,-9+cl,4,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.arc(12,-9-cl,4,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='white';ctx.beginPath();ctx.arc(-3,-11,2.5,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.arc(3,-11,2.5,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#1a1a2e';ctx.beginPath();ctx.arc(-3,-11,1.2,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.arc(3,-11,1.2,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle='#aa2211';ctx.lineWidth=1.5;
+  [[-8,0],[-4,1],[4,1],[8,0]].forEach(([lx,ly])=>{ctx.beginPath();ctx.moveTo(lx,-3);ctx.lineTo(lx*1.4,ly+2);ctx.stroke();});
+  ctx.restore();
+}
+function dCorn(x,y,fr,s=1){
+  ctx.save();ctx.translate(x,y);ctx.scale(s,s);
+  const bob=Math.sin(fr*0.06+x)*1;
+  ctx.fillStyle='#ffcc02';ctx.beginPath();ctx.ellipse(0,bob,5,7,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#ffd700';for(let r=0;r<3;r++)for(let cc=0;cc<2;cc++)ctx.fillRect(-3+cc*4,-4+r*4+bob,3,3);
+  ctx.fillStyle='#90e050';ctx.beginPath();ctx.moveTo(0,-7+bob);ctx.lineTo(5,-13+bob);ctx.lineTo(2,-5+bob);ctx.fill();
+  ctx.restore();
+}
+function dCornPile(x,y,fr,count=12){
+  for(let i=0;i<count;i++){
+    const row=Math.floor(i/5),col=i%5;
+    dCorn(x+col*13-26+row*6,y-row*10,fr,0.9);
+  }
+}
+// The cast is drawn only by the functions above, copied from brand/cast.js. To make a character
+// bigger the canvas is scaled around the call; the drawings are never edited.
+function cast(fn, x, y, s, a, b, c2, d){ ctx.save(); ctx.translate(x, y); ctx.scale(s, s); fn(0, 0, a, b, c2, d); ctx.restore(); }
+function rr(x, y, w, h, r){ ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+function label(t, x, y, size, col, align){ ctx.font = (size || 16) + 'px "DM Mono", ui-monospace, monospace'; ctx.fillStyle = col || '#e8e8e0'; ctx.textAlign = align || 'center'; ctx.fillText(t, x, y); }
+function bubble(x, y, w, txt){ ctx.fillStyle = '#fff'; rr(x, y, w, 46, 12); ctx.fill(); ctx.beginPath(); ctx.moveTo(x + 30, y + 46); ctx.lineTo(x + 22, y + 60); ctx.lineTo(x + 46, y + 46); ctx.fill(); ctx.fillStyle = '#1c1c1a'; ctx.font = '15px system-ui, sans-serif'; ctx.textAlign = 'left'; var ls = txt.split('|'); ls.forEach(function(l, i){ ctx.fillText(l, x + 12, y + (ls.length === 1 ? 28 : 20 + i * 18)); }); }
+function room(old, tag){
+  ctx.fillStyle = old ? '#2c2a33' : '#1b3140'; ctx.fillRect(0, 0, 640, 360);
+  ctx.fillStyle = old ? '#3a3742' : '#24465a'; ctx.fillRect(0, 250, 640, 110);
+  ctx.fillStyle = old ? '#4a4652' : '#2f5a72'; ctx.fillRect(0, 248, 640, 4);
+  label(tag, 20, 30, 14, old ? '#f0b860' : '#c8f060', 'left');
+}
+function desk(x){ ctx.fillStyle = '#7a5a3a'; ctx.fillRect(x - 70, 236, 140, 12); ctx.fillStyle = '#5c432b'; ctx.fillRect(x - 60, 248, 10, 46); ctx.fillRect(x + 50, 248, 10, 46); }
+function screen(x, y, w, h, n, tidy){
+  ctx.fillStyle = '#2b2b28'; rr(x - 8, y - 8, w + 16, h + 16, 10); ctx.fill(); ctx.fillStyle = '#f6f4ec'; rr(x, y, w, h, 5); ctx.fill();
+  var cols = ['#1d4f91', '#1f6f43', '#c98a1b', '#8a3d8f'];
+  for (var k = 0; k < n; k++) { ctx.fillStyle = cols[k % 4]; var bw = (w - 30) / 2, bh = (h - 30) / 2, bx = x + 10 + (k % 2) * (bw + 10), by = y + 10 + Math.floor(k / 2) * (bh + 10); if (tidy) { rr(bx, by, bw, bh, 5); ctx.fill(); } else { ctx.save(); ctx.translate(bx + bw / 2, by + bh / 2); ctx.rotate((k % 2 ? 1 : -1) * 0.06); ctx.fillRect(-bw / 2, -bh / 2, bw, bh); ctx.restore(); } }
+}
+function doors(lit){
+  var names = [['your Claude', 'artifact'], ['one hour', 'with us'], ['a sketch', '']];
+  for (var k = 0; k < 3; k++) { var x = 150 + k * 170, on = k <= lit;
+    ctx.fillStyle = on ? '#c8f060' : '#3b5566'; rr(x - 40, 96, 80, 152, 6); ctx.fill();
+    ctx.fillStyle = on ? '#1c1c1a' : '#9db3c0'; ctx.beginPath(); ctx.arc(x + 24, 176, 5, 0, Math.PI * 2); ctx.fill();
+    ctx.font = 'bold 34px "DM Mono", monospace'; ctx.textAlign = 'center'; ctx.fillText(String(k + 1), x, 150);
+    if (on) { label(names[k][0], x, 284, 14, '#e8e8e0'); label(names[k][1], x, 302, 14, '#e8e8e0'); }
+  }
+}
+var SCENES = [
+  { t: 7, cap: 'Pearl runs a shop of one. She has big-company problems.' },
+  { t: 7, cap: 'Choice one: a generic app. It does not fit.' },
+  { t: 7, cap: 'Choice two: a custom build. It costs a farm.' },
+  { t: 7, cap: 'Now there are three new doors.' },
+  { t: 7, cap: 'Door 1. Bring the thing you made with Claude.' },
+  { t: 7, cap: 'Door 2. One hour with us. We build it together.' },
+  { t: 7, cap: 'Door 3. Send a sketch. Crayon is fine.' },
+  { t: 7, cap: 'Out comes a demo you can click. Then one fixed price.' },
+  { t: 8, cap: 'Chickens stay inside as first-line help. Scratchy hates that.' }
+];
+var TOTAL = SCENES.reduce(function(n, s){ return n + s.t; }, 0);
+$('scriptList').innerHTML = SCENES.map(function(s){ return '<li>' + esc(s.cap) + '</li>'; }).join('');
+function scene(i, u, fr){
+  if (i === 0) { room(false, 'A SHOP OF ONE'); cast(dHen, 170, 250, 2.4, fr, 1, false); desk(170); var n = 1 + Math.floor(u * 11); for (var k = 0; k < n; k++) { ctx.fillStyle = k % 2 ? '#f6f4ec' : '#e6e2d4'; ctx.fillRect(380 + (k % 3) * 4, 238 - k * 11, 90, 9); } if (u > 0.3) label('rules', 540, 220, 15, '#f0b860'); if (u > 0.5) label('records', 540, 180, 15, '#f0b860'); if (u > 0.7) label('phone calls', 540, 140, 15, '#f0b860'); }
+  if (i === 1) { room(true, 'CHOICE 1 · A GENERIC APP'); cast(dIguana, 150, 300, 2.8, fr, 1, u < 0.5); if (u < 0.5) bubble(40, 70, 210, 'It works for everyone!'); ctx.fillStyle = '#55505e'; rr(400, 100, 150, 150, 8); ctx.fill(); ctx.fillStyle = '#1c1a22'; ctx.fillRect(445, 145, 60, 60); var px = 475 - 150 * Math.abs(Math.cos(u * Math.PI * 3)); ctx.fillStyle = '#60c8f0'; ctx.beginPath(); ctx.arc(px + (u > 0.02 ? 0 : 0), 175, 38, 0, Math.PI * 2); ctx.fill(); if (u > 0.55) label('does not fit', 475, 292, 15, '#ff8080'); }
+  if (i === 2) { room(true, 'CHOICE 2 · A CUSTOM BUILD'); cast(dJaguar, 170, 300, 2.6, fr, 1, u < 0.6); ctx.fillStyle = '#f6f4ec'; rr(360, 60, 210, 180, 6); ctx.fill(); ctx.fillStyle = '#1c1c1a'; ctx.font = 'bold 16px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.fillText('INVOICE', 378, 92); ctx.fillStyle = '#d9d5c6'; ctx.fillRect(378, 104, 170, 6); ctx.fillRect(378, 120, 130, 6); ctx.fillStyle = '#a3261b'; ctx.font = 'bold 26px "DM Mono", monospace'; var d = ''; for (var z = 0; z < 1 + Math.floor(u * 8); z++) d += '$'; ctx.fillText(d, 378, 200); if (u > 0.6) label('costs a farm', 465, 292, 15, '#ff8080'); }
+  if (i === 3) { room(false, 'A NEW WAY IN'); doors(Math.min(2, Math.floor(u * 3.4) - 0)); cast(dHen, 52, 330, 1.7, fr, 1, false); }
+  if (i === 4) { room(false, 'DOOR 1 · YOUR CLAUDE ARTIFACT'); cast(dHen, 150, 300, 2.6, fr, 1, u < 0.55); screen(330, 100, 200, 130, 4, false); if (u < 0.55) bubble(30, 60, 250, 'I made this with Claude.|Can you make it real?'); if (u > 0.6) { cast(dChicken, 590, 320, 2, fr, -1, false); label('quoted · then built', 430, 292, 15, '#c8f060'); } }
+  if (i === 5) { room(false, 'DOOR 2 · ONE HOUR WITH US'); cast(dChicken, 110, 300, 2.6, fr, 1, u < 0.4); cast(dHen, 250, 300, 2.4, fr, 1, u > 0.5); screen(360, 100, 190, 130, Math.min(4, Math.floor(u * 5)), true); ctx.fillStyle = '#f6f4ec'; ctx.beginPath(); ctx.arc(596, 60, 28, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = '#1c1c1a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(596, 60); ctx.lineTo(596 + Math.sin(u * Math.PI * 2) * 20, 60 - Math.cos(u * Math.PI * 2) * 20); ctx.stroke(); label('built together, live', 455, 292, 15, '#c8f060'); }
+  if (i === 6) { room(false, 'DOOR 3 · A SKETCH'); cast(dKevin, 110, 300, 2.6, fr, 1, true); ctx.fillStyle = '#fffdf2'; ctx.save(); ctx.translate(290, 160); ctx.rotate(-0.05); ctx.fillRect(-80, -62, 160, 124); ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.strokeStyle = '#e0483a'; ctx.beginPath(); ctx.moveTo(-60, -40); ctx.lineTo(-10, -44); ctx.lineTo(-12, -6); ctx.lineTo(-62, -4); ctx.closePath(); ctx.stroke(); ctx.strokeStyle = '#2a7fd6'; ctx.beginPath(); ctx.moveTo(10, -38); ctx.bezierCurveTo(30, -60, 50, -10, 66, -36); ctx.stroke(); ctx.strokeStyle = '#2f9a4d'; ctx.beginPath(); ctx.moveTo(-58, 22); ctx.lineTo(60, 18); ctx.moveTo(-56, 42); ctx.lineTo(30, 40); ctx.stroke(); ctx.restore(); label('crayon is fine', 290, 292, 15, '#e8e8e0'); if (u > 0.45) { ctx.strokeStyle = '#c8f060'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(386, 160); ctx.lineTo(430, 160); ctx.moveTo(420, 150); ctx.lineTo(432, 160); ctx.lineTo(420, 170); ctx.stroke(); screen(456, 105, 150, 108, 4, true); label('demo within 24 hours', 520, 292, 15, '#c8f060'); } }
+  if (i === 7) { room(false, 'WHAT COMES OUT'); cast(dHen, 100, 300, 2.4, fr, 1, false); screen(210, 70, 270, 160, 4, true); var cx = 290 + (u > 0.5 ? 130 : 0), cy = 120 + (u > 0.5 ? 70 : 0), pr = 8 + Math.abs(Math.sin(u * Math.PI * 6)) * 8; ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(cx, cy, pr, 0, Math.PI * 2); ctx.stroke(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(cx, cy, 4, 0, Math.PI * 2); ctx.fill(); label('click it before you pay', 345, 292, 15, '#c8f060'); if (u > 0.5) { ctx.fillStyle = '#f0b860'; rr(506, 110, 120, 60, 8); ctx.fill(); label('one fixed', 566, 136, 14, '#1c1c1a'); label('price', 566, 156, 14, '#1c1c1a'); } }
+  if (i === 8) { room(false, 'CHICKENS INCLUDED'); cast(dChicken, 220, 300, 3, fr, 1, u > 0.08 && u < 0.58); cast(dJaguar, 440, 300, 2.6, fr, -1, u > 0.62); if (u > 0.08 && u < 0.58) bubble(100, 80, 260, 'First-line help. That is me.|Yes. I hate it.'); if (u >= 0.62) bubble(300, 70, 250, 'I object! ...I withdraw.|It is a good deal.'); }
+}
+var tSec = 0, playing = false, last = 0, frame = 0, IDLE = 'Pearl runs a shop of one. Press play.';
+function paint(){
+  var acc = 0, i = 0;
+  for (; i < SCENES.length; i++) { if (tSec < acc + SCENES[i].t) break; acc += SCENES[i].t; }
+  if (i >= SCENES.length) { i = SCENES.length - 1; acc = TOTAL - SCENES[i].t; }
+  var u = Math.min(1, (tSec - acc) / SCENES[i].t);
+  ctx = MAIN; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, 640, 360);
+  scene(i, u, frame);
+  var capEl = $('cap'); if (capEl.dataset.i !== String(i) || capEl.dataset.end) { capEl.textContent = SCENES[i].cap; capEl.dataset.i = String(i); delete capEl.dataset.end; }
+  $('prog').value = Math.round(tSec / TOTAL * 100);
+}
+function tick(now){
+  if (!playing) return;
+  var dt = Math.min(0.1, (now - last) / 1000); last = now; tSec += dt; frame += dt * 60;
+  if (tSec >= TOTAL) { tSec = TOTAL; playing = false; paint(); $('play').textContent = '▶ Play again'; $('cap').textContent = 'That is the pitch. The comic strip is next.'; $('cap').dataset.end = '1'; return; }
+  paint(); requestAnimationFrame(tick);
+}
+$('play').addEventListener('click', function(){
+  if (playing) { playing = false; $('play').textContent = '▶ Play'; return; }
+  if (tSec >= TOTAL) { tSec = 0; frame = 0; }
+  playing = true; last = performance.now(); $('play').textContent = '❚❚ Pause'; requestAnimationFrame(tick);
+});
+$('again').addEventListener('click', function(){ tSec = 0; frame = 0; paint(); $('cap').textContent = IDLE; $('cap').dataset.i = ''; if (!playing) $('play').textContent = '▶ Play'; });
+
+// ═════════════════════════════ the comic strip ═════════════════════════════
+function floor2(c1, c2){ ctx.fillStyle = c1; ctx.fillRect(0, 0, 320, 230); ctx.fillStyle = c2; ctx.fillRect(0, 176, 320, 54); ctx.fillStyle = '#111'; ctx.fillRect(0, 174, 320, 3); }
+var PANELS = [
+  { t: 'Coop Support', s: 'A family help desk. Chickens ask, then walk you through it.', href: '../coop-support/', alt: 'Scratchy asks: what is the phone doing right now?', draw: function(){ floor2('#cfe8f5', '#9cc59a'); cast(dChicken, 80, 200, 2.2, 20, 1, true); bubble(20, 14, 220, 'What is the phone|doing right now?'); ctx.fillStyle = '#2b2b28'; rr(232, 86, 58, 100, 9); ctx.fill(); ctx.fillStyle = '#e6eefa'; rr(238, 94, 46, 80, 5); ctx.fill(); ctx.fillStyle = '#a3261b'; ctx.font = 'bold 40px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('?', 261, 150); } },
+  { t: 'The Candling', s: 'Hold a website up to the light. See what a bot receives.', href: '../', alt: 'El Jaguar says: I object to this finding. It stands.', draw: function(){ floor2('#f6e7b0', '#d9b96a'); ctx.fillStyle = '#fff6c9'; ctx.beginPath(); ctx.arc(250, 110, 62, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillRect(218, 70, 64, 84); ctx.strokeStyle = '#111'; ctx.lineWidth = 2; ctx.strokeRect(218, 70, 64, 84); ctx.fillStyle = '#b9b5a6'; for (var k = 0; k < 5; k++) ctx.fillRect(226, 82 + k * 13, k === 2 ? 30 : 48, 5); ctx.fillStyle = '#a3261b'; ctx.fillRect(226, 108, 30, 5); cast(dJaguar, 90, 200, 2, 20, 1, true); bubble(14, 14, 210, 'I object to this finding!|...It stands.'); } },
+  { t: 'The Gantt Funeral', s: 'Bury an old project plan. Leave with a one-page outcome spec.', href: '../gantt-funeral/', alt: 'Scratchy at a gravestone marked Gantt: it was a lovely plan, nobody read it.', draw: function(){ floor2('#c9c4d6', '#7f9a78'); ctx.fillStyle = '#8d8a96'; ctx.beginPath(); ctx.moveTo(206, 180); ctx.lineTo(206, 112); ctx.arc(246, 112, 40, Math.PI, 0); ctx.lineTo(286, 180); ctx.closePath(); ctx.fill(); ctx.strokeStyle = '#111'; ctx.lineWidth = 3; ctx.stroke(); ctx.fillStyle = '#111'; ctx.font = 'bold 16px "DM Mono", monospace'; ctx.textAlign = 'center'; ctx.fillText('R.I.P.', 246, 122); ctx.fillText('GANTT', 246, 146); cast(dChicken, 90, 200, 2.2, 20, 1, true); bubble(14, 14, 216, 'It was a lovely plan.|Nobody read it.'); } },
+  { t: 'The Pecking Order', s: 'Which session goes in which room, by plain rules.', href: '../pecking-order/', alt: 'Pearl beside a floor plan: big crowd, big room, plain rules.', draw: function(){ floor2('#d6ecd9', '#b7c9a0'); ctx.fillStyle = '#fff'; ctx.fillRect(176, 76, 126, 94); ctx.strokeStyle = '#111'; ctx.lineWidth = 3; ctx.strokeRect(176, 76, 126, 94); ctx.beginPath(); ctx.moveTo(250, 76); ctx.lineTo(250, 170); ctx.moveTo(250, 124); ctx.lineTo(302, 124); ctx.stroke(); ctx.fillStyle = '#1d4f91'; for (var k = 0; k < 12; k++) { ctx.beginPath(); ctx.arc(190 + (k % 4) * 15, 96 + Math.floor(k / 4) * 22, 4, 0, Math.PI * 2); ctx.fill(); } ctx.fillStyle = '#c98a1b'; ctx.beginPath(); ctx.arc(268, 100, 4, 0, Math.PI * 2); ctx.arc(284, 100, 4, 0, Math.PI * 2); ctx.fill(); cast(dHen, 80, 200, 2.2, 20, 1, true); bubble(14, 14, 196, 'Big crowd, big room.|Plain rules.'); } },
+  { t: 'Am I Evil?', s: 'We write down what a page loads. We do not judge.', href: '../am-i-evil/', alt: 'Reginald the iguana with a clipboard: I wrote down the cookies, I am not judging.', draw: function(){ floor2('#e9d7f2', '#b9a4c9'); ctx.fillStyle = '#c9a36a'; rr(214, 84, 70, 92, 6); ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillRect(222, 98, 54, 70); ctx.fillStyle = '#6d6a60'; ctx.fillRect(238, 78, 22, 12); ctx.fillStyle = '#1f6f43'; for (var k = 0; k < 4; k++) { ctx.fillRect(228, 108 + k * 14, 8, 6); ctx.fillStyle = '#b9b5a6'; ctx.fillRect(240, 108 + k * 14, 30, 6); ctx.fillStyle = '#1f6f43'; } cast(dIguana, 100, 200, 2.2, 20, 1, true); bubble(14, 14, 226, 'I wrote down the cookies.|I am not judging.'); } },
+  { t: 'Say it', s: 'Change a schedule by saying it in plain words.', href: '../say-it/', alt: 'Pearl says: move Saturday to Sunday at 2. A phone shows Sunday 2:00.', draw: function(){ floor2('#cfe1f7', '#a8bfd9'); cast(dHen, 80, 200, 2.2, 20, 1, true); bubble(14, 14, 190, 'Move Saturday|to Sunday at 2.'); ctx.fillStyle = '#2b2b28'; rr(226, 80, 70, 108, 10); ctx.fill(); ctx.fillStyle = '#e3f3e8'; rr(232, 88, 58, 90, 5); ctx.fill(); ctx.fillStyle = '#1c1c1a'; ctx.font = 'bold 15px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('Sun', 261, 124); ctx.fillText('2:00', 261, 146); ctx.fillStyle = '#1f6f43'; ctx.fillText('\u2713', 261, 168); } }
+];
+$('strip').innerHTML = PANELS.map(function(p, i){ return '<div class="panel"><canvas id="p' + i + '" width="320" height="230" role="img" aria-label="' + esc(p.alt) + '"></canvas><div class="txt"><strong>' + esc(p.t) + '</strong><span>' + esc(p.s) + '</span><a href="' + p.href + '">Open it \u2192</a></div></div>'; }).join('');
+function drawStatics(){
+  PANELS.forEach(function(p, i){ ctx = $('p' + i).getContext('2d'); ctx.setTransform(1, 0, 0, 1, 0, 0); p.draw(); });
+  [[dHen, 'm1'], [dChicken, 'm2'], [dKevin, 'm3']].forEach(function(m){ ctx = $(m[1]).getContext('2d'); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, 168, 168); cast(m[0], 84, 150, 3.2, 20, 1, false); });
+  ctx = MAIN;
+}
+drawStatics(); paint(); $('cap').textContent = IDLE; $('cap').dataset.i = '';
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(function(){ drawStatics(); if (!playing) paint(); });
+</script>
+</body>
+</html>
