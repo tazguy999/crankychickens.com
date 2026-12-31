@@ -92,7 +92,7 @@ table.ls td,table.ls th{text-align:center;}table.ls td:first-child{text-align:le
 </div>
 <script>
 'use strict';
-const BUILD_STAMP='xbawks-2026-12-23j';
+const BUILD_STAMP='xbawks-2026-12-30b';
 function dChicken(x,y,fr,fc=1,talk=false,walk=false){
   ctx.save();ctx.translate(x,y);if(fc<0)ctx.scale(-1,1);
   ctx.globalAlpha=0.18;ctx.fillStyle='#000';ctx.beginPath();ctx.ellipse(0,2,15,4,0,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
@@ -386,7 +386,7 @@ function buildUnit(L,tid){
  const t=L.T[tid],g=(pos,i)=>L.P[t.depth[pos][i]]||L.P[t.depth[pos][0]],avg=(a,f)=>a.reduce((s,p)=>s+f(p),0)/a.length;
  const ol=[0,1,2,3,4].map(i=>g('OL',i)),dl=[0,1,2,3].map(i=>g('DL',i)),lb=[0,1,2].map(i=>g('LB',i)),db=[0,1,2,3].map(i=>g('DB',i));
  return{tid:tid,QB:g('QB',0),RB:g('RB',0),WR1:g('WR',0),WR2:g('WR',1),TE:g('TE',0),K:g('K',0),ol:ol,dl:dl,lb:lb,db:db,
-  olR:avg(ol,p=>p.str*.5+p.skl*.5),dlRun:avg(dl,p=>p.str*.5+p.skl*.5),dlRush:avg(dl,p=>p.skl*.5+p.str*.3+p.spd*.2),lbR:avg(lb,p=>p.ovr),lbCov:avg(lb,p=>p.spd*.5+p.smt*.5),dbSpd:avg(db,p=>p.spd),sCov:(db[2].ovr+db[3].ovr)/2,dbSmt:avg(db,p=>p.smt)};
+  mood:moodOf(tid),olR:avg(ol,p=>p.str*.5+p.skl*.5),dlRun:avg(dl,p=>p.str*.5+p.skl*.5),dlRush:avg(dl,p=>p.skl*.5+p.str*.3+p.spd*.2),lbR:avg(lb,p=>p.ovr),lbCov:avg(lb,p=>p.spd*.5+p.smt*.5),dbSpd:avg(db,p=>p.spd),sCov:(db[2].ovr+db[3].ovr)/2,dbSmt:avg(db,p=>p.smt)};
 }
 function qm(G,p,side){   // quirk mood: a few rating points, depending on the moment
  if(!p||!p.q)return 0;const diff=G.sc[side]-G.sc[1-side];
@@ -407,8 +407,9 @@ function playDown(G,off,def){
  // pre-snap flags
  if(O.k==='run'||O.k==='pass'){
   const r=rnd(R);
-  if(r<0.02){ev.flags.pen='False start';ev.yards=-Math.min(5,G.ball-1);G.ball+=ev.yards;G.dist-=ev.yards;G.box[o].pen++;ev.kind='pen';ev.text='FLAG. False start on the offense. Somebody moved early. Five yards back.';ev.end=G.ball;return finish(6,false);}
-  if(r<0.036){ev.flags.pen='Offside';const y=Math.min(5,Math.floor((100-G.ball)/2));ev.yards=y;G.ball+=y;G.dist-=y;G.box[d].pen++;ev.kind='pen';ev.text='FLAG. Offside on the defense. Five free yards.';if(G.dist<=0){G.down=1;G.dist=Math.min(10,100-G.ball);G.box[o].fd++;ev.flags.fd=1;ev.text+=' First down.';}ev.end=G.ball;return finish(6,false);}
+  const fsP=0.02*UO.mood.pen,ofP=fsP+0.016*UD.mood.pen;
+  if(r<fsP){ev.flags.pen='False start';ev.yards=-Math.min(5,G.ball-1);G.ball+=ev.yards;G.dist-=ev.yards;G.box[o].pen++;ev.kind='pen';ev.text='FLAG. False start on the offense. Somebody moved early. Five yards back.';ev.end=G.ball;return finish(6,false);}
+  if(r<ofP){ev.flags.pen='Offside';const y=Math.min(5,Math.floor((100-G.ball)/2));ev.yards=y;G.ball+=y;G.dist-=y;G.box[d].pen++;ev.kind='pen';ev.text='FLAG. Offside on the defense. Five free yards.';if(G.dist<=0){G.down=1;G.dist=Math.min(10,100-G.ball);G.box[o].fd++;ev.flags.fd=1;ev.text+=' First down.';}ev.end=G.ball;return finish(6,false);}
  }
  if(O.k==='kneel'){ev.yards=-1;ev.text=nm(UO.QB)+' takes a knee.';ev.who=UO.QB.id;return advance(-1,38,false);}
  const st=O.st?(STD[def]&&STD[def].st===O.st?def:(O.st==='punt'?'pret':'fsafe')):null;
@@ -463,7 +464,7 @@ function playDown(G,off,def){
   if(G.force&&G.force.lane)side=G.force.lane;else if(G.scoutSide)side=G.scoutSide;
   const ge=side<0?eL:eR,gfront=O.in?ge.dl*.65+UD.lbR*.35:ge.dl*.4+UD.lbR*.6;
   ev.lane=side;ev.blk=ge.m.lead.id;ev.dat=ge.m.at.id;
-  let mean=O.base+(ge.ol-gfront)*0.11+(rbr-UD.lbR)*0.05+(O.in?D.rin:D.rout),sd=O.sd+(D.wild?2:0);
+  let mean=O.base+(ge.ol-gfront+UO.mood.line-UD.mood.line)*0.11+(rbr-UD.lbR)*0.05+(O.in?D.rin:D.rout),sd=O.sd+(D.wild?2:0);
   if(off==='draw'){if(D.bl||def==='passd'||def==='prevent')mean+=1.5;if(def==='runstop'||D.spy)mean-=1.0;}
   if(off==='counter'){if(D.bl||def==='runstop')mean+=1.0;if(def==='balanced')mean-=0.5;}
   if(off==='sneak'){mean=O.base+(ge.ol-ge.dl)*0.05+(def==='goalline'?-0.8:0);}
@@ -476,7 +477,7 @@ function playDown(G,off,def){
  }else{ // pass
   const qb=UO.QB,mq=qm(G,qb,o);ev.who=qb.id;
   const RE=rushEdge(UO,UD);
-  let pSack=clamp((0.066+RE.eff*0.0022+D.pr)*O.sk,0.004,0.4);
+  let pSack=clamp((0.066+(RE.eff+UD.mood.line-UO.mood.line)*0.0022+D.pr)*O.sk,0.004,0.4);
   if(off==='pa'){if(def==='runstop'||def==='goalline'||def==='iblitz')pSack*=0.8;else if(def==='passd'||def==='prevent')pSack*=1.25;}
   if(off==='screen'&&D.bl)pSack*=0.5;
   if(rnd(R)<pSack){
@@ -495,7 +496,7 @@ function playDown(G,off,def){
   }else{
    const slot0=wpick(R,O.tg),slot=G.force&&G.force.slot&&O.tg.some(x=>x[0]===G.force.slot)?G.force.slot:slot0,rc=UO[slot],mr=qm(G,rc,o);ev.tgt=rc.id;ev.slot=slot;
    const cover=slot==='WR1'?UD.db[0].ovr:slot==='WR2'?UD.db[1].ovr:slot==='TE'?(UD.lbCov+UD.sCov)/2:UD.lbCov;
-   let pc=O.cmp+((qb.skl*.6+qb.smt*.4)+mq-70)*0.0045+((rc.hnd*.5+rc.skl*.3+rc.spd*.2)+mr-cover)*0.0045+(O.deep?D.dp:D.sp);
+   let pc=O.cmp+((qb.skl*.6+qb.smt*.4)+mq-70)*0.0045+((rc.hnd*.5+rc.skl*.3+rc.spd*.2)+mr-cover)*0.0045+(O.deep?D.dp:D.sp)+UO.mood.catch;
    let pi=O.int+(UD.dbSmt-qb.smt-mq)*0.0004+(D.wild?-.006:0)+(def==='passd'||def==='prevent'?.006:0);
    if(D.dbl){if(slot==='WR1'){pc-=.14;pi+=.012;}else pc+=.03;}
    if(pressed){pc-=.12;pi+=.014;}
@@ -648,6 +649,23 @@ function aiDef(G,off){const c=coachOf(G.tid[1-G.poss]);return OFF[off].st?coachS
 // (coach-vs-coach games, Coach's pick, and anything simulated). No plan = the team's own coach.
 let PLANS={};
 function setPlans(p){PLANS=p||{};}
+// ── HIRED COACHES ("pet mode") ──
+// A human can hire Coach Scratchy or Coach Barb to run everything, and just look after the team.
+// seat.pet = {on, c: which coach, style: what the owner likes, fed/rest/fire: 0..100 meters, t: when last cared for, go: week key}.
+// The meters are real but small: Fed helps catching, Rested helps the line, Fired Up cuts down on flags.
+// Left alone, a meter slides down a little each week and stops at 40. It never gets worse than that by itself.
+const PETCOACH={
+ scratchy:{n:'Coach Scratchy',sp:'chicken',plan:{style:1,deep:2,favRun:'',favPass:'bomb',go:2,trick:1,blitz:2,focus:0,dbl:0,pst:'block',fst:'block'}},
+ barb:{n:'Coach Barb',sp:'hen',plan:{style:-1,deep:0,favRun:'dive',favPass:'',go:0,trick:0,blitz:0,focus:1,dbl:1,pst:'safe',fst:'safe'}}
+};
+const PET_WAIT=20*3600*1000,NOMOOD={catch:0,line:0,pen:1};
+let MOODS={};
+const moodOf=tid=>MOODS[tid]||NOMOOD;
+const petOn=s=>!!(s&&s.pet&&s.pet.on&&PETCOACH[s.pet.c]);
+function petTick(L){return L.year*30+(L.phase==='season'?L.week:L.phase==='playoffs'?14+L.playoffs.round:L.phase==='awards'?18:L.phase==='draft'?20:0);}
+function petMeters(pet,L){const n=Math.max(0,petTick(L)-(pet.t||0)),o={};for(const k of['fed','rest','fire']){const v=pet[k]==null?60:pet[k];o[k]=clamp(v>40?Math.max(40,v-12*n):v,0,100);}return o;}
+function petMood(pet,L){const m=petMeters(pet,L);return{catch:(m.fed-50)/50*0.02,line:(m.rest-50)/50*2.5,pen:1-(m.fire-50)/50*0.4};}
+function styleBonus(p,style){return style==='fast'?(p.spd-65)*.2:style==='big'?(p.str-65)*.2:style==='smart'?(p.smt-65)*.2:style==='cute'?({dog:4,duck:4,squirrel:4,owl:4}[p.sp]||(p.sp==='chicken'?0:2)):0;}
 const PLAN0={style:0,deep:1,favRun:'',favPass:'',go:1,trick:0,blitz:1,focus:0,dbl:0,pst:'ret',fst:'safe'};
 function planCoach(p){p=Object.assign({},PLAN0,p||{});return{run:-p.style*.07,agg:(p.go-1)*.28,p:p};}
 function coachOf(tid){if(PLANS[tid])return planCoach(PLANS[tid]);const t=TEAMS[tid];return{run:t.run,agg:t.agg};}
@@ -753,9 +771,9 @@ function draftPool(L){return L.draft.cls.filter(id=>L.P[id]&&L.P[id].tid===-1).m
 function onClock(L){const D=L.draft;return D.pick>=D.total?-1:D.order[D.pick%D.order.length];}
 function scout(L,id){const D=L.draft,p=L.P[id];if(!p||D.trips<=0||p.sc.s>=2)return false;D.trips--;p.sc.s++;p.sc.e=p.sc.s===1?4:1;p.sc.c=clamp(Math.round(p.ovr+gauss(L.R)*p.sc.e*.5),30,99);p.sc.pc=clamp(Math.round(p.pot+gauss(L.R)*(p.sc.s===1?3:1)),30,99);return true;}
 function needOf(L,tid,pos){const have=roster(L,tid).filter(p=>p.pos===pos);const best=have.sort((a,b)=>b.ovr-a.ovr)[START[pos]-1];return(have.length<IDEAL[pos]?5:0)+(have.length<MINS[pos]?14:0)+(best?clamp((68-best.ovr)*.5,-3,6):8);}
-function cpuPick(L,tid){
+function cpuPick(L,tid,style){
  const pool=draftPool(L),rd=Math.floor(L.draft.pick/8);let best=null,bv=-1e9;
- for(const p of pool){const seen=p.ovr*.6+p.pot*.4+gauss(L.R)*4;let v=seen+needOf(L,tid,p.pos)+(p.pos==='QB'?2:0)+(p.pos==='K'?(rd<3?-25:-4):0);if(v>bv){bv=v;best=p;}}
+ for(const p of pool){const seen=p.ovr*.6+p.pot*.4+gauss(L.R)*4;let v=seen+styleBonus(p,style)+needOf(L,tid,p.pos)+(p.pos==='QB'?2:0)+(p.pos==='K'?(rd<3?-25:-4):0);if(v>bv){bv=v;best=p;}}
  return best;
 }
 function makePick(L,id){
@@ -804,25 +822,71 @@ function simFilm(L,m,seed,playoff){
  while(!G.over&&n++<400){const off=coachOff(G,coachOf(G.tid[G.poss]));film.evs.push(slimEv(playDown(G,off,aiDef(G,off))));}
  film.sc=G.sc.slice();film.qs=G.qs;film.box=G.box;return{G:G,film:film};
 }
+// ── COACH AGAINST COACH, A HALF AT A TIME ──
+// Each coach plays their half on their own, in any style they like (calling plays, flinging, or letting
+// a hired coach handle it). Every style turns into the same thing: a list of "dice" from 0 to 1, six for
+// their offense and six for their defense. When both coaches have a half in, the real game is played:
+// on each key snap the offense's next die goes against the defense's next die, and the gap decides how
+// lucky the real play gets. seat.hv = {key: week key, h1:{o:[..],d:[..],s:style}, h2:{...}}.
+function luckGrade(ev,o){const f=ev.flags||{};let g=ev.yards||0;if(f.td)g+=ev.scored===o?20:-25;if(f.int)g-=20;if(f.lost)g-=18;if(f.fg)g+=12;else if(OFF[ev.off]&&OFF[ev.off].k==='fg')g-=8;if(f.safety)g-=15;if(f.block)g-=15;if(f.sack)g-=3;return g;}
+// play one snap seven ways and take the one at `pct` of the way from worst to best for the offense
+function playLuck(G,off,def,pct){
+ const x=clamp(pct,0,1)*6,lo=Math.floor(x),idx=clamp(lo+(rnd(G.R)<x-lo?1:0),0,6);   // a small edge is a small chance of the next rung up
+ const base=JSON.stringify(G),o=G.poss,c=[];
+ for(let i=0;i<7;i++){const g=JSON.parse(base);g.R.s=(g.R.s^Math.imul(i+1,0x9E3779B1))|0;const ev=playDown(g,off,def);c.push({G:g,ev:ev,v:luckGrade(ev,o)});}
+ c.sort((a,b)=>a.v-b.v);return c[idx];
+}
+function isKeySnap(G){return G.ot||G.down>=3||G.ball>=90||(G.q>=4&&G.clock<=120&&Math.abs(G.sc[0]-G.sc[1])<=8);}
+function nextDie(G,side,k,dice){const d=dice[side]&&dice[side][k];if(!d||!d.length)return .5;const v=d[G.dp[side][k]%d.length];G.dp[side][k]++;return typeof v==='number'?clamp(v,0,1):.5;}
+function playSpan(G,dice,stopAtHalf,evs){
+ let n=0;if(!G.dp)G.dp=[{o:0,d:0},{o:0,d:0}];
+ while(!G.over&&n++<400){if(stopAtHalf&&G.q>=3)break;
+  const o=G.poss,off=coachOff(G,coachOf(G.tid[o])),def=aiDef(G,off),k=OFF[off].k;
+  if(isKeySnap(G)&&k!=='kneel'&&k!=='punt'){const r=playLuck(G,off,def,clamp(.5+(nextDie(G,o,'o',dice)-nextDie(G,1-o,'d',dice))*.45,.08,.92));G=r.G;evs.push(slimEv(r.ev));}
+  else evs.push(slimEv(playDown(G,off,def)));}
+ return G;
+}
+function petDice(pet,L,half){const m=petMeters(pet,L),b=.5+((m.fed+m.rest+m.fire)/3-50)/50*.12,mk=k=>[0,1,2,3,4,5].map(i=>clamp(b+gh(((pet.t|0)*31+petTick(L)*7+half)|0,k*10+i)*.14,.1,.9));return{o:mk(1),d:mk(2),s:'coach'};}
+function seatDice(L,s,half,now){if(petOn(s))return petReady(L,s,now)?petDice(s.pet,L,half):null;const hv=s&&s.hv;return hv&&hv.key===weekKey(L)&&hv['h'+half]?hv['h'+half]:null;}
+const halfMk=m=>m.h+'_'+m.a;
+function halfState(L,m){return L.halves&&L.halves.key===weekKey(L)&&L.halves[halfMk(m)]||null;}
+// Play the first half of every coach-vs-coach game whose two first halves are in. Returns halftime films, or null.
+function halvesStep(L,seats,now){
+ if(L.phase!=='season'&&L.phase!=='playoffs')return null;const films=[],key=weekKey(L);
+ for(const m of curMatches(L)){if(!m||m.r||matchKind(L,m)!=='plans')continue;
+  if(!L.halves||L.halves.key!==key)L.halves={key:key};if(L.halves[halfMk(m)])continue;
+  const a=seatDice(L,seats[m.h],1,now),b=seatDice(L,seats[m.a],1,now);if(!a||!b)continue;
+  let G=newGame(L,m.h,m.a,rint(L.R,1,2e9),{playoff:L.phase==='playoffs'});const evs=[],open={poss:G.poss,ball:G.ball,msg:G.openMsg};
+  G=playSpan(G,[a,b],true,evs);G.dp=null;L.halves[halfMk(m)]={g:G,evs:evs,open:open};
+  films.push({h:m.h,a:m.a,open:open,evs:evs,sc:G.sc.slice(),qs:G.qs,box:G.box,half:1,key:key,label:(L.phase==='season'?'Week '+(L.week+1):'Playoffs')+' · HALFTIME'});}
+ return films.length?films:null;
+}
 const MATCH={
  // one human against the computer: the human plays it on their own device and sends in the final
- solo:{ready:(L,m,seat,tid)=>!!(seat&&seat.res&&seat.res.key===weekKey(L)&&seat.res.h===m.h&&seat.res.a===m.a),
+ solo:{ready:(L,m,seat,tid,now)=>petOn(seat)?petReady(L,seat,now):!!(seat&&seat.res&&seat.res.key===weekKey(L)&&seat.res.h===m.h&&seat.res.a===m.a),
   resolve:(L,m,seats)=>{const tid=isHuman(L,m.h)?m.h:m.a,s=seats[tid],r=s&&s.res;
    if(r&&r.key===weekKey(L)&&r.h===m.h&&r.a===m.a&&r.sc&&r.sc.length===2){recordGame(L,{h:m.h,a:m.a,tid:[m.h,m.a],sc:[r.sc[0]|0,r.sc[1]|0],ps:r.ps||{},playoff:L.phase==='playoffs'},m);return null;}
    const G=newGame(L,m.h,m.a,rint(L.R,1,2e9),{playoff:L.phase==='playoffs'});simGame(L,G);recordGame(L,G,m);return null;}},
  // two humans: both game plans go in, one game comes out, both watch the same film
- plans:{ready:(L,m,seat)=>!!(seat&&seat.ready===weekKey(L)),
-  resolve:(L,m)=>{const r=simFilm(L,m,rint(L.R,1,2e9),L.phase==='playoffs');recordGame(L,r.G,m);return r.film;}}
+ plans:{ready:(L,m,seat,tid,now)=>petOn(seat)?petReady(L,seat,now):!!(seat&&((seat.hv&&seat.hv.key===weekKey(L)&&seat.hv.h2)||seat.ready===weekKey(L))),
+  resolve:(L,m,seats)=>{
+   const st=halfState(L,m),d=h=>[seatDice(L,seats[m.h],h)||{},seatDice(L,seats[m.a],h)||{}];let G,evs,open;
+   if(st){G=st.g;evs=st.evs.slice();open=st.open;}
+   else{G=newGame(L,m.h,m.a,rint(L.R,1,2e9),{playoff:L.phase==='playoffs'});evs=[];open={poss:G.poss,ball:G.ball,msg:G.openMsg};G=playSpan(G,d(1),true,evs);}
+   G.dp=null;G=playSpan(G,d(2),false,evs);recordGame(L,G,m);if(L.halves)delete L.halves[halfMk(m)];
+   return{h:m.h,a:m.a,open:open,evs:evs,sc:G.sc.slice(),qs:G.qs,box:G.box};}}
 };
-function waitingOn(L,seats){
+// A team with a hired coach is "in" once its owner has sent it out for the week, and in any case a day after the week began.
+function petReady(L,seat,now){return seat.pet.go===weekKey(L)||!now||!L.wkAt||now-L.wkAt>=PET_WAIT;}
+function waitingOn(L,seats,now){
  const out=[];
- if(L.phase==='season'||L.phase==='playoffs'){for(const m of curMatches(L)){if(!m||m.r)continue;const k=matchKind(L,m);if(k==='cpu')continue;for(const tid of[m.h,m.a])if(isHuman(L,tid)&&!MATCH[k].ready(L,m,seats[tid],tid))out.push(tid);}}
- else if(L.phase==='draft'||L.phase==='startup'){for(const tid of L.humans||[])if(!(seats[tid]&&seats[tid].boardReady===weekKey(L)))out.push(tid);}
+ if(L.phase==='season'||L.phase==='playoffs'){for(const m of curMatches(L)){if(!m||m.r)continue;const k=matchKind(L,m);if(k==='cpu')continue;for(const tid of[m.h,m.a])if(isHuman(L,tid)&&!MATCH[k].ready(L,m,seats[tid],tid,now))out.push(tid);}}
+ else if(L.phase==='draft'||L.phase==='startup'){for(const tid of L.humans||[]){const s=seats[tid];if(petOn(s)?!petReady(L,s,now):!(s&&s.boardReady===weekKey(L)))out.push(tid);}}
  return out;
 }
 function applySeats(L,seats){
- const plans={};
- for(const tid of L.humans||[]){const s=seats[tid];if(!s)continue;if(s.plan)plans[tid]=s.plan;
+ const plans={};MOODS={};
+ for(const tid of L.humans||[]){const s=seats[tid];if(!s)continue;if(petOn(s)){plans[tid]=PETCOACH[s.pet.c].plan;MOODS[tid]=petMood(s.pet,L);}else if(s.plan)plans[tid]=s.plan;
   if(s.depth){const t=L.T[tid];for(const pos of POS){const want=(s.depth[pos]||[]).filter(id=>L.P[id]&&L.P[id].tid===tid&&L.P[id].pos===pos);if(want.length)t.depth[pos]=want;}sortDepth(L,tid);}}
  setPlans(plans);
 }
@@ -841,7 +905,7 @@ function draftShared(L,seats){
  applySeats(L,seats);
  while(!L.draft.done){const tid=onClock(L);let id=null;
   if(isHuman(L,tid)){const b=(seats[tid]&&seats[tid].board)||[];for(const x of b){if(L.P[x]&&L.P[x].tid===-1&&L.draft.cls.indexOf(x)>=0){id=x;break;}}}
-  if(id==null)id=cpuPick(L,tid).id;makePick(L,id);}
+  if(id==null)id=cpuPick(L,tid,petOn(seats[tid])?seats[tid].pet.style:null).id;makePick(L,id);}
  const log=L.draft.log.slice();
  finishDraft(L);
  for(const tid of L.humans||[]){for(const p of cutList(L,tid))cut(L,p.id);}
@@ -863,10 +927,10 @@ function newStartupLeague(seed){
 }
 function snakeTeam(D,pick){const n=D.order.length,r=Math.floor(pick/n),i=pick%n;return D.order[r%2?n-1-i:i];}
 function myPicks(D,tid){const out=[];for(let k=0;k<D.total;k++)if(snakeTeam(D,k)===tid)out.push(k+1);return out;}
-function startupCpuPick(L,tid,cnt,round){
+function startupCpuPick(L,tid,cnt,round,style){
  let best=null,bv=-1e9;const left=ROSTER-POS.reduce((a,q)=>a+(cnt[q]||0),0);
  for(const id of L.draft.cls){const p=L.P[id];if(!p||p.tid!==-1)continue;const c=cnt[p.pos]||0;if(c>=IDEAL[p.pos])continue;
-  let v=p.ovr+(p.age>28?-(p.age-28)*.6:0)+(p.age<26?(p.pot-p.ovr)*.3:0)+gauss(L.R)*3+(c<START[p.pos]?4:-3)+(p.pos==='QB'&&c===0?5:0);
+  let v=p.ovr+(p.age>28?-(p.age-28)*.6:0)+(p.age<26?(p.pot-p.ovr)*.3:0)+gauss(L.R)*3+(c<START[p.pos]?4:-3)+(p.pos==='QB'&&c===0?5:0)+styleBonus(p,style);
   if(p.pos==='K'&&left>3)v-=30;
   if(v>bv){bv=v;best=p;}}
  return best;
@@ -876,7 +940,7 @@ function draftStartup(L,seats){
  while(D.pick<D.total){
   const tid=snakeTeam(D,D.pick),c=cnt[tid],rd=Math.floor(D.pick/D.order.length)+1;let p=null,src='coach';
   if(isHuman(L,tid)){const b=(seats[tid]&&seats[tid].board)||[];for(const id of b){const q=L.P[id];if(q&&q.tid===-1&&(c[q.pos]||0)<IDEAL[q.pos]){p=q;src='board';break;}}}
-  if(!p)p=startupCpuPick(L,tid,c,rd);
+  if(!p)p=startupCpuPick(L,tid,c,rd,petOn(seats[tid])?seats[tid].pet.style:null);
   p.tid=tid;p.st=blankStats();p.draft={y:L.year,pk:D.pick+1,rd:rd,tid:tid};c[p.pos]=(c[p.pos]||0)+1;
   D.log.push({pk:D.pick+1,tid:tid,id:p.id,n:p.n,pos:p.pos,ovr:p.ovr,src:src});D.pick++;
  }
@@ -929,7 +993,7 @@ function scoutWorld(p,rt,level,seed){
  const me=Object.assign({},p,rt||{},{id:Lx.nextId++,tid:0});me.ovr=calcOvr(me);Lx.P[me.id]=me;
  const D=Lx.T[0].depth,fill=pos=>{D[pos]=D[pos].map(()=>me.id);};
  if(p.pos==='WR'||p.pos==='TE'){fill('WR');fill('TE');}else if(p.pos==='OL'||p.pos==='DL')D[p.pos][1]=me.id;else fill(p.pos);   // a lineman plays one spot: the second from the left
- const G=newGame(Lx,0,1,seed|0);G.me=me.id;G.mpos=p.pos;G.isDef=p.pos==='DL'||p.pos==='LB'||p.pos==='DB';G.tally=scoutTally();if(p.pos==='OL'||p.pos==='DL')G.scoutSide=-1;return G;
+ const G=newGame(Lx,0,1,seed|0);G.u[0].mood=G.u[1].mood=NOMOOD;G.me=me.id;G.mpos=p.pos;G.isDef=p.pos==='DL'||p.pos==='LB'||p.pos==='DB';G.tally=scoutTally();if(p.pos==='OL'||p.pos==='DL')G.scoutSide=-1;return G;
 }
 function scoutTally(){return{n:0,rn:0,ry:0,pa:0,cmp:0,py:0,td:0,int:0,sk:0,fum:0,stuff:0,fga:0,fgm:0,lng:0,pn:0,pyd:0,blk:0};}
 const SCOUTPLAYS={QB:['slant','out','curl','post','bomb','pa','screen'],RB:['dive','tackle','sweep','draw','counter','screen'],WR:['slant','out','curl','post','bomb','pa'],TE:['slant','out','curl','post','pa'],
@@ -1043,7 +1107,7 @@ function hub(){
  if(m){const opp=m.h===L.user?m.a:m.h,o=L.T[opp];
   h+='<div class="match">'+chip(L.user)+' <b>'+esc(T(L.user).name)+'</b> <span class="dim">('+rec(u)+')</span> '+(m.h===L.user?'vs':'at')+' '+chip(opp)+' <b>'+esc(T(opp).name)+'</b> <span class="dim">('+rec(o)+')</span></div>';
   h+='<div class="dim">Team ratings: you '+teamOvr(L,L.user)+', them '+teamOvr(L,opp)+'. Their coach: '+esc(T(opp).coach)+'.</div>';
-  h+='<div class="row"><button class="big go" data-a="play" data-v="coach">🧠 COACH IT<span>call every play</span></button><button class="big" data-a="play" data-v="big">⭐ BIG MOMENTS<span>only the plays that matter</span></button><button class="big alt" data-a="play" data-v="watch">👀 WATCH<span>the coach calls it</span></button><button class="big alt" data-a="play" data-v="sim">⏩ SIM IT<span>just the score</span></button></div>';
+  h+='<div class="row"><button class="big go" data-a="play" data-v="coach">🧠 COACH IT<span>call every play</span></button><button class="big" data-a="play" data-v="big">⭐ BIG MOMENTS<span>only the plays that matter</span></button><button class="big alt" data-a="play" data-v="watch">👀 WATCH<span>the coach calls it</span></button><button class="big alt" data-a="play" data-v="sim">⏩ SIM IT<span>just the score</span></button><button class="big" data-a="play" data-v="fling">🐥 FLING IT<span>slingshot the big plays</span></button></div>';
  }else{
   h+='<div class="match">'+(L.phase==='playoffs'?'Your season is over. The playoffs go on without you.':'No game this week.')+'</div><div class="row"><button class="big go" data-a="simweek">⏩ SIM '+(L.phase==='playoffs'?'THE ROUND':'THE WEEK')+'</button></div>';
  }
@@ -1107,13 +1171,15 @@ function scoreboard(){
  const s=i=>'<div class="sbt'+(G.poss===i&&!G.over?' has':'')+'" style="border-color:'+T(G.tid[i]).c1+'"><span style="color:'+T(G.tid[i]).c1+'">'+T(G.tid[i]).ab+(G.poss===i&&!G.over?' 🏈':'')+'</span><b>'+G.sc[i]+'</b><em>'+'●'.repeat(G.to[i])+'</em></div>';
  $('sb').innerHTML=s(1)+'<div class="sbm"><div>'+(G.over?'FINAL':(G.q>4?'OT':'Q'+G.q)+' · '+clk())+'</div><div class="dd">'+(G.over?'':ord(G.down)+' & '+(G.ball+G.dist>=100?'GOAL':G.dist)+' at '+spot(G.ball,G.poss))+'</div></div>'+s(0);
 }
+// fling mode stops less often than big moments, so a game is about 30 flings
+function isFling(){const mine=G.poss===GM.us;return G.ot||(G.q>=4&&G.clock<=120&&Math.abs(G.sc[0]-G.sc[1])<=8)||(mine?(G.down>=3||G.ball>=90):(G.down===4||(G.down===3&&G.ball>=55)||G.ball>=92));}
 function isBig(){return G.down>=3||G.ball>=80||((G.q===2||G.q>=4)&&G.clock<=120)||G.ot;}
 function say(who,t){$('say').innerHTML=(who?'<b>'+who+'</b>':'')+t;}
 function nextSnap(){
  if(!G||!GM)return;
  if(G.over){scoreboard();drawSet();return setTimeout(postGame,GM.mode==='watch'?900:600);}
  // big-moments mode: run the quiet plays instantly
- if(GM.mode==='big'){let n=0;while(!G.over&&!isBig()&&n++<200){const o=G.poss,off=coachOff(G,coachOf(G.tid[o])),ev=playDown(G,off,aiDef(G,off));GM.ticker.push(T(G.tid[o]).ab+': '+ev.text+(ev.after.length?' '+ev.after.join(' '):''));}
+ if(GM.mode==='big'||GM.mode==='fling'){const stop=GM.mode==='fling'?isFling:isBig;let n=0;while(!G.over&&!stop()&&n++<200){const o=G.poss,off=coachOff(G,coachOf(G.tid[o])),ev=playDown(G,off,aiDef(G,off));GM.ticker.push(T(G.tid[o]).ab+': '+ev.text+(ev.after.length?' '+ev.after.join(' '):''));}
   if(G.over){scoreboard();drawSet();say('FINAL',GM.ticker.slice(-3).map(esc).join('<br>'));return setTimeout(postGame,900);}}
  const mine=G.poss===GM.us;
  // the other coach decides first, so you can see a kick coming (a punt formation is hard to hide)
@@ -1121,7 +1187,8 @@ function nextSnap(){
  const kickSt=GM.aiOff&&OFF[GM.aiOff].st;
  scoreboard();drawSet();
  let msg=GM.last?esc(GM.last):'';
- if(GM.mode==='big'&&GM.ticker.length){msg='<span class="dim">'+GM.ticker.slice(-4).map(esc).join('<br>')+'</span>';GM.ticker=[];}
+ if((GM.mode==='big'||GM.mode==='fling')&&GM.ticker.length){msg='<span class="dim">'+GM.ticker.slice(-4).map(esc).join('<br>')+'</span>';GM.ticker=[];}
+ if(GM.mode==='fling')return flingStart(mine,msg);
  if(GM.mode==='watch'){say('',msg||'Here we go.');watchPanel();if(!GM.paused)GM.timer=setTimeout(()=>{if(GM&&!GM.busy&&!GM.paused)snap(null);},SET.fast?350:900);return;}
  say(mine?'YOUR BALL':'THEIR BALL',(msg?msg+'<br>':'')+(kickSt?'<i class="kk">They are lining up to '+(kickSt==='punt'?'PUNT':'kick a FIELD GOAL')+'.</i> Pick your special team.':msg?'':mine?'Call a play.':'Pick a defense.'));
  callPanel(mine);
@@ -1281,7 +1348,7 @@ document.addEventListener('click',e=>{
  }
  else if(a==='wipe'){if(el.dataset.sure){try{localStorage.removeItem(SK);}catch(err){}title();}else{el.dataset.sure='1';el.textContent='TAP AGAIN TO DELETE FOR GOOD';}}
  else if(a==='mute'){SET.muted=!SET.muted;save();setTop();}
- else if(a==='home'){if(GM){clearTimeout(GM.timer);if(GM.anim)GM.anim.dead=true;}const m=$('modal');if(m)m.remove();if(SH&&GM&&GM.mode==='film'){G=null;GM=null;SH.view='hub';hub();}else if(SH&&!G){SH.view='hub';if(L)hub();else title();}else if(L&&!L.exh&&!G)hub();else if(G&&GM&&!GM.exh){if(el.dataset.sure){G=null;GM=null;if(SH)SH.view='hub';hub();}else{el.dataset.sure='1';el.textContent='QUIT GAME?';setTimeout(()=>{el.dataset.sure='';el.textContent='☰ MENU';},2500);}}else title();}
+ else if(a==='home'){FL=null;if(GM){clearTimeout(GM.timer);if(GM.anim)GM.anim.dead=true;}const m=$('modal');if(m)m.remove();if(SH&&GM&&GM.mode==='film'){G=null;GM=null;SH.view='hub';hub();}else if(SH&&!G){SH.view='hub';if(L)hub();else title();}else if(L&&!L.exh&&!G)hub();else if(G&&GM&&!GM.exh){if(el.dataset.sure){G=null;GM=null;if(SH)SH.view='hub';hub();}else{el.dataset.sure='1';el.textContent='QUIT GAME?';setTimeout(()=>{el.dataset.sure='';el.textContent='☰ MENU';},2500);}}else title();}
  else sharedAct(a,v,el);
 });
 
@@ -1518,11 +1585,12 @@ async function shPush(film){
  catch(e){SH.coreV=0;try{await shSync();}catch(e2){}if(e.code==='stale')return false;throw e;}   // somebody else got there first: take theirs
 }
 async function shAdvance(force){
- if(L.phase==='startup'){if(!force||!iAmCommish())return false;draftStartup(L,SH.seats);return shPush(null);}   // only the person who started the league starts the draft
+ if(L.phase==='startup'){if(!force||!iAmCommish())return false;draftStartup(L,SH.seats);L.wkAt=Date.now();return shPush(null);}   // only the person who started the league starts the draft
  if(L.phase!=='season'&&L.phase!=='playoffs'&&L.phase!=='draft')return false;
- if(waitingOn(L,SH.seats).length&&!force)return false;
- if(L.phase==='draft'){draftShared(L,SH.seats);return shPush(null);}
- const films=advanceShared(L,SH.seats);
+ if(!force){const hf=halvesStep(L,SH.seats,Date.now());if(hf)return shPush({games:hf});}     // both first halves are in: play the first half
+ if(waitingOn(L,SH.seats,Date.now()).length&&!force)return false;
+ if(L.phase==='draft'){draftShared(L,SH.seats);L.wkAt=Date.now();return shPush(null);}
+ const films=advanceShared(L,SH.seats);L.wkAt=Date.now();   // when this week began: a hired coach is waited on for a day at most
  return shPush(films.length?{games:films}:null);
 }
 async function shRefresh(force){
@@ -1583,9 +1651,11 @@ function shOpen(code){
 // ── the league home ──
 function sharedHub(){
  SH.view='hub';
+ if(!petAsked())return petChoose(0);        // new here: coach it yourself, or hire a coach?
  if(L.phase==='awards')return awards();
+ if(petMine())return petHub();
  if(L.phase==='draft'||L.phase==='startup')return boardScreen();
- const m=userGame(L),key=weekKey(L),w=waitingOn(L,SH.seats),u=L.T[L.user];
+ const m=userGame(L),key=weekKey(L),w=waitingOn(L,SH.seats,Date.now()),u=L.T[L.user];
  let h=leagueCard();
  const label=L.phase==='season'?'WEEK '+(L.week+1)+' OF '+L.sched.length:(L.playoffs.round===0?'PLAYOFF SEMIFINAL':'THE GOLDEN EGG BOWL');
  h+='<div class="card"><div class="lbl">'+label+' · YEAR '+L.year+'</div>';
@@ -1594,12 +1664,11 @@ function sharedHub(){
   h+='<div class="match">'+chip(L.user)+' <b>'+esc(T(L.user).name)+'</b> <span class="dim">('+rec(u)+')</span> '+(m.h===L.user?'vs':'at')+' '+chip(opp)+' <b>'+esc(T(opp).name)+'</b> <span class="dim">('+rec(o)+')</span></div>';
   h+='<div class="dim">Team ratings: you '+teamOvr(L,L.user)+', them '+teamOvr(L,opp)+'. Their coach: <b>'+esc(oh||T(opp).coach)+'</b>'+(oh?' (a real one!)':'')+'.</div>';
   if(kind==='plans'){
-   const rdy=SH.mine.ready===key;
-   h+='<div class="line">This is a <b>coach-vs-coach</b> game. Nobody calls plays live: both game plans go in, the game plays out, and you both watch the film.</div><div class="row"><button class="big" data-a="shplan">📋 MY GAME PLAN</button>'+(rdy?'<button class="big alt" data-a="shunready">✓ READY (tap to change your mind)</button>':'<button class="big go" data-a="shready">✓ I AM READY</button>')+'</div>';
+   h+=hvCard(m,key);
   }else{
    const r=SH.mine.res&&SH.mine.res.key===key?SH.mine.res:null;
    if(r){const us=m.h===L.user?r.sc[0]:r.sc[1],th=m.h===L.user?r.sc[1]:r.sc[0];h+='<div class="line">Your game is in: <b>'+(us>th?'you won':us<th?'you lost':'a tie')+', '+us+' to '+th+'.</b> It counts when the week finishes.</div>';}
-   else h+='<div class="row"><button class="big go" data-a="play" data-v="coach">🧠 COACH IT<span>call every play</span></button><button class="big" data-a="play" data-v="big">⭐ BIG MOMENTS<span>only the plays that matter</span></button><button class="big alt" data-a="play" data-v="watch">👀 WATCH<span>your game plan calls it</span></button><button class="big alt" data-a="play" data-v="sim">⏩ SIM IT<span>just the score</span></button></div>';
+   else h+='<div class="row"><button class="big go" data-a="play" data-v="coach">🧠 COACH IT<span>call every play</span></button><button class="big" data-a="play" data-v="big">⭐ BIG MOMENTS<span>only the plays that matter</span></button><button class="big alt" data-a="play" data-v="watch">👀 WATCH<span>your game plan calls it</span></button><button class="big alt" data-a="play" data-v="sim">⏩ SIM IT<span>just the score</span></button><button class="big" data-a="play" data-v="fling">🐥 FLING IT<span>slingshot the big plays</span></button></div>';
   }
  }else h+='<div class="match">'+(L.phase==='playoffs'?'Your season is over. The playoffs go on without you.':'No game for you this week.')+'</div>';
  if(w.length)h+='<div class="line">⏳ Waiting on: <b>'+w.map(t=>esc(hname(t)||T(t).ab)+(t===L.user?' (you)':'')).join(', ')+'</b></div>'+(iAmCommish()?'<div class="row"><button class="big bad" data-a="shforce">⏩ PLAY THE WEEK WITHOUT THEM</button></div><div class="note">You started this league, so you can do that. A missing coach\'s game is played by their game plan.</div>':'');
@@ -1675,7 +1744,7 @@ function boardScreen(){
  me.board=me.board.filter(id=>L.P[id]&&L.P[id].tid===-1);
  const limit=start?16:8,left=limit-tryoutsUsed(me),picks=start?myPicks(D,SH.tid):[0,1,2,3,4].map(r=>D.order.indexOf(SH.tid)+1+8*r);
  const view=p=>{const W=scoutWin(p,me,SH.tid),ic=(W.hs||W.col?' 🎞':'')+(W.cb?' 🏟':'')+(W.pd?' 🏈':'');return W.any?{est:(W.ovr[0]+W.ovr[1])/2,txt:'<b>'+rng(W.ovr)+'</b>'+ic}:{est:-1,txt:'<span class="dim">not scouted</span>'};};
- const ready=me.boardReady===key,w=waitingOn(L,SH.seats),boss=L.humans.find(t=>SH.meta.seats[t].commish);
+ const ready=me.boardReady===key,w=waitingOn(L,SH.seats,Date.now()),boss=L.humans.find(t=>SH.meta.seats[t].commish);
  let h=leagueCard();
  const R=!start&&L.offRep;if(R){const mine=x=>x.tid===SH.tid,lines=R.ret.filter(mine).map(x=>'👋 '+esc(x.n)+', '+x.pos+', retired at '+x.age+(x.hof?' (Hall of Fame!)':'')).concat(R.up.filter(mine).map(x=>'📈 '+esc(x.n)+' ('+x.pos+') improved to '+x.ovr),R.down.filter(mine).map(x=>'📉 '+esc(x.n)+' ('+x.pos+') slipped to '+x.ovr));
   if(lines.length)h+='<div class="card"><div class="lbl">YOUR OFFSEASON</div>'+lines.map(x=>'<div class="line">'+x+'</div>').join('')+'</div>';}
@@ -1683,7 +1752,7 @@ function boardScreen(){
  h+='<div class="dim">Your picks: <b>'+picks.slice(0,5).map(x=>'#'+x).join(', ')+(picks.length>5?'</b> and '+(picks.length-5)+' more':'</b>')+' of '+D.total+(start?' (the order snakes back and forth)':'')+'. On your turn you get the highest player on your board who is still there'+(start?' and whose position you still have room for':'')+'. When your board runs out, your coach picks. Tryouts left: <b>'+left+'</b> of '+limit+' (one tryout covers a player\'s combine and his pro day; tapes are free).</div>';
  h+='<div class="row">'+(ready?'<button class="big alt" data-a="shboardun">✓ BOARD IS READY (tap to keep editing)</button>':'<button class="big go" data-a="shboardok">✓ MY BOARD IS READY</button>')+'</div>';
  if(w.length)h+='<div class="line">⏳ Not ready yet: <b>'+w.map(t=>esc(hname(t)||T(t).ab)+(t===L.user?' (you)':'')).join(', ')+'</b></div>';
- if(start)h+='<div class="row"><button class="big alt" data-a="dmplay">🎬 WATCH THE DRAFT DAY FILM</button></div>';
+ if(start)h+='<div class="row"><button class="big alt" data-a="dmplay">🎬 WATCH THE DRAFT DAY FILM</button><button class="big alt" data-a="shpet">🐣 HIRE A COACH INSTEAD</button></div>';
  if(start)h+=iAmCommish()?'<div class="row"><button class="big bad" data-a="shforce">🏈 RUN THE STARTUP DRAFT NOW</button></div><div class="note">You started this league, so you start the draft. Wait until everybody has joined and is ready. Anyone who joins later takes over a team the computer drafted.</div>':'<div class="line">The draft runs when <b>'+esc(hname(boss)||'the commissioner')+'</b> 👑 starts it.</div>';
  else if(w.length&&iAmCommish())h+='<div class="row"><button class="big bad" data-a="shforce">⏩ RUN THE DRAFT WITHOUT THEM</button></div>';
  h+='</div><div class="card"><div class="lbl">MY BOARD ('+me.board.length+')</div>'+(me.board.length?'<table>'+me.board.map((id,i)=>{const p=L.P[id];return'<tr><td>'+(i+1)+'. <span class="tap" data-a="prospect" data-v="'+id+'">'+SPEMO[p.sp]+' '+esc(p.n)+'</span></td><td>'+p.pos+'</td><td>'+view(p).txt+'</td><td class="nw">'+(ready?'':(i?'<button class="sm" data-a="shup" data-v="'+id+'">▲</button>':'')+'<button class="sm bad" data-a="shdel" data-v="'+id+'">✕</button>')+'</td></tr>';}).join('')+'</table>':'<div class="dim">Empty. Tap ＋ on a player below. An empty board means your coach makes every pick.</div>')+'</div>';
@@ -1726,6 +1795,9 @@ function filmStep(){
 
 // ── buttons ──
 function sharedAct(a,v,el){
+ if(flingAct(a))return;
+ if(SH&&hvAct(a,v))return;
+ if(SH&&petAct(a,v))return;
  if(demoAct(a))return;
  if(scoutAct(a,v))return;
  if(SH&&combineAct(a,v))return;
@@ -2201,6 +2273,471 @@ function demoAct(a){
  else if(a==='dmback'){if(DM&&DM.i>0){DM.i--;demoSlide();}}
  else if(a==='dmskip')demoEnd();
  else if(a==='dmplay')demoStart();
+ else return false;
+ return true;
+}
+
+// ══════════════════════════════════════════════════════════════
+// HIRED COACH ("pet mode"). For family who want to be in the league without learning football.
+// You hire Coach Scratchy or Coach Barb. The coach scouts, drafts, plans and plays every game.
+// You look after the team: feed it, let it nap, give it a pep talk. One "send them out" tap a week.
+// Everything lives in the coach's own seat document (seat.pet), so the league server is unchanged.
+// ══════════════════════════════════════════════════════════════
+let PETFX=null;
+const petMine=()=>SH&&SH.mine&&petOn(SH.mine)?SH.mine.pet:null;
+const pk=a=>a[Math.floor(Math.random()*a.length)];
+const PETSAY={
+ scratchy:{
+  hi:['WHAT. I am BUSY. I am coaching.','Do not touch the clipboard.','I have a plan. The plan is: throw it far.'],
+  feed:['Corn. Good. The team runs on corn and spite.','They ate. I also ate. Nobody saw that.','FINE. Snacks. But they have to earn dessert.'],
+  nap:['A nap?! In MY locker room?! ...okay, ten minutes.','They are asleep. I am watching them. It is not weird.','Naps are for winners. I read that somewhere.'],
+  pep:['LISTEN UP. Go out there and be LESS BAD.','I yelled at them. They liked it. I think.','Great speech. You said "win" eleven times.'],
+  full:['They cannot possibly want more of that.','Enough! You will spoil them.'],
+  none:['That is all the fussing they get this week.','No more. They have a game to play.'],
+  sent:['They are on the bus. I am driving. I do not have a license.','GO GO GO. I will send you a report.'],
+  bigwin:['WE CRUSHED THEM. I did a dance. It was mostly flapping.','That was not a game. That was a lesson.'],
+  win:['We won. I am told I should say "good job". Good job.','A win! I yelled the whole time. It helped.'],
+  loss:['We lost. I blame the wind. And the referee. And the wind again.','They got lucky. I am writing a very angry letter.'],
+  bigloss:['Do not look at the score. I have hidden the scoreboard.','That was bad. I have benched the entire sky.'],
+  tie:['A tie. Nobody won. I hate it here.'],
+  hungry:'They are HUNGRY. Hungry birds drop the ball.',tired:'They are TIRED. Tired birds get pushed around.',bored:'They are BORED. Bored birds jump offside.',happy:'The team is in great shape. Do not tell them I said so.',
+  scout:['I timed him in the dash. Then I raced him. We do not talk about who won.','He looked right at me during the interview. Bold.','Strong. He moved the sled AND my truck.','Good hands. He caught everything, including my hat.','He ran the wrong way once. I respect the confidence.','I watched his high school tape. He was shorter then.'],
+  drafted:'I DRAFTED A TEAM. They are perfect. Do not ask about the kicker.',
+  style:{fast:'FAST ONES. Yes. Zoom.',big:'BIG ONES. Good. Large is a strategy.',smart:'Smart ones? Fine. They can explain my plays to me.',cute:'The CUTE ones?! This is football, not a calendar. ...okay.'}
+ },
+ barb:{
+  hi:['Hello, dear. I have laminated the schedule.','Everything is under control. I made a binder.','I have filed the paperwork to be your coach.'],
+  feed:['A sensible snack. I cut the crusts off.','They have eaten. I have logged it on Form 12.','Corn for everyone. Napkins are mandatory.'],
+  nap:['Lights out. I will read them the rulebook until they sleep.','A proper rest. I tucked in the linemen.','Naps are on the schedule. I put them there.'],
+  pep:['I told them I believe in them, in writing.','A lovely speech, dear. I have added it to the minutes.','I reminded them that punting is also winning.'],
+  full:['That is quite enough of that, dear.','They are full up. Moderation.'],
+  none:['That is all for this week, dear. Rules are rules.','No more fussing until next week. I have a form for that.'],
+  sent:['They are on the bus. Seatbelts are fastened. I checked twice.','Off they go. I packed orange slices.'],
+  bigwin:['We won by a great deal. I have asked them to stop celebrating by nine.','A very thorough victory. I am almost pleased.'],
+  win:['We won, dear. Everyone shook hands properly.','A win. I ran the ball eleven times in a row and regret nothing.'],
+  loss:['We lost. I have written a strongly worded memo.','A loss, dear. I punted on third down once. I stand by it.'],
+  bigloss:['That did not go well. I have scheduled a meeting about it.','We were soundly beaten. There will be a form.'],
+  tie:['A tie. Tidy, really.'],
+  hungry:'They are peckish, dear. Hungry players drop things.',tired:'They need a lie-down. Tired players get shoved.',bored:'They are restless. Restless players jump offside.',happy:'The team is in excellent order. Well done, dear.',
+  scout:['I watched every tape, in order, with notes.','A polite young player. He said thank you after the sled.','He was a little slow, but his paperwork was immaculate.','Lovely hands. I had him hold my binder.','I asked him three interview questions. He answered five.','His college was very small. I adjusted for that.'],
+  drafted:'The roster is complete and alphabetized. I am quite satisfied.',
+  style:{fast:'Quick ones. Very well. I will bring a stopwatch.',big:'Sturdy ones. Sensible.',smart:'Clever ones. At last, someone to talk to.',cute:'The sweet-looking ones? Well. They will photograph nicely.'}
+ }
+};
+const PETSTYLE=[['fast','💨 FAST ONES'],['big','🏋️ BIG ONES'],['smart','🤓 SMART ONES'],['cute','🥰 THE CUTE ONES']];
+function petSay(k){const p=petMine(),v=PETSAY[p.c][k];return Array.isArray(v)?pk(v):v;}
+function petSave(){return shPutSeat();}
+// has this coach already been playing the full game? Then do not ask them how they want to play.
+function petAsked(){const m=SH.mine;return m.mode||m.pet||m.plan||m.res||(m.board&&m.board.length)||(m.combine&&Object.keys(m.combine).length)||(m.proday&&Object.keys(m.proday).length);}
+function petChoose(step,c){
+ SH.view='petpick';
+ let h='<div class="card"><div class="lbl">'+esc(SH.meta.name||'FAMILY LEAGUE').toUpperCase()+' · '+esc(T(SH.tid).city)+' '+esc(T(SH.tid).name)+'</div>';
+ if(!step){
+  h+='<div class="hd" style="text-align:left">How do you want to play?</div><div class="line">Both are in the same league, against the same people. You can switch any time.</div>';
+  h+='<div class="row"><button class="big go" data-a="pethire">🐣 HIRE A COACH<span>Your coach does all the football. You look after the team. A few taps a week.</span></button></div>';
+  h+='<div class="row"><button class="big alt" data-a="petfull">🧠 I WILL COACH<span>The whole game: scouting, the draft, game plans, calling plays.</span></button></div>';
+ }else if(step===1){
+  h+='<div class="hd" style="text-align:left">Who do you want to hire?</div>';
+  h+='<div class="row"><button class="big go" data-a="petcoach" data-v="scratchy">🐔 COACH SCRATCHY<span>Cranky. Throws it deep. Goes for it on fourth down. Blitzes too much. Yells.</span></button></div>';
+  h+='<div class="row"><button class="big" data-a="petcoach" data-v="barb">👵 COACH BARB<span>Careful. Runs the ball. Punts. Has a binder. Files paperwork.</span></button></div>';
+  h+='<div class="row"><button class="big alt" data-a="petback0">◀ BACK</button></div>';
+ }else{
+  h+='<div class="hd" style="text-align:left">What kind of players do you like?</div><div class="line">'+PETCOACH[c].n+' will lean that way when picking the team.</div><div class="row">'+PETSTYLE.map(x=>'<button class="big'+(x[0]==='cute'?' go':'')+'" data-a="petstyle" data-v="'+c+':'+x[0]+'">'+x[1]+'</button>').join('')+'</div>';
+ }
+ page(h+'</div>');
+}
+function petHire(c,style){
+ const m=SH.mine;m.mode='pet';m.pet={on:true,c:c,style:style,fed:70,rest:70,fire:70,t:petTick(L),tk:petTick(L),taps:3,go:null,trips:{}};
+ PETFX={t:0,msg:PETSAY[c].style[style]};petSave();applySeats(L,SH.seats);hub();
+}
+function petCare(k){
+ const p=petMine();if(!p)return;const tick=petTick(L);if(p.tk!==tick){p.tk=tick;p.taps=3;}
+ const m=petMeters(p,L);p.fed=m.fed;p.rest=m.rest;p.fire=m.fire;p.t=tick;          // write down where the meters really are today
+ if(p.taps<=0){PETFX={t:0,msg:petSay('none')};return hub();}
+ if(p[k]>=100){PETFX={t:0,msg:petSay('full')};return hub();}
+ p[k]=Math.min(100,p[k]+25);p.taps--;sfx('good');
+ PETFX={t:0,msg:petSay(k==='fed'?'feed':k==='rest'?'nap':'pep'),icon:k==='fed'?'🌽':k==='rest'?'💤':'📣'};
+ petSave();applySeats(L,SH.seats);hub();
+}
+function petGo(){const p=petMine();if(!p)return;p.go=weekKey(L);if(L.phase==='draft'||L.phase==='startup')SH.mine.boardReady=weekKey(L);PETFX={t:0,msg:L.phase==='draft'||L.phase==='startup'?(SH.mine.board&&SH.mine.board.length?'My list is ready. Bring on the draft.':'I did not scout anybody. I will wing it. I am very good at winging it.'):petSay('sent'),icon:'🚌'};petSave().then(()=>shRefresh());hub();}
+// The coach goes scouting for you: tapes, combine and a pro day for four players, then ranks the board.
+function petScout(){
+ const p=petMine(),me=SH.mine,key=weekKey(L);if(!p)return;
+ if(me.draftKey!==key){me.draftKey=key;me.board=[];me.combine={};me.proday={};me.cg={};me.tp={};}
+ for(const k of['board','combine','proday','cg','tp'])if(!me[k])me[k]=k==='board'?[]:{};
+ const left=tryoutLimit()-tryoutsUsed(me);if(left<=0)return;
+ const pool=draftPool(L).filter(q=>!me.combine[q.id]&&!me.proday[q.id]),have={};for(const id of me.board){const q=L.P[id];if(q)have[q.pos]=(have[q.pos]||0)+1;}
+ const picks=[];
+ for(let n=0;n<Math.min(4,left)&&pool.length;n++){let bi=0,bv=-1e9;pool.forEach((q,i)=>{const v=Math.random()*14+styleBonus(q,p.style)*1.5+(q.legend?6:0)-(have[q.pos]||0)*5+(q.pos==='K'?-12:0);if(v>bv){bv=v;bi=i;}});const q=pool.splice(bi,1)[0];have[q.pos]=(have[q.pos]||0)+1;picks.push(q);}
+ const sloppy=p.c==='scratchy',rows=[];
+ for(const q of picks){
+  ensureDev(L,q);me.tp[q.id]=3;
+  const res={},g={};ATTR.forEach((a,i)=>{if(POSW[q.pos][i]<=0)return;
+   if(a==='smt')res.smt=CB.smt(q.smt);
+   else if(a==='hnd'||a==='skl'){const cap=CB.level(q[a]),lv=Math.max(0,cap-(Math.random()<(sloppy?.6:.25)?1+(sloppy&&Math.random()<.4?1:0):0));res[a]=CB.fromLevel(lv);g[a==='hnd'?'h':'k']=lv;}
+   else res[a]=clamp(q[a]-Math.floor(Math.random()*(sloppy?11:4)),25,99);});
+  me.combine[q.id]=res;me.cg[q.id]=g;
+  const G2=scoutWorld(q,null,65,(Math.random()*2e9)|0),rec=[];let tries=0;
+  while(rec.length<PD_SNAPS&&tries++<40){const K=q.pos==='K',off=K?pk(['fg','fg','punt']):pk(SCOUTPLAYS[q.pos]),ball=K?(off==='punt'?35:pk([92,82,72,62])):PD_SPOTS[rec.length%PD_SPOTS.length],ev=scoutSnap(G2,off,G2.isDef?coachDef(G2,coachOf(0)):null,ball);if(ev.grade!=null)rec.push(snapPack(ev));}
+  me.proday[q.id]={n:G2.tally.n,l:scoutLine(q.pos,G2.tally),k:q.id,s:rec};
+  const W=scoutWin(q,me,SH.tid);rows.push({q:q,W:W});
+ }
+ // the board: everybody the coach has seen, best read first, leaning toward what the owner likes
+ const seen=Object.keys(me.combine).map(id=>L.P[id]).filter(q=>q&&q.tid<0).map(q=>{const W=scoutWin(q,me,SH.tid);return[q.id,(W.ovr[0]+W.ovr[1])/2+styleBonus(q,p.style)];}).sort((a,b)=>b[1]-a[1]);
+ me.board=seen.map(x=>x[0]);
+ petSave();
+ const lines=PETSAY[p.c].scout.slice().sort(()=>Math.random()-.5);
+ let h='<div class="card"><div class="lbl">'+PETCOACH[p.c].n.toUpperCase()+'\'S SCOUTING TRIP</div><div class="hd" style="text-align:left">"I went and looked at '+rows.length+' players."</div>';
+ rows.forEach((r,i)=>{h+='<div class="match" style="text-align:left">'+SPEMO[r.q.sp]+' <b style="display:inline;font-size:1em">'+esc(r.q.n)+'</b> · '+POSNAME[r.q.pos]+' · age '+r.q.age+'<br><span style="color:#ffcc02">Looks like a '+rng(r.W.ovr)+'.</span> <span class="dim">'+esc(lines[i%lines.length])+'</span></div>';});
+ h+='<div class="line">They are on my list now, best first. My list has <b>'+me.board.length+'</b> player'+(me.board.length===1?'':'s')+'. Anybody not on it, I pick by gut.</div>';
+ const l2=tryoutLimit()-tryoutsUsed(me);
+ h+='<div class="row">'+(l2>0?'<button class="big go" data-a="petscout">🔎 SEND COACH OUT AGAIN ('+Math.ceil(l2/4)+' trip'+(Math.ceil(l2/4)===1?'':'s')+' left)</button>':'')+'<button class="big alt" data-a="petback">BACK TO THE TEAM</button></div></div>';
+ SH.view='petscout';page(h);sfx('good');
+}
+// the coach's report on the last game this team played
+function petReport(){
+ const p=petMine(),tid=SH.tid;let last=null;
+ const all=[];(L.sched||[]).forEach((wk,i)=>wk.forEach(m=>{if(m&&m.r&&(m.h===tid||m.a===tid))all.push({m:m,lab:'Week '+(i+1)});}));
+ if(L.playoffs){for(const m of(L.playoffs.semis||[]))if(m&&m.r&&(m.h===tid||m.a===tid))all.push({m:m,lab:'the playoff semifinal'});const f=L.playoffs.final;if(f&&f.r&&(f.h===tid||f.a===tid))all.push({m:f,lab:'the Golden Egg Bowl'});}
+ if(!all.length)return null;last=all[all.length-1];
+ const m=last.m,us=m.h===tid?m.r[0]:m.r[1],th=m.h===tid?m.r[1]:m.r[0],opp=m.h===tid?m.a:m.h,d=us-th,k=d>=17?'bigwin':d>0?'win':d===0?'tie':d<=-17?'bigloss':'loss';
+ // one stable line per game, so it does not change every time the screen redraws
+ const arr=PETSAY[p.c][k],line=arr[Math.abs(Math.imul(us*31+th*17+opp*7+L.year,2654435761))%arr.length];
+ return{txt:'<b>'+last.lab+':</b> '+(d>0?'beat':d<0?'lost to':'tied')+' '+esc(T(opp).city)+', <b>'+us+' to '+th+'</b>.',line:line,d:d};
+}
+function petStanding(){const tid=SH.tid,me=L.T[tid],div=L.T.filter(t=>TEAMS[t.id].div===TEAMS[tid].div).sort((a,b)=>b.w-a.w||(b.pf-b.pa)-(a.pf-a.pa)),pos=div.findIndex(t=>t.id===tid)+1;return rec(me)+', '+['','1st','2nd','3rd','4th'][pos]+' of 4 in the division';}
+function petHub(){
+ SH.view='hub';const p=petMine(),tid=SH.tid,key=weekKey(L),tick=petTick(L),m=petMeters(p,L),co=PETCOACH[p.c],taps=p.tk===tick?p.taps:3,went=p.go===key;
+ const worst=['fed','rest','fire'].sort((a,b)=>m[a]-m[b])[0],mood=m[worst]<45?petSay(worst==='fed'?'hungry':worst==='rest'?'tired':'bored'):(m.fed>=75&&m.rest>=75&&m.fire>=75?petSay('happy'):null);
+ const bubble=PETFX&&PETFX.msg?PETFX.msg:(mood||petSay('hi'));
+ let h='<div class="card"><div class="lbl">'+chip(tid)+' '+esc(T(tid).city).toUpperCase()+' '+esc(T(tid).name).toUpperCase()+' · HEAD COACH: '+co.n.toUpperCase()+'</div>';
+ h+='<canvas id="petc" width="640" height="230" style="width:100%;border-radius:12px;display:block;background:#1d3a2a"></canvas>';
+ h+='<div id="petsay" class="match" style="text-align:left">💬 <b style="display:inline;font-size:1em">'+co.n+':</b> '+esc(bubble)+'</div>';
+ const bar=(lab,v,col)=>'<div class="bar"><span>'+lab+'</span><i style="width:'+v+'%;background:'+(v<45?'#ff7a5a':col)+'"></i><b>'+(v<45?'😟':v>=75?'😄':'🙂')+'</b></div>';
+ h+='<div class="bars">'+bar('FED',m.fed,'#ffcc02')+bar('RESTED',m.rest,'#7fd8ff')+bar('FIRED UP',m.fire,'#ff9de0')+'</div>';
+ h+='<div class="row"><button class="big" data-a="petcare" data-v="fed">🌽 FEED</button><button class="big" data-a="petcare" data-v="rest">😴 NAP</button><button class="big" data-a="petcare" data-v="fire">📣 PEP TALK</button></div>';
+ h+='<div class="dim">'+(taps>0?'You can do '+taps+' more of these this week. ':'That is all the fussing for this week. ')+'Fed teams catch better. Rested teams push harder. Fired-up teams get fewer flags.</div></div>';
+ // what is happening in the league right now, in plain words
+ h+='<div class="card">';
+ if(L.phase==='startup'||L.phase==='draft'){
+  const me=SH.mine,fresh=me.draftKey!==key,left=fresh?tryoutLimit():tryoutLimit()-tryoutsUsed(me),nb=fresh?0:(me.board||[]).length,trips=Math.ceil(left/4);
+  h+='<div class="lbl">'+(L.phase==='startup'?'THE BIG DRAFT · EVERY TEAM STARTS EMPTY':'ROOKIE DRAFT · YEAR '+L.year)+'</div><div class="line">'+(L.phase==='startup'?'Nobody has any players yet. All 256 go in one pool and the teams take turns picking. ':'New rookies are joining the league. ')+co.n+' does the picking. You can send your coach out to look at players first.</div>';
+  h+='<div class="line">Coach\'s list: <b>'+nb+' player'+(nb===1?'':'s')+' scouted</b>. You like: <b>'+PETSTYLE.find(x=>x[0]===p.style)[1]+'</b>.</div>';
+  h+='<div class="row">'+(trips>0&&!went?'<button class="big go" data-a="petscout">🔎 SEND COACH SCOUTING<span>'+trips+' trip'+(trips===1?'':'s')+' left · 4 players each</span></button>':'')+(went?'<button class="big alt" disabled>✓ COACH IS READY FOR THE DRAFT</button>':'<button class="big'+(trips>0?'':' go')+'" data-a="petgo">✅ COACH, GO DRAFT</button>')+'</div>';
+  h+='<div class="dim">'+(L.phase==='startup'?'The draft starts when the person with the crown 👑 says so.':'The draft runs when everybody is ready, or by tomorrow.')+' If you do nothing at all, your coach still drafts a whole team.</div>';
+  if(L.phase==='startup'&&iAmCommish())h+='<div class="row"><button class="big bad" data-a="shforce">🏈 RUN THE STARTUP DRAFT NOW</button></div><div class="note">You have the crown. Run it once everybody has joined.</div>';
+ }else if(L.phase==='season'||L.phase==='playoffs'){
+  const g=userGame(L),lab=L.phase==='season'?'WEEK '+(L.week+1)+' OF '+L.sched.length:(L.playoffs.round===0?'PLAYOFF SEMIFINAL':'THE GOLDEN EGG BOWL');
+  h+='<div class="lbl">'+lab+' · YEAR '+L.year+'</div><div class="line">You are <b>'+petStanding()+'</b>.</div>';
+  const r=petReport();if(r)h+='<div class="line">📋 '+r.txt+' <span class="dim">"'+esc(r.line)+'"</span></div>';
+  if(g&&!g.r){const opp=g.h===tid?g.a:g.h,dd=teamOvr(L,tid)-teamOvr(L,opp),oh=hname(opp);
+   h+='<div class="match">Next: '+(g.h===tid?'at home against':'away at')+' '+chip(opp)+' <b>'+esc(T(opp).city)+' '+esc(T(opp).name)+'</b><br><span class="dim">'+(dd>=3?'We are better than them.':dd<=-3?'They are better than us. Feed everybody.':'It should be close.')+(oh?' Their coach is '+esc(oh)+'.':'')+'</span></div>';
+   h+='<div class="row">'+(went?'<button class="big alt" disabled>🚌 THE TEAM IS ON THE BUS</button>':'<button class="big go" data-a="petgo">🏈 SEND THE TEAM OUT</button>')+'</div><div class="dim">'+(went?'The game is played when everybody in the league is ready.':'Tap when you are done fussing. If you forget, the bus leaves by itself tomorrow.')+'</div>';
+  }else h+='<div class="match">'+(L.phase==='playoffs'?'Our season is over. '+co.n+' is watching the playoffs and taking notes.':'No game for us this week.')+'</div>';
+  const w=waitingOn(L,SH.seats,Date.now());if(w.length)h+='<div class="line">⏳ Waiting on: <b>'+w.map(t=>esc(hname(t)||T(t).ab)+(t===tid?' (you)':'')).join(', ')+'</b></div>'+(iAmCommish()?'<div class="row"><button class="big bad" data-a="shforce">⏩ PLAY THE WEEK WITHOUT THEM</button></div>':'');
+ }
+ h+='<div class="row"><button class="big alt" data-a="shrefresh">🔄 CHECK FOR NEWS</button></div></div>';
+ h+=filmCard();
+ if(L.lastDraft&&L.week===0&&L.phase==='season'){const mine=L.lastDraft.filter(x=>x.tid===tid);if(mine.length)h+='<div class="card"><div class="lbl">THE TEAM '+co.n.toUpperCase()+' DRAFTED</div><div class="line">"'+esc(PETSAY[p.c].drafted)+'"</div>'+mine.slice(0,8).map(x=>'<div class="line">#'+x.pk+': <b>'+esc(x.n)+'</b>, '+POSNAME[x.pos]+(x.src==='board'?' <span class="st">SCOUTED</span>':'')+'</div>').join('')+(mine.length>8?'<div class="dim">…and '+(mine.length-8)+' more. See the Roster tab.</div>':'')+'</div>';}
+ if(L.news&&L.news.length)h+='<div class="card"><div class="lbl">AROUND THE LEAGUE</div>'+L.news.map(n=>'<div class="line">'+n+'</div>').join('')+'</div>';
+ if(L.phase==='startup')h+=leagueCard();
+ h+='<div class="card"><div class="lbl">FAMILY LEAGUE · '+esc(SH.meta.name||'').toUpperCase()+' · CODE '+SH.code+'</div><div class="row"><button class="big alt" data-a="petstylepick">🔁 CHANGE WHAT I LIKE</button><button class="big alt" data-a="petfull">🧠 I WANT TO COACH MYSELF</button></div><div class="dim">Coaching yourself opens the whole game: scouting, game plans, calling plays. You can hire a coach again later.</div></div>';
+ page(h+(L.phase==='startup'?'':tabs()+tabBody()));
+ petDraw();
+}
+function petDraw(){
+ const cv=$('petc');if(!cv)return;const g=cv.getContext('2d'),p=petMine();if(!p)return;
+ const m=petMeters(p,L),t=T(SH.tid),sad=Math.min(m.fed,m.rest,m.fire)<45,happy=m.fed>=75&&m.rest>=75&&m.fire>=75;
+ const loop=()=>{
+  if(!$('petc')||$('petc')!==cv||!petMine())return;fr++;const W=640,H=230;
+  const bg=g.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#2d6b45');bg.addColorStop(1,'#1d3a2a');g.fillStyle=bg;g.fillRect(0,0,W,H);
+  g.strokeStyle='rgba(255,255,255,.25)';g.lineWidth=2;for(let x=40;x<W;x+=80){g.beginPath();g.moveTo(x,150);g.lineTo(x-30,H);g.stroke();}
+  g.fillStyle='rgba(0,0,0,.18)';g.fillRect(0,150,W,3);
+  // the coach
+  const save=ctx;ctx=g;g.save();g.translate(110,196);g.scale(3,3);if(p.c==='barb')dBarb(0,0,fr,1,true);else dChicken(0,0,fr,1,true,false);g.restore();
+  // the team: a little flock in team colors
+  const n=7;for(let i=0;i<n;i++){const bx=300+i*46+(i%2)*8,by=178+(i%3)*10,hop=happy?Math.abs(Math.sin(fr*.12+i))*14:sad?0:Math.abs(Math.sin(fr*.05+i*2))*4;
+   g.fillStyle='rgba(0,0,0,.2)';g.beginPath();g.ellipse(bx,by+16,14,4,0,0,7);g.fill();
+   g.fillStyle=t.c1;g.strokeStyle='#1a1230';g.lineWidth=2.5;g.beginPath();g.arc(bx,by-hop,15,0,7);g.fill();g.stroke();
+   g.fillStyle=t.c2;g.fillRect(bx-15,by-hop-3,30,5);
+   g.fillStyle='#1a1230';g.beginPath();g.arc(bx-5,by-hop-5,2,0,7);g.arc(bx+5,by-hop-5,2,0,7);g.fill();
+   g.strokeStyle='#1a1230';g.lineWidth=2;g.beginPath();if(sad)g.arc(bx,by-hop+8,4,3.4,6);else g.arc(bx,by-hop+3,4,.3,2.8);g.stroke();
+   g.fillStyle='#ff9d3c';g.beginPath();g.moveTo(bx-3,by-hop);g.lineTo(bx+3,by-hop);g.lineTo(bx,by-hop+4);g.fill();
+   if(m.rest<45&&i%2===0){g.font='14px serif';g.fillText('💤',bx+10,by-hop-18-Math.sin(fr*.06+i)*3);}
+   if(m.fed<45&&i%2===1){g.font='13px serif';g.fillText('🌽?',bx-6,by-hop-22);}
+  }
+  g.font='15px '+FF;g.fillStyle='#fff';g.textAlign='center';g.fillText(happy?'The team is bouncing off the walls.':sad?'The team is moping.':'The team is doing okay.',460,40);g.textAlign='left';
+  if(PETFX){PETFX.t++;if(PETFX.icon){g.font='40px serif';g.globalAlpha=Math.max(0,1-PETFX.t/70);for(let i=0;i<5;i++)g.fillText(PETFX.icon,290+i*66,130-PETFX.t*1.2+Math.sin(i+PETFX.t*.2)*6);g.globalAlpha=1;}if(PETFX.t>240)PETFX=null;}
+  ctx=save;requestAnimationFrame(loop);
+ };
+ requestAnimationFrame(loop);
+}
+function petAct(a,v){
+ if(a==='pethire')petChoose(1);
+ else if(a==='petback0')petChoose(0);
+ else if(a==='petcoach')petChoose(2,v);
+ else if(a==='petstyle'){const i=v.indexOf(':');const p=petMine();if(p&&SH.view==='petpick'&&p.c===v.slice(0,i)&&p.asked){p.style=v.slice(i+1);delete p.asked;PETFX={t:0,msg:PETSAY[p.c].style[p.style]};petSave();hub();}else petHire(v.slice(0,i),v.slice(i+1));}
+ else if(a==='petstylepick'){const p=petMine();if(p){p.asked=1;petChoose(2,p.c);}}
+ else if(a==='petfull'){const m=SH.mine;m.mode='full';if(m.pet)m.pet.on=false;petSave();applySeats(L,SH.seats);hub();}
+ else if(a==='petcare')petCare(v);
+ else if(a==='petgo')petGo();
+ else if(a==='petscout')petScout();
+ else if(a==='petback')hub();
+ else if(a==='shpet')petChoose(SH.mine.pet?0:0);
+ else return false;
+ return true;
+}
+
+// ══════════════════════════════════════════════════════════════
+// FLING IT. A way to play a game with a slingshot instead of a playbook.
+// The quiet plays are played for you (like Big Moments). On every big play your coach picks the call
+// and you fling: your runner through their wall, the ball to your receiver, the kick through the posts,
+// or your tackler at their ball carrier. How well you fling decides how lucky the real play gets.
+// The player's real ratings change the fling: Speed is launch power, Strength is how many he can plow
+// through, Hands is how big the catching target is, Smarts is how many aiming dots you get.
+// The play that comes out is still a real play from the real engine, so stats and scores stay football.
+// ══════════════════════════════════════════════════════════════
+let FL=null;
+const sB=t=>'<span style="color:#c8502e;font-family:\'Fredoka One\',cursive">'+t+'</span>';   // bold inside the caption box
+const FLG={gx:0,gy:.30,ground:302,sx:112,sy:236,maxDrag:92};
+function flGrade(ev,o){const f=ev.flags||{};let g=ev.yards||0;if(f.td)g+=ev.scored===o?20:-25;if(f.int)g-=20;if(f.lost)g-=18;if(f.fg)g+=12;else if(OFF[ev.off]&&OFF[ev.off].k==='fg')g-=8;if(f.safety)g-=15;if(f.block)g-=15;if(f.sack)g-=3;return g;}
+// seven possible versions of this snap; the fling picks how far up the list you get
+function flResolve(off,def,q,mine){
+ const base=JSON.stringify(G),o=G.poss,c=[];
+ for(let i=0;i<7;i++){const g=JSON.parse(base);g.R.s=(g.R.s^Math.imul(i+1,0x9E3779B1))|0;const ev=playDown(g,off,def);c.push({g:g,ev:ev,v:flGrade(ev,o)});}
+ c.sort((a,b)=>a.v-b.v);
+ const pct=.22+.62*clamp(q,0,1),idx=clamp(Math.round((mine?pct:1-pct)*6),0,6);
+ G=c[idx].g;return c[idx].ev;
+}
+// The pieces are the chalkboard's own: an O for the offense, an X for the defense, in team colors.
+function flBird(g,x,y,r,c1,c2,mad,spin,kind,emo){
+ g.save();g.translate(x,y);g.rotate(spin||0);
+ if(kind==='ball'){g.fillStyle='#b5651d';g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.ellipse(0,0,r*1.15,r*.72,0,0,7);g.fill();g.stroke();g.beginPath();g.moveTo(-r*.5,0);g.lineTo(r*.5,0);g.stroke();g.restore();return;}
+ g.fillStyle=kind==='x'?'#e9edf5':'#16291e';g.strokeStyle=c1;g.lineWidth=4;g.beginPath();g.arc(0,0,r,0,7);g.fill();g.stroke();
+ if(kind==='x'){g.strokeStyle=c1;g.lineWidth=4.5;g.lineCap='round';g.beginPath();g.moveTo(-r*.48,-r*.48);g.lineTo(r*.48,r*.48);g.moveTo(r*.48,-r*.48);g.lineTo(-r*.48,r*.48);g.stroke();}
+ else if(emo){g.font=Math.round(r*1.25)+'px serif';g.textAlign='center';g.textBaseline='middle';g.fillText(emo,0,1);g.textBaseline='alphabetic';}
+ else{g.font=Math.round(r*1.1)+'px '+FF;g.fillStyle=c1;g.textAlign='center';g.fillText('O',0,r*.38);}
+ g.restore();
+}
+function flingStart(mine,msg,forceOff){
+ const o=G.poss,d=1-o,UO=G.u[o],UD=G.u[d],us=T(G.tid[GM.us]),them=T(G.tid[1-GM.us]);
+ let off=forceOff||(mine?coachOff(G,coachOf(G.tid[o])):GM.aiOff||coachOff(G,coachOf(G.tid[o])));
+ if(GM.mode==='half'&&!forceOff){let n=0;while(OFF[off].k!=='run'&&OFF[off].k!=='pass'&&n++<20)off=coachOff(G,coachOf(G.tid[o]));if(OFF[off].k!=='run'&&OFF[off].k!=='pass')off='dive';}   // a half-at-a-time moment is always something to fling at
+ const def=mine?aiDef(G,off):coachDef(G,coachOf(G.tid[d])),O=OFF[off];
+ GM.aiOff=null;
+ // plays with nothing to fling at: punts, kneels and the other team's kicks just happen
+ const auto=O.k==='punt'||O.k==='kneel'||(!mine&&(O.k==='fg'||O.st));
+ if(auto){say(mine?'YOUR BALL':'THEIR BALL',(msg?msg+'<br>':'')+'Coach calls: '+sB(O.n)+'.');$('panel').innerHTML='';GM.timer=setTimeout(()=>{if(GM&&G&&!G.over)flingPlay(off,mine?def:coachST(G,off,coachOf(G.tid[d]))||def,.5,mine);},900);return;}
+ const kind=!mine?'def':O.k==='fg'||off==='fakefg'?'fg':O.k==='pass'?'pass':'run';
+ let who,pw,pierce=3,rad=30,dots=7,targets=[],star=null,label='';
+ const blk=(x,y,t)=>({x:x,y:y,vx:0,vy:0,rot:0,alive:true,t:t||'x',bob:Math.random()*6});
+ if(kind==='run'){who=off==='sneak'?UO.QB:UO.RB;pw=.86+(who.spd-40)*.0045;pierce=who.str<62?2:who.str<76?3:who.str<90?4:5;
+  const str=(UD.dlRun+UD.lbR)/2,n=str<66?5:str<74?6:7,cols=[[370,3],[414,2],[470,n-5]];
+  for(const c of cols)for(let i=0;i<c[1];i++)targets.push(blk(c[0]+(i%2)*6,FLG.ground-17-i*34));
+  label='Fling '+sB(esc(nm(who)))+' through their wall. He can plow through '+sB(pierce)+'.';}
+ else if(kind==='pass'){who=UO.QB;const slot=wpick(G.R,O.tg),rc=UO[slot]||UO.WR1,deep=!!O.deep;pw=.9+(who.str-40)*.004;rad=20+(rc.hnd-40)*.32;
+  star={x:deep?520:O.dep>8?450:380,y:deep?150:190,r:rad,who:rc,bob:0,amp:26-(rc.skl-40)*.2,catch:true};
+  const nd=def==='prevent'||def==='pass'||def==='double'?3:2;for(let i=0;i<nd;i++)targets.push(Object.assign(blk(star.x-70-i*52+(i?14:0),FLG.ground-60-i*46),{hover:true}));
+  FL_slot=slot;label='Throw it to '+sB(esc(nm(rc)))+' (the gold ring). Do not hit a defender on the way.';}
+ else if(kind==='fg'){who=UO.K;const dist=100-G.ball+17;pw=.82+(who.skl-40)*.0052;star={post:true,x:330+Math.min(250,dist*4.2),top:96,bar:206,dist:dist};
+  targets.push(Object.assign(blk(250,FLG.ground-18),{hover:false}),Object.assign(blk(250,FLG.ground-52),{hover:false}));
+  label=sB(dist+'-yard field goal.')+' Kick it over the bar and between the tops of the posts.';}
+ else{const rush=O.k==='pass';who=rush?UD.dl.slice().sort((a,b)=>rushV(b)-rushV(a))[0]:UD.lb[1]||UD.lb[0];pw=.86+(who.spd-40)*.0045;pierce=who.str<62?1:who.str<80?2:3;
+  const car=rush?UO.QB:UO.RB,bl=(UO.olR<66?2:UO.olR<76?3:4);
+  for(let i=0;i<bl;i++)targets.push(blk(360+(i%2)*46,FLG.ground-17-Math.floor(i/2)*34-(i%2)*8,'o'));
+  star={x:rush?480:500,y:FLG.ground-22,r:22,who:car,bob:0,amp:rush?10:22,carrier:true};
+  label='Fling '+sB(esc(nm(who)))+' at their '+(rush?'quarterback':'runner')+' (the gold ring). Blockers are in the way.';}
+ dots=4+Math.round(clamp(((who.smt||60)-40)/8,0,7));
+ FL={mine:mine,off:off,def:def,kind:kind,ph:'aim',who:who,pw:pw,pierce:pierce,left:pierce,dots:dots,targets:targets,star:star,knocked:0,total:targets.length,hit:false,tipped:false,boost:false,
+  p:{x:FLG.sx,y:FLG.sy,vx:0,vy:0,rot:0},drag:null,t:0,doneT:0,q:0,c1:mine?us.c1:us.c1,c2:mine?us.c2:us.c2,o1:them.c1,o2:them.c2,trail:[],msg:''};
+ say(mine?'YOUR BALL · '+ord(G.down)+' & '+(G.ball+G.dist>=100?'GOAL':G.dist):'THEIR BALL · '+ord(G.down)+' & '+(G.ball+G.dist>=100?'GOAL':G.dist),(msg?msg+'<br>':'')+'Coach calls: '+sB((mine?O.n:defName(def)))+'. '+label);
+ $('panel').innerHTML='<div class="row"><button class="big alt" data-a="flskip">🧠 LET COACH DO THIS ONE</button></div><div class="dim">Drag back anywhere on the field and let go. Tap once while it is flying for a <b>ZOOM</b>.</div>';
+ const pos=e=>{const r=C.getBoundingClientRect();return{x:(e.clientX-r.left)*640/r.width,y:(e.clientY-r.top)*360/r.height};};
+ C.onpointerdown=e=>{if(!FL)return;e.preventDefault();if(FL.ph==='aim'){FL.drag={o:pos(e),c:pos(e)};try{C.setPointerCapture(e.pointerId);}catch(x){}}else if(FL.ph==='fly'&&!FL.boost&&FL.kind!=='fg'){FL.boost=true;FL.p.vx*=1.4;FL.p.vy*=.75;FL.msg='ZOOM!';FL.msgT=40;sfx('good');}};
+ C.onpointermove=e=>{if(FL&&FL.drag&&FL.ph==='aim')FL.drag.c=pos(e);};
+ C.onpointerup=C.onpointercancel=e=>{if(!FL||!FL.drag||FL.ph!=='aim')return;const v=flVel();FL.drag=null;if(Math.hypot(v.x,v.y)<3)return;FL.p.vx=v.x;FL.p.vy=v.y;FL.ph='fly';sfx('snap');};
+ C.style.touchAction='none';
+ requestAnimationFrame(flingLoop);
+}
+let FL_slot=null;
+function flVel(){if(!FL.drag)return{x:0,y:0};let dx=FL.drag.o.x-FL.drag.c.x,dy=FL.drag.o.y-FL.drag.c.y;const l=Math.hypot(dx,dy);if(l>FLG.maxDrag){dx*=FLG.maxDrag/l;dy*=FLG.maxDrag/l;}if(dx<0)dx=0;return{x:dx*.158*FL.pw,y:dy*.158*FL.pw};}
+function flEnd(q,why){if(FL.ph==='done')return;FL.ph='done';FL.q=clamp(q,0,1);FL.doneT=0;FL.why=why;sfx(q>=.66?'good':q<.34?'bad':'tap');}
+function flingLoop(){
+ if(!FL||!$('c')||!GM){return;}
+ const g=ctx,F=FL,P=F.p;F.t++;fr++;
+ // ── move things ──
+ if(F.star&&!F.star.post){F.star.bob=Math.sin(F.t*.045)*F.star.amp;}
+ for(const b of F.targets){if(b.alive){if(b.hover)b.oy=Math.sin(F.t*.06+b.bob)*18;}else{b.vy+=FLG.gy;b.x+=b.vx;b.y+=b.vy;b.rot+=.25;
+   for(const c of F.targets)if(c.alive&&!c.hover&&Math.hypot(c.x-b.x,c.y-b.y)<26&&b.y<FLG.ground){c.alive=false;c.vx=b.vx*.6+1;c.vy=-3;F.knocked++;sfx('tap');}}}
+ if(F.ph==='fly'){
+  P.vy+=FLG.gy;P.x+=P.vx;P.y+=P.vy;P.rot+=.2;if(F.t%2===0)F.trail.push([P.x,P.y]);
+  for(const b of F.targets){if(!b.alive)continue;const by=b.y+(b.oy||0);if(Math.hypot(b.x-P.x,by-P.y)<28){
+    if(F.kind==='pass'){b.alive=false;b.vx=P.vx*.3;b.vy=-4;F.tipped=true;P.vx*=.3;P.vy=-3;flEnd(.06,'Tipped by a defender!');break;}
+    if(F.kind==='fg'){b.alive=false;b.vx=3;b.vy=-5;P.vx*=.45;P.vy=-Math.abs(P.vy)*.4;F.tipped=true;continue;}
+    b.alive=false;b.vx=P.vx*.7+1;b.vy=-4-Math.random()*3;F.knocked++;F.left--;sfx('tap');
+    if(F.left<=0){P.vx*=-.25;P.vy=-3;}else{P.vx*=.74;P.vy*=.8;}}}
+  const S=F.star;
+  if(S&&S.post){if(P.x>=S.x&&P.x-P.vx<S.x){if(P.y<S.bar&&P.y>S.top)flEnd(F.tipped?.5:1,'IT IS GOOD!');else flEnd(P.y>=S.bar?.12:.3,P.y>=S.bar?'Under the bar.':'Over the top of the posts.');}}
+  else if(S&&F.ph==='fly'){const sy=S.y+S.bob,dd=Math.hypot(S.x-P.x,sy-P.y);
+   if(S.catch){if(dd<S.r+6)flEnd(1,'CAUGHT!');}
+   else if(S.carrier&&dd<S.r+13){F.hit=true;flEnd(1,'GOT HIM!');}}
+  if(F.ph==='fly'&&(P.y>=FLG.ground-10||P.x>660||P.x<-20)){
+   P.y=Math.min(P.y,FLG.ground-10);
+   if(F.kind==='run'){const through=P.x>490&&F.left>0;flEnd(Math.min(1,F.knocked/4)*.72+(through?.28:0),F.knocked>=4?'FLATTENED THEM!':F.knocked?'Knocked down '+F.knocked+'.':'Missed everybody.');}
+   else if(F.kind==='pass'){const S2=F.star,dd=Math.hypot(S2.x-P.x,(S2.y+S2.bob)-P.y);flEnd(dd<S2.r*2.6?.5:dd<S2.r*4.5?.3:.12,dd<S2.r*2.6?'Close. He had to stretch.':'Nobody home.');}
+   else if(F.kind==='fg')flEnd(.1,'Short.');
+   else flEnd(Math.min(.62,.12+F.knocked*.2),F.knocked?'Knocked '+F.knocked+' blocker'+(F.knocked>1?'s':'')+' over.':'Missed.');
+  }
+ }
+ if(F.ph==='done'){F.doneT++;P.vy+=FLG.gy;P.x+=P.vx*.5;P.y=Math.min(FLG.ground-10,P.y+P.vy);if(F.doneT>78){const q=F.q,off=F.off,def=F.def,mine=F.mine;C.onpointerdown=()=>{if(GM&&GM.anim)GM.anim.skip=true;};C.onpointermove=C.onpointerup=C.onpointercancel=null;FL=null;if(GM.mode==='half')return hvDie(q);return flingPlay(off,def,q,mine);}}
+ // ── draw ──
+ const sky=g.createLinearGradient(0,0,0,360);sky.addColorStop(0,'#7ec8f2');sky.addColorStop(.7,'#d7efff');g.fillStyle=sky;g.fillRect(0,0,640,360);
+ g.fillStyle='#8fa7c0';g.fillRect(0,196,640,40);for(let i=0;i<64;i++){g.fillStyle=['#ffcc02','#ff8f6b','#fff','#7fd8ff'][i%4];g.beginPath();g.arc(8+i*10,206+(i%3)*8+Math.sin(F.t*.1+i)*1.5,3.4,0,7);g.fill();}
+ g.fillStyle='#3d8a52';g.fillRect(0,FLG.ground,640,60);g.fillStyle='#2f6f41';g.fillRect(0,FLG.ground,640,5);for(let x=30;x<640;x+=60){g.fillStyle='rgba(255,255,255,.35)';g.fillRect(x,FLG.ground+8,3,50);}
+ const S=F.star;
+ if(S&&S.post){g.strokeStyle='#ffe14a';g.lineWidth=7;g.beginPath();g.moveTo(S.x,FLG.ground);g.lineTo(S.x,S.bar);g.stroke();g.lineWidth=5;g.beginPath();g.moveTo(S.x,S.bar);g.lineTo(S.x,S.top);g.stroke();g.fillStyle='rgba(255,225,74,.25)';g.fillRect(S.x-4,S.top,8,S.bar-S.top);g.font='12px '+FF;g.fillStyle='#1a1230';g.textAlign='center';g.fillText('OVER THE BAR',S.x,S.bar+16);g.fillText('▲',S.x,S.bar-6);}
+ if(S&&!S.post){const sy=S.y+S.bob;g.strokeStyle='#ffcc02';g.lineWidth=4;g.setLineDash([6,4]);g.beginPath();g.arc(S.x,sy,S.r+6,0,7);g.stroke();g.setLineDash([]);
+  if(S.catch){flBird(g,S.x,sy+4,15,F.c1,F.c2,false,0,'o',SPEMO[S.who.sp]);g.font='11px '+FF;g.fillStyle='#1a1230';g.textAlign='center';g.fillText(nm(S.who).split(' ')[0],S.x,sy-S.r-12);}
+  else{flBird(g,S.x,sy,16,F.o1,F.o2,false,0,'o',SPEMO[S.who.sp]);flBird(g,S.x+12,sy+4,7,0,0,false,.4,'ball');g.font='11px '+FF;g.fillStyle='#1a1230';g.textAlign='center';g.fillText(nm(S.who).split(' ')[0],S.x,sy-S.r-12);}}
+ for(const b of F.targets){const by=b.y+(b.alive?(b.oy||0):0);if(by>380)continue;flBird(g,b.x,by,16,F.o1,F.o2,false,b.rot,b.t==='o'?'o':'x');}
+ // the sling
+ g.strokeStyle='#6a4526';g.lineWidth=9;g.lineCap='round';g.beginPath();g.moveTo(FLG.sx,FLG.ground);g.lineTo(FLG.sx,FLG.sy+22);g.moveTo(FLG.sx,FLG.sy+22);g.lineTo(FLG.sx-14,FLG.sy-8);g.moveTo(FLG.sx,FLG.sy+22);g.lineTo(FLG.sx+14,FLG.sy-8);g.stroke();
+ let px=P.x,py=P.y;
+ if(F.ph==='aim'){if(F.drag){let dx=F.drag.c.x-F.drag.o.x,dy=F.drag.c.y-F.drag.o.y;const l=Math.hypot(dx,dy);if(l>FLG.maxDrag){dx*=FLG.maxDrag/l;dy*=FLG.maxDrag/l;}if(dx>0)dx=0;px=FLG.sx+dx;py=FLG.sy+dy;
+   const v=flVel();let tx=px,ty=py,vx=v.x,vy=v.y;g.fillStyle='rgba(26,18,48,.55)';for(let i=0;i<F.dots;i++){for(let k=0;k<5;k++){vy+=FLG.gy;tx+=vx;ty+=vy;}g.beginPath();g.arc(tx,ty,4-i*.2,0,7);g.fill();}}
+  else{py=FLG.sy+Math.sin(F.t*.08)*2;if(F.t%120<70){g.font='14px '+FF;g.fillStyle='#1a1230';g.textAlign='center';g.fillText('◀ drag back, then let go',FLG.sx+70,FLG.sy-42);}}
+  g.strokeStyle='#3a2414';g.lineWidth=4;g.beginPath();g.moveTo(FLG.sx-14,FLG.sy-8);g.lineTo(px,py);g.lineTo(FLG.sx+14,FLG.sy-8);g.stroke();}
+ g.fillStyle='rgba(255,255,255,.7)';for(const t of F.trail){g.beginPath();g.arc(t[0],t[1],2.4,0,7);g.fill();}
+ const isBall=F.kind==='pass'||F.kind==='fg';flBird(g,px,py,isBall?10:15,F.c1,F.c2,false,F.ph==='aim'?0:P.rot,isBall?'ball':F.kind==='def'?'x':'o',SPEMO[F.who.sp]);
+ if(F.kind==='pass'||F.kind==='fg'){flBird(g,FLG.sx-46,FLG.ground-16,15,F.c1,F.c2,false,0,'o',SPEMO[F.who.sp]);}
+ g.textAlign='left';g.font='13px '+FF;g.fillStyle='#1a1230';g.fillText(nm(F.who)+(F.kind==='run'||F.kind==='def'?' · plows through '+F.pierce:''),12,22);
+ g.textAlign='right';g.fillText(F.kind==='run'?'knocked down: '+F.knocked:F.kind==='def'?'blockers down: '+F.knocked:'',628,22);
+ if(F.msgT>0){F.msgT--;g.font='26px '+FF;g.textAlign='center';g.fillStyle='#ff5a3c';g.fillText(F.msg,P.x,P.y-24);}
+ if(F.ph==='done'){const st=F.q>=.85?3:F.q>=.5?2:F.q>=.25?1:0;g.fillStyle='rgba(11,18,32,.55)';g.fillRect(0,110,640,92);g.textAlign='center';g.font='30px '+FF;g.fillStyle='#fff';g.fillText(F.why||'',320,148);g.font='30px serif';g.fillText('⭐'.repeat(st)+'☆'.repeat(3-st),320,188);}
+ g.textAlign='left';
+ requestAnimationFrame(flingLoop);
+}
+// run the real play, picked by how good the fling was, and show it on the chalkboard
+function flingPlay(off,def,q,mine){
+ if(!G||!GM||G.over)return;const o=G.poss,pre={ball:G.ball,poss:o,dist:G.dist};
+ const ev=flResolve(off,def,q,mine);
+ GM.busy=true;$('panel').innerHTML='<div class="note">What really happened: <b>'+(OFF[off].k==='fake'?'A fake!':OFF[off].n)+'</b> against <b>'+defName(ev.def||def)+'</b> &nbsp;<span class="dim">(tap the field to skip)</span></div>';
+ say(T(G.tid[o]).ab,'…');
+ animate(ev,pre,()=>{
+  if(!GM)return;GM.busy=false;GM.last=ev.text+(ev.after.length?' '+ev.after.join(' '):'');
+  if(ev.flags.td||ev.flags.fg||ev.flags.safety)sfx(ev.scored===GM.us?'td':'bad');
+  nextSnap();
+ });
+}
+function flingAct(a){if(a==='flskip'&&FL){const off=FL.off,def=FL.def,mine=FL.mine;C.onpointerdown=()=>{if(GM&&GM.anim)GM.anim.skip=true;};C.onpointermove=C.onpointerup=C.onpointercancel=null;FL=null;if(GM.mode==='half')hvDie(.5);else flingPlay(off,def,.5,mine);return true;}return false;}
+
+// ══════════════════════════════════════════════════════════════
+// COACH AGAINST COACH, A HALF AT A TIME (the screens).
+// You play your half whenever you like, in the style you like:
+//   🧠 CLASSIC  you call the play (or the defense) and are graded on how good the call was
+//   🐥 FLING    you slingshot it, and are graded on the fling
+//   🎲 COACH    your coach handles it and rolls the dice for you
+// Twelve moments a half: six on offense, six on defense, against the other coach's real team.
+// The grades are saved as dice in your seat. When both coaches are in, the real half is played.
+// ══════════════════════════════════════════════════════════════
+let HV=null;
+const HV_SITS=[
+ {o:[{d:3,t:4,b:42},{d:1,t:10,b:28},{d:3,t:8,b:55},{d:2,t:5,b:68},{d:1,t:6,b:94},{d:4,t:5,b:70,fg:1}],d:[{d:3,t:3,b:48},{d:1,t:10,b:32},{d:3,t:9,b:60},{d:2,t:6,b:74},{d:1,t:5,b:95},{d:3,t:1,b:66}]},
+ {o:[{d:3,t:2,b:35},{d:2,t:8,b:50},{d:3,t:10,b:62},{d:1,t:10,b:76},{d:2,t:3,b:97},{d:4,t:7,b:64,fg:1}],d:[{d:3,t:6,b:44},{d:2,t:10,b:38},{d:3,t:4,b:70},{d:1,t:10,b:82},{d:2,t:2,b:98},{d:3,t:12,b:52}]}
+];
+const HV_STYLE={classic:'🧠 CLASSIC',fling:'🐥 FLING',coach:'🎲 COACH ROLLS'};
+const hvMine=()=>{const k=weekKey(L),m=SH.mine;if(!m.hv||m.hv.key!==k)m.hv={key:k};return m.hv;};
+const hvStars=q=>{const n=q>=.8?3:q>=.5?2:q>=.25?1:0;return'⭐'.repeat(n)+'☆'.repeat(3-n);};
+function hvPick(half){
+ const m=userGame(L),opp=m.h===L.user?m.a:m.h;SH.view='hvpick';
+ let h='<div class="card"><div class="lbl">'+(half===1?'FIRST':'SECOND')+' HALF · '+chip(L.user)+' vs '+chip(opp)+'</div><div class="hd" style="text-align:left">How do you want to play this half?</div>';
+ h+='<div class="line">Twelve moments: six with the ball, six without. '+esc(hname(opp)||'The other coach')+' plays their half whenever they like, in whatever way they like. Then the real half is played from both.</div>';
+ h+='<div class="row"><button class="big go" data-a="hvgo" data-v="'+half+':classic">🧠 CLASSIC<span>You call the plays. You are graded on how good each call was.</span></button></div>';
+ h+='<div class="row"><button class="big" data-a="hvgo" data-v="'+half+':fling">🐥 FLING IT<span>Slingshot every moment. You are graded on the fling.</span></button></div>';
+ h+='<div class="row"><button class="big alt" data-a="hvgo" data-v="'+half+':coach">🎲 LET MY COACH ROLL<span>No playing. Your coach rolls average dice for you.</span></button><button class="big alt" data-a="hvquit">◀ BACK</button></div></div>';
+ page(h);
+}
+function hvStart(half,style){
+ const m=userGame(L);if(!m||m.r)return hub();
+ if(style==='coach'){const r=()=>[0,1,2,3,4,5].map(()=>+(0.38+Math.random()*.24).toFixed(2));hvMine()['h'+half]={o:r(),d:r(),s:'coach'};shPutSeat().then(()=>shRefresh());return hub();}
+ const side=m.h===L.user?0:1,S=HV_SITS[half-1],list=[];for(let i=0;i<6;i++){list.push({k:'o',s:S.o[i]});list.push({k:'d',s:S.d[i]});}
+ HV={half:half,style:style,list:list,i:0,o:[],d:[],side:side,m:m};SH.view='half';
+ G=newGame(L,m.h,m.a,(Math.random()*2e9)|0,{});GM={mode:'half',m:m,us:side,busy:false,ticker:[],last:'',anim:null,paused:false};
+ page('<div id="sb"></div><canvas id="c" width="640" height="360"></canvas><div id="say"></div><div id="panel"></div>');
+ C=$('c');ctx=C.getContext('2d');C.onpointerdown=()=>{if(GM&&GM.anim)GM.anim.skip=true;};
+ sfx('whistle');hvNext();
+}
+function hvHead(){const x=HV.list[HV.i];$('sb').innerHTML='<div class="sbm" style="flex:1;text-align:center"><div>'+(HV.half===1?'FIRST':'SECOND')+' HALF · '+HV_STYLE[HV.style]+' · moment '+Math.min(HV.i+1,12)+' of 12</div><div class="dd">'+(x?(x.k==='o'?'YOUR BALL':'THEIR BALL')+' · '+ord(G.down)+' & '+(G.ball+G.dist>=100?'GOAL':G.dist)+' at '+spot(G.ball,G.poss):'')+'</div></div>';}
+function hvNext(){
+ if(!HV)return;if(HV.i>=HV.list.length)return hvDone();
+ const x=HV.list[HV.i],mine=x.k==='o',s=x.s;
+ G.poss=mine?HV.side:1-HV.side;G.ball=s.b;G.down=s.d;G.dist=Math.min(s.t,100-s.b);G.q=2;G.clock=400;G.sc=[0,0];G.over=false;G.ot=false;G.kick=false;G.pendingHalf=null;G.to=[3,3];
+ GM.aiOff=null;hvHead();
+ const msg=HV.last||'';HV.last='';
+ if(HV.style==='fling')return flingStart(mine,msg,s.fg?'fg':null);
+ // classic: the other coach's call is hidden; you make yours
+ const opp=G.tid[1-HV.side];
+ if(mine){HV.other=aiDef(G,s.fg?'fg':'dive');}else{let o=coachOff(G,coachOf(opp)),n=0;while((OFF[o].k!=='run'&&OFF[o].k!=='pass')&&n++<20)o=coachOff(G,coachOf(opp));if(OFF[o].k!=='run'&&OFF[o].k!=='pass')o='dive';HV.other=o;}
+ drawSet();
+ const b=(k,o)=>'<button class="pb'+(o.k==='pass'?' ps':o.k==='run'?' rn':'')+'" data-a="hvcall" data-v="'+k+'">'+o.n+'<span>'+o.d+'</span></button>';
+ let h='';
+ if(mine&&s.fg)h='<div class="pl">FOURTH DOWN</div><div class="pg">'+b('fg',OFF.fg)+b('slant',OFF.slant)+b('dive',OFF.dive)+b('post',OFF.post)+'</div>';
+ else if(mine)h='<div class="pl">RUN</div><div class="pg">'+['dive','tackle','sweep','draw','counter'].map(k=>b(k,OFF[k])).join('')+'</div><div class="pl">PASS</div><div class="pg">'+['slant','out','curl','screen','post','bomb','pa'].map(k=>b(k,OFF[k])).join('')+'</div>';
+ else h='<div class="pl">YOUR DEFENSE</div><div class="pg">'+DEFKEYS.map(k=>b(k,DEF[k])).join('')+'</div>';
+ $('panel').innerHTML=h;
+ say(mine?'YOUR BALL':'THEIR BALL',(msg?msg+'<br>':'')+(mine?'Call a play. You are graded on how good the call is against what they line up in.':'Pick a defense. You are graded on how well it stops what they run.'));
+}
+// how good was that call? Try every choice a few dozen times against what the other side really did.
+function hvGrade(call,mine){
+ const opts=mine?(HV.list[HV.i].s.fg?['fg','slant','dive','post']:['dive','tackle','sweep','draw','counter','slant','out','curl','screen','post','bomb','pa']):DEFKEYS,base=JSON.stringify(G),o=G.poss,res={};
+ for(const k of opts){let t=0;for(let i=0;i<22;i++){const g=JSON.parse(base);g.R.s=(g.R.s^Math.imul(i+1,0x9E3779B1))|0;const ev=mine?playDown(g,k,HV.other):playDown(g,HV.other,k);let v=luckGrade(ev,o);if(ev.flags.fd)v+=6;t+=v;}res[k]=t/22;}
+ const vals=opts.map(k=>res[k]),mn=Math.min.apply(null,vals),mx=Math.max.apply(null,vals),best=opts[vals.indexOf(mine?mx:mn)];
+ const q=mx-mn<.01?.5:mine?(res[call]-mn)/(mx-mn):(mx-res[call])/(mx-mn);
+ return{q:clamp(q,0,1),best:best};
+}
+function hvCall(v){
+ if(!HV||!GM||GM.busy||HV.style!=='classic')return;const x=HV.list[HV.i],mine=x.k==='o';
+ if(mine?!OFF[v]:!DEF[v])return;
+ const r=hvGrade(v,mine),off=mine?v:HV.other,def=mine?HV.other:v,pre={ball:G.ball,poss:G.poss,dist:G.dist};
+ const g2=JSON.parse(JSON.stringify(G)),ev=playDown(g2,off,def);          // one showing of the play, for the chalkboard
+ GM.busy=true;$('panel').innerHTML='<div class="note">Offense: <b>'+OFF[off].n+'</b> &nbsp;·&nbsp; Defense: <b>'+defName(ev.def||def)+'</b> &nbsp;<span class="dim">(tap the field to skip)</span></div>';say('','…');sfx('snap');
+ animate(ev,pre,()=>{if(!HV)return;GM.busy=false;
+  const bn=mine?OFF[r.best].n:DEF[r.best].n,same=r.best===v;
+  hvDie(r.q,sB('Call grade: '+hvStars(r.q))+' '+(same?'That was the best call you had.':'The best call there was '+sB(bn)+'.')+' <span style="opacity:.7">'+esc(ev.text)+'</span>');});
+}
+function hvDie(q,line){
+ if(!HV)return;const x=HV.list[HV.i];HV[x.k].push(+clamp(q,0,1).toFixed(2));HV.last=line||sB('Fling grade: '+hvStars(q));HV.i++;
+ sfx(q>=.66?'good':q<.3?'bad':'tap');hvNext();
+}
+function hvDone(){
+ const hv=hvMine(),avg=a=>a.reduce((s,x)=>s+x,0)/Math.max(1,a.length);hv['h'+HV.half]={o:HV.o,d:HV.d,s:HV.style};
+ const ao=avg(HV.o),ad=avg(HV.d),half=HV.half,opp=HV.m.h===L.user?HV.m.a:HV.m.h;
+ let h='<div class="card"><div class="lbl">'+(half===1?'FIRST':'SECOND')+' HALF · YOUR PART IS IN</div><div class="hd" style="text-align:left">'+(HV.last||'')+'</div>';
+ h+='<div class="match" style="text-align:left">With the ball: '+hvStars(ao)+' <span class="dim">stars each: '+HV.o.map(hvStars).map(s=>s.replace(/☆/g,'').length||'0').join(' ')+'</span><br>Without it: '+hvStars(ad)+' <span class="dim">stars each: '+HV.d.map(hvStars).map(s=>s.replace(/☆/g,'').length||'0').join(' ')+'</span></div>';
+ h+='<div class="line">Those twelve grades are your dice for this half. When '+esc(hname(opp)||'the other coach')+' has theirs in, the real half is played: your dice against theirs on every big snap.</div>';
+ h+='<div class="row"><button class="big go" data-a="hvquit">BACK TO THE LEAGUE</button></div></div>';
+ G=null;GM=null;HV=null;FL=null;SH.view='hvdone';page(h);shPutSeat().then(()=>shRefresh());
+}
+// the part of the league screen for a coach-vs-coach game
+function hvCard(m,key){
+ const hv=SH.mine.hv&&SH.mine.hv.key===key?SH.mine.hv:{},st=halfState(L,m),opp=m.h===L.user?m.a:m.h,on=hname(opp)||'the other coach',os=SH.seats[opp]||{},ohv=os.hv&&os.hv.key===key?os.hv:{},opet=petOn(os);
+ let h='<div class="line">This is a <b>coach-vs-coach</b> game, played a half at a time. You each play your half when you like, any way you like.</div>';
+ const mineSc=s=>m.h===L.user?s[0]+' to '+s[1]:s[1]+' to '+s[0];
+ if(!st){
+  if(!hv.h1)h+='<div class="row"><button class="big go" data-a="hvpick" data-v="1">▶ PLAY THE FIRST HALF</button></div>';
+  else h+='<div class="match">✓ Your first half is in ('+HV_STYLE[hv.h1.s]+').</div><div class="line">⏳ '+(ohv.h1||opet?'Both halves are in. Tap Check for News.':'Waiting for <b>'+esc(on)+'</b> to play theirs.')+'</div>';
+ }else{
+  h+='<div class="match">🕑 HALFTIME: <b>'+mineSc(st.g.sc)+'</b></div>';
+  if(!hv.h2)h+='<div class="row"><button class="big go" data-a="hvpick" data-v="2">▶ PLAY THE SECOND HALF</button></div>';
+  else h+='<div class="match">✓ Your second half is in ('+HV_STYLE[hv.h2.s]+').</div><div class="line">⏳ '+(ohv.h2||opet?'Everything is in. The game finishes when the week does.':'Waiting for <b>'+esc(on)+'</b>.')+'</div>';
+ }
+ return h+'<div class="row"><button class="big alt" data-a="shplan">📋 MY GAME PLAN<span>what your team does on the quiet plays</span></button></div>';
+}
+function hvAct(a,v){
+ if(a==='hvpick')hvPick(+v);
+ else if(a==='hvgo'){const i=v.indexOf(':');hvStart(+v.slice(0,i),v.slice(i+1));}
+ else if(a==='hvcall')hvCall(v);
+ else if(a==='hvquit'){if(GM&&GM.anim)GM.anim.dead=true;G=null;GM=null;HV=null;FL=null;SH.view='hub';hub();}
  else return false;
  return true;
 }
