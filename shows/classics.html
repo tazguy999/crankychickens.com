@@ -42,6 +42,8 @@ button:active{transform:scale(0.96);}
 #picker button{flex:1 1 220px;max-width:340px;text-align:left;padding:10px 12px;font-size:14px;line-height:1.25;background:rgba(255,255,255,0.05);border-color:rgba(255,255,255,0.22);color:#fff;}
 #picker button small{display:block;font-size:11px;color:rgba(255,236,210,0.7);margin-top:3px;font-family:inherit;}
 #picker button.on{background:rgba(196,30,58,0.35);border-color:#ffcc02;color:#ffcc02;}
+#videoWrap video{display:block;width:100%;height:auto;border-radius:14px;background:#000;box-shadow:0 8px 30px rgba(0,0,0,0.5);}
+#adNote{color:rgba(255,236,210,0.75);font-size:12px;text-align:center;padding:8px 10px 0;}
 #about{color:rgba(255,236,210,0.6);font-size:11px;line-height:1.45;text-align:center;padding:4px 10px 2px;max-width:600px;margin:0 auto;}
 </style>
 </head>
@@ -52,6 +54,7 @@ button:active{transform:scale(0.96);}
 <div id="epCredit">Performed by chickens who did not read them.</div>
 <div id="picker"></div>
 <div id="stageWrap"><canvas id="c" width="640" height="400"></canvas></div>
+<div id="videoWrap" style="display:none"><video id="adVideo" controls playsinline preload="metadata"></video><div id="adNote"></div></div>
 <div id="controls">
   <button id="playBtn">▶ PLAY</button>
   <div id="seekWrap"><div id="seekBar"><div id="seekFill"></div></div></div>
@@ -62,7 +65,7 @@ button:active{transform:scale(0.96);}
 </div>
 <div id="resumeRow"><button id="resumeBtn" style="display:none"></button></div>
 <div id="chapters"></div>
-<div id="about">The real books are The King in Yellow by Robert W. Chambers (1895) and Der Struwwelpeter by Heinrich Hoffmann (1845). Both are much scarier than these. Ours are made up by a family, with every scary part swapped for a silly one.</div>
+<div id="about">The real books are The King in Yellow by Robert W. Chambers (1895) and Der Struwwelpeter by Heinrich Hoffmann (1845). Both are much scarier than these. Ours are made up by a family, with every scary part swapped for a silly one. The commercial borrows its way of talking from A Christmas Carol by Charles Dickens (1843). G.P.S. is not a real app.</div>
 <a id="homeLink" href="/">← back to crankychickens.com</a>
 </div>
 <script>
@@ -1398,9 +1401,12 @@ const PETER=[
 const SHOWS={
   king:{slug:'classics-king-in-yellow',ep:'CL1',title:'The King in Yellow(ish)',blurb:'A play so spooky that nobody is allowed to read Act Two. Pearl reads Act Two.',scenes:KING},
   peter:{slug:'classics-struwwelpeter',ep:'CL2',title:'Der Struwwelpeter(ish)',blurb:'A very bossy book of warnings from 1845. Pearl fixes every ending.',scenes:PETER},
+  // a commercial break: a finished video (made by scripts/gps-film), not a play on the stage
+  gps:{slug:'classics-gps-commercial',ep:'CL3',title:'G.P.S. The Ghost Positioning System',blurb:'A word from our sponsor: the only map app haunted by the Ghost of Christmas Past.',
+    video:'classics/gps.mp4',poster:'classics/gps-poster.jpg',note:'Commercial break · 2 minutes 10 seconds · turn the sound on',scenes:[{dur:1,fx(){BGS.stage();}}]},
 };
 
-function pickFromHash(){return (location.hash||'').replace('#','')==='peter'?'peter':'king';}
+function pickFromHash(){const h=(location.hash||'').replace('#','');return SHOWS[h]?h:'king';}
 let PICK=pickFromHash(),SHOW=null,SC=[],TOTAL=1;
 function useShow(k){PICK=k;SHOW=SHOWS[k];SC=SHOW.scenes;let acc=0;SC.forEach(s=>{s.start=acc;acc+=s.dur;});TOTAL=acc;ccUse(SHOW.slug,SHOW.ep);}
 useShow(PICK);
@@ -1476,7 +1482,7 @@ function loop(ts){
 }
 
 // ══ CONTROLS ══
-function setPlaying(p){ac();if(p&&T>=TOTAL)T=0;playing=p;document.getElementById('playBtn').textContent=playing?'⏸ PAUSE':'▶ PLAY';if(!playing){setMood('none');stopSpeech();savePos();}}
+function setPlaying(p){if(p&&SHOW&&SHOW.video)return;ac();if(p&&T>=TOTAL)T=0;playing=p;document.getElementById('playBtn').textContent=playing?'⏸ PAUSE':'▶ PLAY';if(!playing){setMood('none');stopSpeech();savePos();}}
 function jumpTo(t){T=Math.max(0,Math.min(TOTAL-0.01,t));stopSpeech();lastSpokenLine=null;SC.forEach(s=>{(s.events||[]).forEach(ev=>ev._fired=T-s.start>ev.t);});}
 document.getElementById('playBtn').addEventListener('click',()=>setPlaying(!playing));
 C.addEventListener('click',()=>setPlaying(!playing));
@@ -1489,6 +1495,13 @@ seekWrap.addEventListener('click',e=>seekTo(e.clientX));
 seekWrap.addEventListener('touchstart',e=>{e.preventDefault();seekTo(e.touches[0].clientX);},{passive:false});
 
 function buildUI(){
+  // a video entry swaps the stage and its buttons for a plain video player
+  const isVid=!!SHOW.video,vid=document.getElementById('adVideo');
+  document.getElementById('videoWrap').style.display=isVid?'block':'none';
+  ['stageWrap','controls','resumeRow','chapters'].forEach(id=>{document.getElementById(id).style.display=isVid?'none':'';});
+  if(isVid){if(vid.getAttribute('src')!==SHOW.video){vid.poster=SHOW.poster||'';vid.src=SHOW.video;}document.getElementById('adNote').textContent=SHOW.note||'';
+    vid.ontimeupdate=()=>{if(window.ccMark&&vid.duration)ccMark(vid.currentTime,vid.duration);};}
+  else{try{vid.pause();}catch(e){}}
   RESUME_KEY='cc_classics_'+PICK+'_t';
   const pk=document.getElementById('picker');pk.innerHTML='';
   Object.keys(SHOWS).forEach(k=>{const s=SHOWS[k];const b=document.createElement('button');if(k===PICK)b.className='on';
