@@ -9,6 +9,7 @@
 const VH=360;let PW=1280,PH=720,captions=true;
 /*__TV__*/
 /*__HELPERS__*/
+/*__BGS__*/
 /*__VO__*/
 /*__AUDIOCORE__*/
 // the movie's own sound effects and tunes now play through the HD mix (softer edges, a little room)
@@ -73,7 +74,9 @@ function sceneIdxAt(t){for(let i=0;i<SC.length;i++){const s=SC[i];if(t>=s.start&
 function sceneKind(s,i){return s.fx?'fx'+i:(s.bg||'');}
 function estSpeak(line){const w=sayText(line.text).split(/\s+/).filter(Boolean).length;return Math.min(line.d||3.2,0.4+w*0.33);}
 function fitT(){const k=PH/H;ctx.setTransform(k,0,0,k,(PW-W*k)/2,0);}
-function world(sc,lt,talkId){if(sc.fx)sc.fx(lt);else if(sc.bg&&BGS[sc.bg])BGS[sc.bg]();if(sc.extra)sc.extra(lt);drawActors(sc,lt,talkId);if(sc.over)sc.over(lt);}
+function world(sc,lt,talkId){if(sc.fx)sc.fx(lt);else if(sc.bg&&BGS[sc.bg])BGS[sc.bg]();if(sc.extra)sc.extra(lt);drawActors(sc,lt,talkId);
+  if(!sc.fx&&MFG[sc.bg]){MFG[sc.bg]();ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';}   // the set's light, over the cast
+  if(sc.over)sc.over(lt);}
 function render(){
   const idx=sceneIdxAt(T),sc=SC[idx];curSceneIdx=idx;
   const lt=T-sc.start;
@@ -100,11 +103,12 @@ function render(){
   const sx=shake?Math.sin(fr_g*1.7)*4:0,sy=shake?Math.cos(fr_g*2.3)*3:0;
   if(sc.fx){
     // full-frame graphics (titles, credits): show the whole original frame, with a dimmed copy filling the sides
+    CAM.cx=320;CAM.cy=200;CAM.z=1;
     const k2=PW/W;ctx.setTransform(k2,0,0,k2,0,(PH-H*k2)/2);world(sc,lt,talkId);
     ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;ctx.fillStyle='rgba(0,0,0,0.62)';ctx.fillRect(0,0,PW,PH);
     const k=PH/H,ox=(PW-W*k)/2;ctx.save();ctx.beginPath();ctx.rect(ox,0,W*k,PH);ctx.clip();fitT();ctx.translate(sx,sy);world(sc,lt,talkId);ctx.restore();
   }else{
-    const cam=shotAt(sc,lt),s=PW/W*cam.z;
+    const cam=shotAt(sc,lt),s=PW/W*cam.z;CAM.cx=cam.cx;CAM.cy=cam.cy;CAM.z=cam.z;
     ctx.setTransform(s,0,0,s,PW/2-cam.cx*s,PH/2-cam.cy*s);ctx.translate(sx,sy);
     world(sc,lt,talkId);
   }

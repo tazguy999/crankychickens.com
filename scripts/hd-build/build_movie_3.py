@@ -37,12 +37,16 @@ core=sl('let AC=null,master=null','function tone(f,d,v,tp,when)')
 music=sl('function semis(','// ══ DRAWING HELPERS ══')
 assert music.count("if(!m||m==='none'||!MOODS[m])return;")==1 and music.count('const mood=MOODS[m];')==1
 music=music.replace("if(!m||m==='none'||!MOODS[m])return;","if(!HDM(m))return;").replace('const mood=MOODS[m];','const mood=HDM(m);')
-helpers=sl("const OUT=",'function seeded(')
+helpers=sl("const OUT=",'// ══ SPRITES')
+farm=sl('function par(p,fn)','const JTREES')
+assert farm.count('drawPalm(566,GY,0.95);')==1
+farm='let NOPALM=false;\n'+farm.replace('drawPalm(566,GY,0.95);','if(!NOPALM)drawPalm(566,GY,0.95);')
+bgs=open(HERE+'movie_bgs.js').read().replace('/*__FARM__*/',farm)
 cap=sl('// ══ CAPTIONS (screen space) ══','// ══ RENDER ══');assert cap.count("NAMECOL[line.who]||'#ffcc02'")==2
 cap=cap.replace("NAMECOL[line.who]||'#ffcc02'",'nameCol(line.who)')
 tv=sl('// ══ TV MODE ══','//__VOICE__')
 ctl=T[T.index('function fmtTime'):T.rindex('requestAnimationFrame(loop);')+len('requestAnimationFrame(loop);')]
-shell=S.replace('/*__TV__*/',tv).replace('/*__HELPERS__*/',helpers).replace('/*__VO__*/',vo).replace('/*__AUDIOCORE__*/',core).replace('/*__MUSIC__*/',music).replace('/*__CAPTION__*/',cap).replace('/*__CONTROLS__*/',ctl)
+shell=S.replace('/*__TV__*/',tv).replace('/*__HELPERS__*/',helpers).replace('/*__BGS__*/',bgs).replace('/*__VO__*/',vo).replace('/*__AUDIOCORE__*/',core).replace('/*__MUSIC__*/',music).replace('/*__CAPTION__*/',cap).replace('/*__CONTROLS__*/',ctl)
 out=head+'<script>\n'+movie+shell+'\n</script>\n<script src="/support.js" defer></script>\n</body>\n</html>\n'
 open(R+'hd/movie-3.html','w').write(out)
 print('built',len(out))
