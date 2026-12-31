@@ -92,7 +92,7 @@ table.ls td,table.ls th{text-align:center;}table.ls td:first-child{text-align:le
 </div>
 <script>
 'use strict';
-const BUILD_STAMP='xbawks-2026-12-30b';
+const BUILD_STAMP='xbawks-2026-12-30c';
 function dChicken(x,y,fr,fc=1,talk=false,walk=false){
   ctx.save();ctx.translate(x,y);if(fc<0)ctx.scale(-1,1);
   ctx.globalAlpha=0.18;ctx.fillStyle='#000';ctx.beginPath();ctx.ellipse(0,2,15,4,0,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
@@ -868,7 +868,7 @@ const MATCH={
    if(r&&r.key===weekKey(L)&&r.h===m.h&&r.a===m.a&&r.sc&&r.sc.length===2){recordGame(L,{h:m.h,a:m.a,tid:[m.h,m.a],sc:[r.sc[0]|0,r.sc[1]|0],ps:r.ps||{},playoff:L.phase==='playoffs'},m);return null;}
    const G=newGame(L,m.h,m.a,rint(L.R,1,2e9),{playoff:L.phase==='playoffs'});simGame(L,G);recordGame(L,G,m);return null;}},
  // two humans: both game plans go in, one game comes out, both watch the same film
- plans:{ready:(L,m,seat,tid,now)=>petOn(seat)?petReady(L,seat,now):!!(seat&&((seat.hv&&seat.hv.key===weekKey(L)&&seat.hv.h2)||seat.ready===weekKey(L))),
+ plans:{ready:(L,m,seat,tid,now)=>(halfState(L,m)&&halfState(L,m).g.over)?true:petOn(seat)?petReady(L,seat,now):!!(seat&&((seat.hv&&seat.hv.key===weekKey(L)&&seat.hv.h2)||seat.ready===weekKey(L))),
   resolve:(L,m,seats)=>{
    const st=halfState(L,m),d=h=>[seatDice(L,seats[m.h],h)||{},seatDice(L,seats[m.a],h)||{}];let G,evs,open;
    if(st){G=st.g;evs=st.evs.slice();open=st.open;}
@@ -1654,6 +1654,7 @@ function sharedHub(){
  if(!petAsked())return petChoose(0);        // new here: coach it yourself, or hire a coach?
  if(L.phase==='awards')return awards();
  if(petMine())return petHub();
+ if(LVAUTO){LVAUTO=false;const lm=userGame(L);if(lm&&!lm.r&&matchKind(L,lm)==='plans'&&(L.phase==='season'||L.phase==='playoffs'))return lvOpen();}   // came in by scanning a live-game code
  if(L.phase==='draft'||L.phase==='startup')return boardScreen();
  const m=userGame(L),key=weekKey(L),w=waitingOn(L,SH.seats,Date.now()),u=L.T[L.user];
  let h=leagueCard();
@@ -1796,6 +1797,7 @@ function filmStep(){
 // ── buttons ──
 function sharedAct(a,v,el){
  if(flingAct(a))return;
+ if(SH&&lvAct(a,v))return;
  if(SH&&hvAct(a,v))return;
  if(SH&&petAct(a,v))return;
  if(demoAct(a))return;
@@ -1832,6 +1834,7 @@ function sharedAct(a,v,el){
 // Where the game starts. An invite link (…?join=ABCDE) goes straight to the join screen, or straight
 // into the league if this device is already in it.
 function boot(){
+ try{LVAUTO=new URLSearchParams(location.search).get('live')==='1';}catch(e){}
  let code='';try{code=(new URLSearchParams(location.search).get('join')||(location.hash.match(/join[=-]([A-Za-z]{5})/)||[])[1]||'').toUpperCase();}catch(e){}
  if(!/^[A-Z]{5}$/.test(code))return title();
  try{history.replaceState(null,'',location.pathname);}catch(e){}
@@ -2519,15 +2522,15 @@ function flBird(g,x,y,r,c1,c2,mad,spin,kind,emo){
  else{g.font=Math.round(r*1.1)+'px '+FF;g.fillStyle=c1;g.textAlign='center';g.fillText('O',0,r*.38);}
  g.restore();
 }
-function flingStart(mine,msg,forceOff){
+function flingStart(mine,msg,forceOff,forceDef){
  const o=G.poss,d=1-o,UO=G.u[o],UD=G.u[d],us=T(G.tid[GM.us]),them=T(G.tid[1-GM.us]);
  let off=forceOff||(mine?coachOff(G,coachOf(G.tid[o])):GM.aiOff||coachOff(G,coachOf(G.tid[o])));
  if(GM.mode==='half'&&!forceOff){let n=0;while(OFF[off].k!=='run'&&OFF[off].k!=='pass'&&n++<20)off=coachOff(G,coachOf(G.tid[o]));if(OFF[off].k!=='run'&&OFF[off].k!=='pass')off='dive';}   // a half-at-a-time moment is always something to fling at
- const def=mine?aiDef(G,off):coachDef(G,coachOf(G.tid[d])),O=OFF[off];
+ const def=forceDef||(mine?aiDef(G,off):coachDef(G,coachOf(G.tid[d]))),O=OFF[off];   // a live game hands in both calls, so nothing here touches the game's dice
  GM.aiOff=null;
  // plays with nothing to fling at: punts, kneels and the other team's kicks just happen
  const auto=O.k==='punt'||O.k==='kneel'||(!mine&&(O.k==='fg'||O.st));
- if(auto){say(mine?'YOUR BALL':'THEIR BALL',(msg?msg+'<br>':'')+'Coach calls: '+sB(O.n)+'.');$('panel').innerHTML='';GM.timer=setTimeout(()=>{if(GM&&G&&!G.over)flingPlay(off,mine?def:coachST(G,off,coachOf(G.tid[d]))||def,.5,mine);},900);return;}
+ if(auto){say(mine?'YOUR BALL':'THEIR BALL',(msg?msg+'<br>':'')+'Coach calls: '+sB(O.n)+'.');$('panel').innerHTML='';if(GM.mode==='live'){lvPost(.5,null);return;}if(GM.mode==='half'){hvDie(.5);return;}GM.timer=setTimeout(()=>{if(GM&&G&&!G.over)flingPlay(off,mine?def:coachST(G,off,coachOf(G.tid[d]))||def,.5,mine);},900);return;}
  const kind=!mine?'def':O.k==='fg'||off==='fakefg'?'fg':O.k==='pass'?'pass':'run';
  let who,pw,pierce=3,rad=30,dots=7,targets=[],star=null,label='';
  const blk=(x,y,t)=>({x:x,y:y,vx:0,vy:0,rot:0,alive:true,t:t||'x',bob:Math.random()*6});
@@ -2535,7 +2538,7 @@ function flingStart(mine,msg,forceOff){
   const str=(UD.dlRun+UD.lbR)/2,n=str<66?5:str<74?6:7,cols=[[370,3],[414,2],[470,n-5]];
   for(const c of cols)for(let i=0;i<c[1];i++)targets.push(blk(c[0]+(i%2)*6,FLG.ground-17-i*34));
   label='Fling '+sB(esc(nm(who)))+' through their wall. He can plow through '+sB(pierce)+'.';}
- else if(kind==='pass'){who=UO.QB;const slot=wpick(G.R,O.tg),rc=UO[slot]||UO.WR1,deep=!!O.deep;pw=.9+(who.str-40)*.004;rad=20+(rc.hnd-40)*.32;
+ else if(kind==='pass'){who=UO.QB;const slot=wpick({s:(Math.random()*2e9)|0},O.tg),rc=UO[slot]||UO.WR1,deep=!!O.deep;pw=.9+(who.str-40)*.004;rad=20+(rc.hnd-40)*.32;
   star={x:deep?520:O.dep>8?450:380,y:deep?150:190,r:rad,who:rc,bob:0,amp:26-(rc.skl-40)*.2,catch:true};
   const nd=def==='prevent'||def==='pass'||def==='double'?3:2;for(let i=0;i<nd;i++)targets.push(Object.assign(blk(star.x-70-i*52+(i?14:0),FLG.ground-60-i*46),{hover:true}));
   FL_slot=slot;label='Throw it to '+sB(esc(nm(rc)))+' (the gold ring). Do not hit a defender on the way.';}
@@ -2589,7 +2592,7 @@ function flingLoop(){
    else flEnd(Math.min(.62,.12+F.knocked*.2),F.knocked?'Knocked '+F.knocked+' blocker'+(F.knocked>1?'s':'')+' over.':'Missed.');
   }
  }
- if(F.ph==='done'){F.doneT++;P.vy+=FLG.gy;P.x+=P.vx*.5;P.y=Math.min(FLG.ground-10,P.y+P.vy);if(F.doneT>78){const q=F.q,off=F.off,def=F.def,mine=F.mine;C.onpointerdown=()=>{if(GM&&GM.anim)GM.anim.skip=true;};C.onpointermove=C.onpointerup=C.onpointercancel=null;FL=null;if(GM.mode==='half')return hvDie(q);return flingPlay(off,def,q,mine);}}
+ if(F.ph==='done'){F.doneT++;P.vy+=FLG.gy;P.x+=P.vx*.5;P.y=Math.min(FLG.ground-10,P.y+P.vy);if(F.doneT>78){const q=F.q,off=F.off,def=F.def,mine=F.mine;C.onpointerdown=()=>{if(GM&&GM.anim)GM.anim.skip=true;};C.onpointermove=C.onpointerup=C.onpointercancel=null;FL=null;if(GM.mode==='live')return lvPost(q,null);if(GM.mode==='half')return hvDie(q);return flingPlay(off,def,q,mine);}}
  // ── draw ──
  const sky=g.createLinearGradient(0,0,0,360);sky.addColorStop(0,'#7ec8f2');sky.addColorStop(.7,'#d7efff');g.fillStyle=sky;g.fillRect(0,0,640,360);
  g.fillStyle='#8fa7c0';g.fillRect(0,196,640,40);for(let i=0;i<64;i++){g.fillStyle=['#ffcc02','#ff8f6b','#fff','#7fd8ff'][i%4];g.beginPath();g.arc(8+i*10,206+(i%3)*8+Math.sin(F.t*.1+i)*1.5,3.4,0,7);g.fill();}
@@ -2629,7 +2632,7 @@ function flingPlay(off,def,q,mine){
   nextSnap();
  });
 }
-function flingAct(a){if(a==='flskip'&&FL){const off=FL.off,def=FL.def,mine=FL.mine;C.onpointerdown=()=>{if(GM&&GM.anim)GM.anim.skip=true;};C.onpointermove=C.onpointerup=C.onpointercancel=null;FL=null;if(GM.mode==='half')hvDie(.5);else flingPlay(off,def,.5,mine);return true;}return false;}
+function flingAct(a){if(a==='flskip'&&FL){const off=FL.off,def=FL.def,mine=FL.mine;C.onpointerdown=()=>{if(GM&&GM.anim)GM.anim.skip=true;};C.onpointermove=C.onpointerup=C.onpointercancel=null;FL=null;if(GM.mode==='live')lvPost(.5,null);else if(GM.mode==='half')hvDie(.5);else flingPlay(off,def,.5,mine);return true;}return false;}
 
 // ══════════════════════════════════════════════════════════════
 // COACH AGAINST COACH, A HALF AT A TIME (the screens).
@@ -2731,7 +2734,9 @@ function hvCard(m,key){
   if(!hv.h2)h+='<div class="row"><button class="big go" data-a="hvpick" data-v="2">▶ PLAY THE SECOND HALF</button></div>';
   else h+='<div class="match">✓ Your second half is in ('+HV_STYLE[hv.h2.s]+').</div><div class="line">⏳ '+(ohv.h2||opet?'Everything is in. The game finishes when the week does.':'Waiting for <b>'+esc(on)+'</b>.')+'</div>';
  }
- return h+'<div class="row"><button class="big alt" data-a="shplan">📋 MY GAME PLAN<span>what your team does on the quiet plays</span></button></div>';
+ const liveOk=!opet&&!(st&&st.g.over)&&!(hv.h2&&ohv.h2);
+ if(st&&st.g.over)h='<div class="match">✓ This game is finished'+(st.live?' (played live)':'')+': <b>'+mineSc(st.g.sc)+'</b>. It counts when the week finishes.</div>';
+ return h+(liveOk?'<div class="row"><button class="big" data-a="lvopen">⚡ PLAY IT LIVE TOGETHER<span>same time, two phones · shows a code for their camera</span></button></div>':'')+'<div class="row"><button class="big alt" data-a="shplan">📋 MY GAME PLAN<span>what your team does on the quiet plays</span></button></div>';
 }
 function hvAct(a,v){
  if(a==='hvpick')hvPick(+v);
@@ -2739,6 +2744,184 @@ function hvAct(a,v){
  else if(a==='hvcall')hvCall(v);
  else if(a==='hvquit'){if(GM&&GM.anim)GM.anim.dead=true;G=null;GM=null;HV=null;FL=null;SH.view='hub';hub();}
  else return false;
+ return true;
+}
+
+// ══════════════════════════════════════════════════════════════
+// LIVE: two coaches, same game, same time.
+// One phone shows a QR code of the join link; the other points its camera at it. Both land here.
+// There is no "host". Both phones hold the same game and play it in step: on every key snap each
+// coach plays their moment (classic call or a fling), posts it to their own seat, and when a phone
+// has both moves it plays the snap. Same game, same inputs, same result on both phones.
+// seat.lv = {key, mk, t: last seen, style, plan, m: {snap number: [die, call]}}
+// ══════════════════════════════════════════════════════════════
+let LV=null,LVAUTO=false;
+const LV_POLL=1300,LV_CLOCK=30;
+const lvLink=()=>inviteLink()+'&live=1';
+function lvSeat(){const key=weekKey(L),m=userGame(L),mk=halfMk(m),s=SH.mine;if(!s.lv||s.lv.key!==key||s.lv.mk!==mk)s.lv={key:key,mk:mk,t:0,style:'classic',plan:s.plan||null,m:{}};return s.lv;}
+async function lvPeek(){   // just the other coach's seat, without touching the league on this phone
+ try{const j=await api(SH.code+'/sync?core='+(SH.coreV||0)+'&film='+(SH.filmV||0));const o=LV&&LV.opp,raw=j.seats&&j.seats[o];if(raw){try{SH.seats[o]=JSON.parse(raw)||{};}catch(e){}}if(LV)LV.err=0;return SH.seats[o]||{};}
+ catch(e){if(LV)LV.err=(LV.err||0)+1;return SH.seats[LV?LV.opp:-1]||{};}
+}
+function lvOpen(){
+ const m=userGame(L);if(!m||m.r||matchKind(L,m)!=='plans')return hub();
+ const opp=m.h===L.user?m.a:m.h;if(petOn(SH.seats[opp])){return hub();}
+ const st=halfState(L,m);if(st&&st.g.over)return hub();
+ const lv=lvSeat();LV={m:m,mk:halfMk(m),opp:opp,side:m.h===L.user?0:1,ph:'lobby',tick:0,err:0};SH.view='live';
+ lv.rd=Object.keys(lv.m||{}).length>0;          // coming back into a game already under way: no need to say ready again
+ lvLobby();lv.t=Date.now();shPutSeat();
+ clearInterval(LV.iv);LV.iv=setInterval(lvLobbyTick,LV_POLL);
+}
+function lvLobby(){
+ const lv=lvSeat(),on=hname(LV.opp)||'the other coach';
+ let h='<div class="card"><div class="lbl">⚡ PLAY IT LIVE · '+chip(L.user)+' vs '+chip(LV.opp)+'</div><div class="hd" style="text-align:left">Get '+esc(on)+' in here.</div>';
+ h+='<div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center"><canvas id="qr" width="296" height="296" style="width:min(60vw,240px);height:auto;border-radius:10px;border:4px solid #fff"></canvas><div style="flex:1;min-width:200px"><div class="line">📷 Point <b>'+esc(on)+'\'s</b> phone camera at this square and tap the link that pops up.</div><div class="line">Or they open the league on their phone and tap <b>PLAY IT LIVE</b> too.</div><div class="line" id="lvstat">⏳ Waiting for '+esc(on)+'…</div></div></div>';
+ h+='<div class="lbl" style="margin-top:10px">'+(lv.rd?'YOU ARE READY · '+(lv.style==='fling'?'🐥 FLING IT':'🧠 CLASSIC'):'TAP HOW YOU WANT TO PLAY. THAT SAYS YOU ARE READY.')+'</div><div class="row"><button class="big'+(lv.rd&&lv.style==='classic'?' go':lv.rd?' alt':'')+'" data-a="lvstyle" data-v="classic">🧠 CLASSIC<span>call every big play</span></button><button class="big'+(lv.rd&&lv.style==='fling'?' go':lv.rd?' alt':'')+'" data-a="lvstyle" data-v="fling">🐥 FLING IT<span>slingshot every big play</span></button></div>';
+ h+='<div class="dim">You each pick your own way. Every big snap, you both play at the same time ('+LV_CLOCK+' seconds), then watch the play together. The quiet plays run by your game plans.</div>';
+ h+='<div class="row"><button class="big alt" data-a="lvquit">◀ BACK</button></div></div>';
+ page(h);const q=$('qr');if(q)qrDraw(q,lvLink());
+}
+async function lvLobbyTick(){
+ if(!LV||LV.ph!=='lobby')return;LV.tick++;
+ const lv=lvSeat();if(LV.tick%4===0){lv.t=Date.now();shPutSeat();}
+ const o=await lvPeek(),ol=o.lv;if(!LV||LV.ph!=='lobby')return;
+ const here=ol&&ol.key===lv.key&&ol.mk===lv.mk&&Math.abs(Date.now()-ol.t)<60000,both=here&&ol.rd&&lv.rd;
+ const s=$('lvstat');if(s)s.innerHTML=both?'✅ Both ready! Starting…':here?'✅ '+esc(hname(LV.opp)||'They')+' is here. '+(lv.rd?'Waiting for them to pick how to play…':'Pick how you want to play.'):'⏳ Waiting for '+esc(hname(LV.opp)||'the other coach')+'…'+(LV.err>3?' <span class="dn">(having trouble reaching the league)</span>':'');
+ if(both){lv.t=Date.now();await shPutSeat();if(LV&&LV.ph==='lobby')lvBegin(ol);}
+}
+function lvBegin(ol){
+ clearInterval(LV.iv);const lv=lvSeat(),m=LV.m,st=halfState(L,m);
+ // both phones build the same game: same teams, same seed, and each coach's plan as it was when they walked in
+ applySeats(L,SH.seats);LV.plans={};LV.plans[L.user]=lv.plan||PLAN0;LV.plans[LV.opp]=ol.plan||PLAN0;setPlans(LV.plans);
+ let seed=0;for(const ch of SH.code+'|'+lv.key+'|'+LV.mk)seed=(Math.imul(seed,31)+ch.charCodeAt(0))|0;
+ if(st){G=JSON.parse(JSON.stringify(st.g));LV.evs=st.evs.slice();LV.open=st.open;}
+ else{G=newGame(L,m.h,m.a,seed,{playoff:L.phase==='playoffs'});LV.evs=[];LV.open={poss:G.poss,ball:G.ball,msg:G.openMsg};}
+ LV.n=0;LV.ph='play';LV.fast=true;LV.ticker=[];
+ GM={mode:'live',m:m,us:LV.side,busy:false,ticker:[],last:G.openMsg||'',anim:null,paused:false};
+ page('<div id="sb"></div><canvas id="c" width="640" height="360"></canvas><div id="say"></div><div id="panel"></div>');
+ C=$('c');ctx=C.getContext('2d');C.onpointerdown=()=>{if(GM&&GM.anim)GM.anim.skip=true;};
+ sfx('whistle');lvStep();
+}
+// run quiet plays until the next key snap, then stop for both coaches
+function lvStep(){
+ if(!LV||LV.ph!=='play'||!G)return;setPlans(LV.plans);
+ let n=0;
+ while(!G.over&&n++<300){
+  const o=G.poss,off=coachOff(G,coachOf(G.tid[o])),def=aiDef(G,off),k=OFF[off].k;
+  if(isKeySnap(G)&&k!=='kneel'&&k!=='punt'){LV.cur={n:LV.n,off0:off,def0:def,o:o};return lvMoment();}
+  const ev=playDown(G,off,def);LV.evs.push(slimEv(ev));LV.ticker.push(T(G.tid[o]).ab+': '+ev.text+(ev.after.length?' '+ev.after.join(' '):''));
+ }
+ lvFinish();
+}
+function lvMoves(){const lv=lvSeat(),ol=(SH.seats[LV.opp]||{}).lv,n=LV.cur.n;return{me:lv.m[n]||null,them:ol&&ol.key===lv.key&&ol.mk===lv.mk&&ol.m?ol.m[n]||null:null};}
+function lvMoment(){
+ const cur=LV.cur,mv=lvMoves(),mine=cur.o===LV.side;
+ if(mv.me&&mv.them)return lvResolve();                   // already played (coming back in): catch up without stopping
+ LV.fast=false;scoreboard();drawSet();
+ const tick=LV.ticker.slice(-4).map(esc).join('<br>');LV.ticker=[];const msg=tick?'<span style="opacity:.7">'+tick+'</span>':(GM.last?esc(GM.last):'');
+ if(mv.me)return lvWait(msg);
+ LV.deadline=Date.now()+LV_CLOCK*1000;clearInterval(LV.iv);LV.iv=setInterval(lvClock,500);
+ const lv=lvSeat();
+ if(lv.style==='fling')return flingStart(mine,msg,cur.off0,cur.def0);
+ const b=(k,o)=>'<button class="pb'+(o.k==='pass'?' ps':o.k==='run'?' rn':'')+'" data-a="lvcall" data-v="'+k+'">'+o.n+'<span>'+o.d+'</span></button>';
+ let h='<div class="dim" id="lvclock" style="text-align:center"></div>';
+ if(mine)h+='<div class="pl">RUN</div><div class="pg">'+['dive','tackle','sweep','draw','counter'].map(k=>b(k,OFF[k])).join('')+'</div><div class="pl">PASS</div><div class="pg">'+['slant','out','curl','screen','post','bomb','pa'].map(k=>b(k,OFF[k])).join('')+'</div>'+(G.down===4?'<div class="pl">KICK</div><div class="pg">'+b('fg',OFF.fg)+b('punt',OFF.punt)+'</div>':'');
+ else h+='<div class="pl">YOUR DEFENSE</div><div class="pg">'+DEFKEYS.map(k=>b(k,DEF[k])).join('')+'</div>';
+ h+='<div class="row"><button class="big alt" data-a="lvcall" data-v="*">🧠 COACH\'S PICK</button></div>';
+ $('panel').innerHTML=h;say(mine?'YOUR BALL · LIVE':'THEIR BALL · LIVE',(msg?msg+'<br>':'')+(mine?'Call a play. '+esc(hname(LV.opp)||'They')+' is picking a defense right now.':'Pick a defense. '+esc(hname(LV.opp)||'They')+' is calling a play right now.'));
+}
+function lvClock(){
+ if(!LV||LV.ph!=='play')return;const left=Math.ceil((LV.deadline-Date.now())/1000),c=$('lvclock');if(c)c.textContent='⏱ '+Math.max(0,left)+' seconds';
+ if(left<=0&&!lvMoves().me){if(FL){C.onpointermove=C.onpointerup=C.onpointercancel=null;C.onpointerdown=()=>{if(GM&&GM.anim)GM.anim.skip=true;};FL=null;}lvPost(.5,null);}
+}
+// a fingerprint of the game at this snap. If the two phones ever disagree, the live game stops cleanly.
+function lvChk(){return(((G.sc[0]*31+G.sc[1])*131+G.ball*7+G.down*3+G.clock+(G.R.s&0xffff))|0);}
+function lvPost(q,call){
+ if(!LV||LV.ph!=='play'||!LV.cur)return;const lv=lvSeat(),n=LV.cur.n;if(lv.m[n])return;
+ lv.m[n]=[+clamp(q,0,1).toFixed(2),call||0,lvChk()];lv.t=Date.now();shPutSeat();lvWait('');
+}
+function lvWait(msg){
+ clearInterval(LV.iv);if(lvMoves().them)return lvResolve();
+ $('panel').innerHTML='<div class="note">✓ Yours is in. Waiting for <b>'+esc(hname(LV.opp)||'the other coach')+'</b>… <span id="lvw"></span></div><div class="row"><button class="big alt" data-a="lvquit">LEAVE THE LIVE GAME</button></div>';
+ if(msg)say('',msg);
+ LV.w0=Date.now();LV.iv=setInterval(async()=>{if(!LV||LV.ph!=='play')return;await lvPeek();if(!LV||LV.ph!=='play')return;if(lvMoves().them){clearInterval(LV.iv);lvResolve();}else{const w=$('lvw'),s=Math.round((Date.now()-LV.w0)/1000);if(w&&s>45)w.textContent='They have been quiet for '+s+' seconds. If they left, you can leave too and finish this game a half at a time.';}},LV_POLL);
+}
+function lvResolve(){
+ clearInterval(LV.iv);setPlans(LV.plans);const cur=LV.cur,mv=lvMoves(),mine=cur.o===LV.side,mo=mine?mv.me:mv.them,md=mine?mv.them:mv.me;
+ if(mo[2]!=null&&md[2]!=null&&mo[2]!==md[2]){LV.ph='broken';$('panel').innerHTML='<div class="row"><button class="big go" data-a="lvquit">BACK TO THE LEAGUE</button></div>';return say('LIVE GAME STOPPED','The two phones fell out of step, so this live game cannot go on. Nothing was lost: you can each play this game a half at a time from the league screen.');}
+ let off=cur.off0,def=cur.def0;
+ if(mo[1]&&OFF[mo[1]]&&OFF[mo[1]].k!=='kneel')off=mo[1];
+ if(md[1]&&(DEF[md[1]]||STD[md[1]]))def=md[1];
+ if(OFF[off].st&&!(STD[def]&&STD[def].st===OFF[off].st))def=OFF[off].st==='punt'?'pret':'fsafe';
+ const pre={ball:G.ball,poss:G.poss,dist:G.dist},r=playLuck(G,off,def,clamp(.5+(mo[0]-md[0])*.45,.08,.92));
+ G=r.G;const ev=r.ev;LV.evs.push(slimEv(ev));LV.n++;LV.cur=null;GM.last=ev.text+(ev.after.length?' '+ev.after.join(' '):'');
+ if(LV.fast)return lvStep();                              // catching up: no show
+ GM.busy=true;$('panel').innerHTML='<div class="note">Offense: <b>'+OFF[off].n+'</b> &nbsp;·&nbsp; Defense: <b>'+defName(ev.def||def)+'</b> &nbsp;<span class="dim">(tap the field to skip)</span></div>';say(T(G.tid[pre.poss]).ab,'…');sfx('snap');
+ animate(ev,pre,()=>{if(!LV||!GM)return;GM.busy=false;if(ev.flags.td||ev.flags.fg||ev.flags.safety)sfx(ev.scored===GM.us?'td':'bad');lvStep();});
+}
+async function lvFinish(){
+ if(!LV)return;LV.ph='done';clearInterval(LV.iv);
+ const m=LV.m,film={h:m.h,a:m.a,open:LV.open,evs:LV.evs,sc:G.sc.slice(),qs:G.qs,box:G.box,key:weekKey(L),label:(L.phase==='season'?'Week '+(L.week+1):'Playoffs')+' · LIVE'},fin=G,us=LV.side,mk=LV.mk,key=weekKey(L);
+ scoreboard();drawSet();
+ const won=fin.sc[us]>fin.sc[1-us],tie=fin.sc[0]===fin.sc[1];
+ $('panel').innerHTML='<div class="row"><button class="big go" data-a="lvquit">BACK TO THE LEAGUE</button></div>';
+ say('FINAL · LIVE',(tie?'A tie! ':won?'YOU WIN! ':'You lost. ')+fin.sc[us]+' to '+fin.sc[1-us]+'. Saving it to the league…');sfx(won?'td':'bad');
+ // put the finished game where the league expects a coach-vs-coach result. Both phones try; they hold the same game.
+ let ok=false;
+ for(let i=0;i<3&&!ok;i++){try{SH.coreV=0;await shSync();if(weekKey(L)!==key){ok=true;break;}if(!L.halves||L.halves.key!==key)L.halves={key:key};const cur=L.halves[mk];if(cur&&cur.g&&cur.g.over){ok=true;break;}L.halves[mk]={g:fin,evs:film.evs,open:film.open,live:1};ok=await shPush({games:[film]});}catch(e){}}
+ if($('say'))say('FINAL · LIVE',(tie?'A tie! ':won?'YOU WIN! ':'You lost. ')+fin.sc[us]+' to '+fin.sc[1-us]+'. '+(ok?'It is in the league. It counts when the week finishes.':'Could not save it yet. Tap Check for News on the league screen.'));
+}
+function lvQuit(){if(LV)clearInterval(LV.iv);if(GM&&GM.anim)GM.anim.dead=true;LV=null;FL=null;G=null;GM=null;if(SH){SH.view='hub';applySeats(L,SH.seats);shRefresh();}hub();}
+function lvAct(a,v){
+ if(a==='lvopen')lvOpen();
+ else if(a==='lvstyle'){const lv=lvSeat();lv.style=v;lv.rd=true;lv.t=Date.now();shPutSeat();if(LV&&LV.ph==='lobby')lvLobby();}
+ else if(a==='lvcall'){if(LV&&LV.ph==='play'&&LV.cur&&!lvMoves().me){const mine=LV.cur.o===LV.side;if(v==='*'||(mine?OFF[v]:DEF[v]))lvPost(.5,v==='*'?null:v);}}
+ else if(a==='lvquit')lvQuit();
+ else return false;
+ return true;
+}
+
+// ══════════════════════════════════════════════════════════════
+// A small QR code maker, for the live-game join link. Byte mode, version 5 (37 x 37), error
+// correction level L, mask 0. Holds up to 106 characters, plenty for a join link.
+// ══════════════════════════════════════════════════════════════
+function qrMatrix(text){
+ const N=37,DATA=108,ECC=26,bytes=[];for(const ch of unescape(encodeURIComponent(text)))bytes.push(ch.charCodeAt(0));
+ if(bytes.length>106)return null;
+ // the bit stream: mode 0100, 8-bit length, the bytes, a terminator, then padding
+ const bits=[],put=(v,n)=>{for(let i=n-1;i>=0;i--)bits.push((v>>>i)&1);};
+ put(4,4);put(bytes.length,8);for(const b of bytes)put(b,8);put(0,Math.min(4,DATA*8-bits.length));while(bits.length%8)bits.push(0);
+ const cw=[];for(let i=0;i<bits.length;i+=8){let v=0;for(let j=0;j<8;j++)v=(v<<1)|bits[i+j];cw.push(v);}
+ for(let p=0xEC;cw.length<DATA;p^=0xEC^0x11)cw.push(p);
+ // Reed-Solomon error correction over GF(256)
+ const mul=(x,y)=>{let z=0;for(let i=7;i>=0;i--){z=(z<<1)^((z>>>7)*0x11D);z^=((y>>>i)&1)*x;}return z;};
+ const div=new Array(ECC).fill(0);div[ECC-1]=1;let root=1;
+ for(let i=0;i<ECC;i++){for(let j=0;j<ECC;j++){div[j]=mul(div[j],root);if(j+1<ECC)div[j]^=div[j+1];}root=mul(root,2);}
+ const rem=new Array(ECC).fill(0);for(const b of cw){const f=b^rem.shift();rem.push(0);for(let i=0;i<ECC;i++)rem[i]^=mul(div[i],f);}
+ const all=cw.concat(rem);
+ // the grid
+ const M=[],F=[];for(let y=0;y<N;y++){M.push(new Array(N).fill(0));F.push(new Array(N).fill(false));}
+ const set=(x,y,v)=>{if(x<0||y<0||x>=N||y>=N)return;M[y][x]=v?1:0;F[y][x]=true;};
+ for(let i=0;i<N;i++){set(6,i,i%2===0);set(i,6,i%2===0);}
+ const finder=(cx,cy)=>{for(let dy=-4;dy<=4;dy++)for(let dx=-4;dx<=4;dx++){const d=Math.max(Math.abs(dx),Math.abs(dy));set(cx+dx,cy+dy,d!==2&&d!==4);}};
+ finder(3,3);finder(N-4,3);finder(3,N-4);
+ for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++)set(30+dx,30+dy,Math.max(Math.abs(dx),Math.abs(dy))!==1);
+ // format information: level L, mask 0
+ const fd=(1<<3)|0;let r=fd;for(let i=0;i<10;i++)r=(r<<1)^((r>>>9)*0x537);const fb=((fd<<10)|r)^0x5412,bit=i=>(fb>>>i)&1;
+ for(let i=0;i<=5;i++)set(8,i,bit(i));set(8,7,bit(6));set(8,8,bit(7));set(7,8,bit(8));for(let i=9;i<15;i++)set(14-i,8,bit(i));
+ for(let i=0;i<8;i++)set(N-1-i,8,bit(i));for(let i=8;i<15;i++)set(8,N-15+i,bit(i));set(8,N-8,1);
+ // the data, zig-zagging up and down in pairs of columns from the right, then mask 0
+ let k=0;
+ for(let right=N-1;right>=1;right-=2){if(right===6)right=5;
+  for(let v=0;v<N;v++)for(let j=0;j<2;j++){const x=right-j,up=((right+1)&2)===0,y=up?N-1-v:v;
+   if(!F[y][x]&&k<all.length*8){M[y][x]=(all[k>>>3]>>>(7-(k&7)))&1;k++;}}}
+ for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(!F[y][x]&&(x+y)%2===0)M[y][x]^=1;
+ return M;
+}
+function qrDraw(cv,text){
+ const M=qrMatrix(text),g=cv.getContext('2d'),W=cv.width;g.fillStyle='#fff';g.fillRect(0,0,W,W);if(!M)return false;
+ const n=M.length,q=4,s=Math.floor(W/(n+q*2)),o=Math.floor((W-s*n)/2);g.fillStyle='#000';
+ for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(M[y][x])g.fillRect(o+x*s,o+y*s,s,s);
  return true;
 }
 boot();
