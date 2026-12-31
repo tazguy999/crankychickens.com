@@ -101,7 +101,10 @@ function render(){
   ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';ctx.shadowBlur=0;ctx.textAlign='left';
   ctx.fillStyle='#000';ctx.fillRect(0,0,PW,PH);
   const sx=shake?Math.sin(fr_g*1.7)*4:0,sy=shake?Math.cos(fr_g*2.3)*3:0;
-  if(sc.fx){
+  if(sc.fx&&sc.wide){
+    // a full-frame sequence made for the wide picture: fill the width, trim a sliver top and bottom
+    CAM.cx=320;CAM.cy=200;CAM.z=1;const k2=PW/W;ctx.setTransform(k2,0,0,k2,0,(PH-H*k2)/2);world(sc,lt,talkId);
+  }else if(sc.fx){
     // full-frame graphics (titles, credits): show the whole original frame, with a dimmed copy filling the sides
     CAM.cx=320;CAM.cy=200;CAM.z=1;
     const k2=PW/W;ctx.setTransform(k2,0,0,k2,0,(PH-H*k2)/2);world(sc,lt,talkId);
