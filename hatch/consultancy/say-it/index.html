@@ -145,6 +145,81 @@
   #phoneApp .replies { display: grid; gap: 0.5rem; }
   #phoneApp .replies button { width: 100%; font-size: 1.2rem; min-height: 3.4rem; }
 
+  /* the stage: one desk, two phones, a wall */
+  .stage { background: var(--paper); color: var(--ink); border-radius: 14px; padding: 0.9rem; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; }
+  .stage button { font-family: inherit; }
+  /* the app opens over the page, or alone in its own tab */
+  .stage { display: none; }
+  body.app-open .stage, body.app-only .stage { display: block; position: fixed; inset: 0; z-index: 50; border-radius: 0; overflow: auto; padding: 0.9rem max(0.9rem, calc((100vw - 560px) / 2)) 2rem; }
+  body.app-open { overflow: hidden; }
+  body.app-only > header, body.app-only > section > *:not(.stage), body.app-only > footer, body.app-only > section[aria-labelledby=h-film], body.app-only > section:last-of-type { display: none; }
+  body.app-only { padding: 0; }
+  .stbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.6rem; }
+  .stbar b { font-size: 1.05rem; }
+  .stbar button { min-height: 0; width: 2.6rem; height: 2.6rem; border-radius: 50%; background: #fff; color: var(--ink); border: 2px solid var(--line); font-size: 1.2rem; font-weight: 700; }
+  body.app-only .stbar button { display: none; }
+  .launch { text-align: center; }
+  .launch button { font-size: 1.15rem; padding: 1.1rem 1.6rem; border-radius: 14px; width: 100%; max-width: 22rem; }
+  .launch a { display: block; margin-top: 0.8rem; font-family: 'DM Mono', monospace; font-size: 0.8rem; }
+  .steps { display: flex; gap: 0.3rem; margin-bottom: 0.7rem; }
+  .steps span { flex: 1; text-align: center; font-size: 0.74rem; font-weight: 700; padding: 0.35rem 0.1rem; border-radius: 999px; background: #ece8da; color: var(--ink-dim); }
+  .steps span.on { background: var(--ink); color: #fff; }
+  .steps span.ok { background: var(--go-bg); color: var(--go); }
+  .eyes { display: flex; gap: 0.35rem; justify-content: center; margin-bottom: 0.7rem; }
+  .eyes button { min-height: 0; padding: 0.4rem 0.8rem; font-size: 0.9rem; font-weight: 700; border-radius: 999px; background: #fff; color: var(--ink); border: 2px solid var(--line); }
+  .eyes button[aria-pressed=true] { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .deskbox { background: #fff; border: 2px solid var(--line); border-radius: 14px; padding: 0.8rem; transition: filter .3s, opacity .3s; }
+  .deskbox .ttl { font-size: 0.8rem; font-weight: 700; color: var(--ink-dim); letter-spacing: 0.04em; text-transform: uppercase; }
+  .week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; margin: 0.5rem 0 0.7rem; }
+  .week div { background: #f1eee3; border-radius: 6px; text-align: center; padding: 0.25rem 0 0.35rem; font-size: 0.7rem; color: var(--ink-dim); min-height: 3.1rem; }
+  .week div b { display: block; margin-top: 0.2rem; font-size: 0.72rem; color: #fff; background: var(--blue); border-radius: 5px; padding: 0.15rem 0; animation: pop .5s; }
+  .week div b.off { background: #b9b5a6; text-decoration: line-through; }
+  @keyframes pop { from { transform: scale(0.3); opacity: 0; } to { transform: none; opacity: 1; } }
+  .acts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.4rem; }
+  .acts button { min-height: 0; padding: 0.55rem 0.2rem; background: #fff; color: var(--ink); border: 2px solid var(--line); border-radius: 12px; font-size: 0.82rem; font-weight: 700; line-height: 1.25; }
+  .acts button i { display: block; font-style: normal; font-size: 1.4rem; }
+  .sayrow { display: flex; gap: 0.4rem; margin-top: 0.5rem; }
+  .sayrow input { flex: 1; min-width: 0; font: inherit; font-size: 1rem; border: 2px solid #8d897b; border-radius: 12px; padding: 0.6rem 0.8rem; color: var(--ink); background: #fff; }
+  .sayrow button { min-height: 0; padding: 0 0.9rem; border-radius: 12px; background: var(--ink); color: #fff; font-size: 1.1rem; }
+  .chg { margin-top: 0.6rem; border-radius: 12px; background: var(--blue-bg); padding: 0.7rem 0.8rem; animation: pop .3s; }
+  .chg.no { background: var(--hold-bg); }
+  .chg b { font-size: 1rem; }
+  .pills { display: flex; gap: 0.4rem; align-items: center; flex-wrap: wrap; margin-top: 0.35rem; font-weight: 700; }
+  .pills s { color: var(--ink-dim); font-weight: 400; }
+  .pills u { text-decoration: none; background: #fff; border-radius: 999px; padding: 0.15rem 0.6rem; }
+  .chg small { display: block; margin-top: 0.35rem; color: var(--ink-dim); font-size: 0.85rem; }
+  .gobtn { width: 100%; margin-top: 0.6rem; min-height: 3rem; border-radius: 12px; background: var(--go); color: #fff; font-size: 1.1rem; font-weight: 700; }
+  .toast { margin-top: 0.5rem; display: grid; gap: 0.3rem; }
+  .toast div { background: var(--go-bg); color: var(--go); border-radius: 10px; padding: 0.4rem 0.7rem; font-weight: 700; font-size: 0.92rem; animation: pop .3s; display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
+  .toast div.held { background: var(--hold-bg); color: var(--hold); }
+  .toast button { min-height: 0; padding: 0.3rem 0.6rem; border-radius: 8px; background: #fff; color: var(--ink); border: 2px solid var(--line); font-size: 0.82rem; font-weight: 700; }
+  .pair { display: grid; grid-template-columns: 1fr 14px 1fr; gap: 0.4rem; margin-top: 0.8rem; align-items: stretch; }
+  .wall { border-radius: 7px; background: repeating-linear-gradient(0deg, #8d897b 0 10px, #a7a293 10px 20px); position: relative; }
+  .wall.hit { animation: shake .5s; background: #c0392b; }
+  .wall em { position: absolute; top: 45%; left: 50%; transform: translate(-50%, -50%); font-style: normal; font-size: 1.5rem; opacity: 0; transition: opacity .2s; }
+  .wall.hit em { opacity: 1; }
+  @keyframes shake { 20% { transform: translateX(-4px); } 40% { transform: translateX(4px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(3px); } }
+  .ph { background: #fff; border: 3px solid #2b2b28; border-radius: 22px; padding: 0.6rem 0.5rem 0.7rem; display: flex; flex-direction: column; gap: 0.4rem; min-height: 17rem; transition: filter .3s, opacity .3s; }
+  .ph .nm { display: flex; align-items: center; gap: 0.4rem; font-weight: 700; font-size: 0.95rem; }
+  .ph .nm i { font-style: normal; width: 1.7rem; height: 1.7rem; border-radius: 50%; background: var(--blue); color: #fff; display: grid; place-items: center; font-size: 0.85rem; }
+  .ph.o .nm i { background: var(--go); }
+  .ph .door { font-size: 0.8rem; font-weight: 700; background: #f1eee3; border-radius: 8px; padding: 0.25rem 0.45rem; }
+  .ph .msgs { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; gap: 0.3rem; }
+  .ph .msgs p { font-size: 0.9rem; line-height: 1.3; background: var(--blue-bg); border-radius: 12px 12px 12px 3px; padding: 0.45rem 0.55rem; animation: drop .45s; }
+  .ph .msgs p.me { background: #dff3e4; border-radius: 12px 12px 3px 12px; margin-left: 1rem; }
+  .ph .msgs p.old { opacity: 0.45; }
+  .ph .msgs p.nothing { background: none; border: 2px dashed var(--line); color: var(--ink-dim); text-align: center; font-weight: 700; }
+  @keyframes drop { from { transform: translateY(-14px); opacity: 0; } to { transform: none; opacity: 1; } }
+  .ph .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 0.3rem; }
+  .ph .btns button { min-height: 0; padding: 0.45rem 0.1rem; border-radius: 10px; background: #fff; color: var(--ink); border: 2px solid var(--line); font-size: 0.85rem; font-weight: 700; }
+  .ph .btns button.wide { grid-column: 1 / -1; }
+  .stage.eye-visiting .ph.o, .stage.eye-visiting .deskbox, .stage.eye-other .ph.v, .stage.eye-other .deskbox { filter: blur(7px); opacity: 0.35; pointer-events: none; }
+  .eyenote { text-align: center; font-weight: 700; margin-top: 0.6rem; min-height: 1.4rem; }
+  .realbtn { display: block; margin: 0.8rem auto 0; min-height: 0; padding: 0.5rem 0.9rem; border-radius: 999px; background: #fff; color: var(--ink); border: 2px solid var(--line); font-weight: 700; font-size: 0.9rem; }
+  details.more { margin-top: 1rem; }
+  details.more > summary { cursor: pointer; font-family: 'DM Mono', monospace; font-size: 0.8rem; letter-spacing: 0.06em; color: var(--accent); padding: 0.6rem 0; }
+  @media (prefers-reduced-motion: reduce) { .week div b, .chg, .toast div, .ph .msgs p, .wall.hit { animation: none; } }
+
   .truth { display: grid; gap: 0.6rem; }
   .truth > div { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 0.9rem 1rem; }
   .truth b { display: block; color: var(--text); }
@@ -173,8 +248,8 @@
 <header>
   <p class="eyebrow">Cranky Chickens Consulting · a private demo</p>
   <h1>Say it. See it. <em>Send it.</em></h1>
-  <p class="subtitle">Scheduling for supervised visits, where two parents share a child and must not share a doorway. <strong>You say the change in plain words. You see exactly what will happen. Then you send it.</strong></p>
-  <p style="margin-top:1rem"><span class="pretend">Everything here is made up</span> <span class="pretend">No real texts are sent</span></p>
+  <p class="subtitle">Two parents. One child. <strong>They never meet.</strong></p>
+  <p style="margin-top:1rem"><span class="pretend">Everything here is made up</span></p>
 </header>
 
 <section aria-labelledby="h-film">
@@ -195,9 +270,30 @@
 </section>
 
 <section aria-labelledby="h-try">
-  <h2 id="h-try">Now try it</h2>
-  <p style="margin-bottom:1rem">This is the front desk at a pretend practice. The screens inside the light box are what staff and parents would see: plain, calm, no chickens.</p>
+  <h2 id="h-try">Now you</h2>
+  <div class="launch"><button type="button" id="openApp">▶ Open the demo</button><a href="?app=1" target="_blank" rel="noopener" id="openTab">or open it in a new tab</a></div>
+  <div class="stage" id="stage" aria-label="The demo: a front desk and two phones">
+    <div class="stbar"><b>Henhouse Family Center</b><button type="button" id="stClose" aria-label="Close the demo">✕</button></div>
+    <div class="steps" id="stSteps" aria-label="Four things to try"><span>1 Change</span><span>2 Reply</span><span>3 Blocked</span><span>4 Eyes</span></div>
+    <div class="eyes" role="group" aria-label="See it as"><button type="button" data-eye="" aria-pressed="true">👁 Desk</button><button type="button" data-eye="visiting" aria-pressed="false">Marcus</button><button type="button" data-eye="other" aria-pressed="false">Dana</button></div>
+    <div class="deskbox">
+      <p class="ttl">Front desk · Juniper’s visits</p>
+      <div class="week" id="stWeek" aria-live="polite"></div>
+      <div class="acts" id="stActs"></div>
+      <div class="sayrow"><input type="text" id="stSay" maxlength="300" placeholder="Or just say it…" aria-label="Say the change in your own words" autocomplete="off"><button type="button" id="stMic" aria-label="Speak it" hidden>🎤</button><button type="button" id="stGo" aria-label="Read it">→</button></div>
+      <div id="stCard" aria-live="polite"></div>
+      <div class="toast" id="stToast" aria-live="polite"></div>
+    </div>
+    <div class="pair">
+      <div class="ph v" id="phV"><p class="nm"><i>M</i>Marcus</p><p class="door" id="drV"></p><div class="msgs" id="msV" aria-live="polite"></div><div class="btns"><button type="button" data-who="visiting" data-say="coming">👍 Coming</button><button type="button" data-who="visiting" data-say="late">⏰ Late</button><button type="button" class="wide" data-who="visiting" data-say="relay">💬 “Tell Dana I’m sorry”</button></div></div>
+      <div class="wall" id="wall" aria-hidden="true"><em>🚫</em></div>
+      <div class="ph o" id="phO"><p class="nm"><i>D</i>Dana</p><p class="door" id="drO"></p><div class="msgs" id="msO" aria-live="polite"></div><div class="btns"><button type="button" data-who="other" data-say="coming">👍 Coming</button><button type="button" data-who="other" data-say="late">⏰ Late</button><button type="button" class="wide" data-who="other" data-say="ask">💬 “When does he arrive?”</button></div></div>
+    </div>
+    <p class="eyenote" id="eyeNote" aria-live="polite"></p>
+    <button type="button" class="realbtn" id="realBtn" hidden>📱 Do this on two real phones</button>
+  </div>
 
+  <details class="more" id="more"><summary>More: real phones, hard days, county sheet, classes</summary>
   <div class="screen link" id="linkBox" hidden>
     <h3>Try it with real phones</h3>
     <p class="hint" id="linkHint">Link two phones. One plays the visiting parent, the other plays the other parent. Change the schedule here and watch what each phone gets, and what it never gets.</p>
@@ -300,10 +396,11 @@
     <div class="rowb"><button type="button" id="refGo">Show the text</button></div>
     <div id="refOut" aria-live="polite"></div>
   </div>
+  </details>
 </section>
 
 <section aria-labelledby="h-truth">
-  <h2 id="h-truth">What is real and what is pretend</h2>
+  <details class="more"><summary id="h-truth">What is real and what is pretend</summary>
   <div class="truth">
     <div><b>Real: the behavior.</b><p>Edits change a series without deleting it. Each change sends one message per parent, and each parent only ever sees their own side. History stays. The month sheet is built from the same calendar.</p></div>
     <div><b>Real: the reading, the linked phones and the files.</b><p>When this page is live, an AI service reads your note and the page checks it before anything happens. Linked phones get their messages over the internet, and the server will only ever hand a phone its own side. The calendar file, the spreadsheet and the certificate are real files you can keep.</p></div>
@@ -312,10 +409,11 @@
     <div><b>Placeholders: the safety rules.</b><p>The minutes between parents, the doors, the late limit and what happens with a court order are examples. The real ones come from the practice and from each family's court order, and staff set them.</p></div>
     <div><b>Not built yet.</b><p>A live link to Google Calendar, real text messages, real payments, and the privacy and safety work a practice holding court and family information needs.</p></div>
   </div>
+  </details>
 </section>
 
 <footer>
-  <p>Built by Nick Weber with the Cranky Chickens. This page is not listed anywhere; you have it because Nick sent it to you.</p>
+  <p>Built by Nick Weber with the Cranky Chickens. Unlisted.</p>
 </footer>
 
 <script>
@@ -555,7 +653,19 @@ function describe(c){
     r.texts.push({ to: v, body: CENTER + ': Your visits with ' + f.child + ' are set. Starting ' + longDate(c.eff) + ', ' + DOW[c.day] + 's at ' + words(c.min) + '. Please arrive at ' + words(c.min - f.plan.gap) + ', front door. Reply 1 if that works. Reply 2 and we will call you.' });
     r.texts.push({ to: o, body: CENTER + ': Drop-offs for ' + f.child + ' are set. Starting ' + longDate(c.eff) + ', drop-off is ' + DOW[c.day] + 's at ' + words(c.min) + ', side door. Pick-up is at ' + words(c.min + 90) + '. Reply 1 if that works. Reply 2 and we will call you.' });
   }
+  var st = shortTexts(c);
+  if (st) r.texts = [{ to: v, body: st.v }, { to: o, body: st.o }];
   return r;
+}
+// What a parent's phone actually gets: a few plain words, their own time, their own door.
+function shortTexts(c){
+  var f = c.f, g = f.plan.gap, k = f.child;
+  if (c.kind === 'move' || c.kind === 'add') { var dur = c.cur ? c.cur.dur : 90; return {
+    v: k + (c.kind === 'move' ? ' visit moved: ' : ' visits: ') + DOW[c.day] + 's ' + clock(c.min) + '. Come ' + clock(c.min - g) + ', front door. Starts ' + niceDate(c.eff) + '.',
+    o: k + (c.kind === 'move' ? ' drop-off moved: ' : ' drop-off: ') + DOW[c.day] + 's ' + clock(c.min) + ', side door. Pick-up ' + clock(c.min + dur) + '. Starts ' + niceDate(c.eff) + '.' }; }
+  if (c.kind === 'skip') return { v: 'No visit ' + niceDate(c.date) + '. Next one: ' + niceDate(addDays(c.date, 7)) + '.', o: 'No drop-off ' + niceDate(c.date) + '. Next one: ' + niceDate(addDays(c.date, 7)) + '.' };
+  if (c.kind === 'end') return { v: 'Your visits here ended ' + niceDate(c.eff) + '. Questions? Call us.', o: 'Drop-offs here ended ' + niceDate(c.eff) + '. Questions? Call us.' };
+  return null;
 }
 function clash(c){
   if (c.kind !== 'move' && c.kind !== 'add') return null;
@@ -802,7 +912,7 @@ function drawClass(){
   h += '<div class="rowb"><button type="button" class="second" data-c="toggle">Staff: mark this class ' + (c.full ? 'open again' : 'full') + '</button></div>';
   $('classBox').innerHTML = h;
 }
-function drawAll(){ drawCal(); drawPlanBox(); drawPhones(); drawLens(); drawHard(); drawCounty(); drawClass(); }
+function drawAll(){ drawCal(); drawPlanBox(); drawPhones(); drawLens(); drawHard(); drawCounty(); drawClass(); stWeek(); stActs(); stPhones(); }
 
 
 // ═════════════════════════════ live parts: the reader, linked phones, real files ═════════════════════════════
@@ -877,13 +987,13 @@ function pushTo(role, f, text, quiet){
   api({ action: 'push', room: ROOM.room, key: ROOM.key, role: role, items: [{ as: playsAs(f, role), text: text, quiet: !!quiet }] });
 }
 function nextVisitText(f, role){
-  var nv = nextVisit(f.id); if (!nv) return CENTER + ': You have no visits scheduled right now. Questions? Call the front desk.';
+  var nv = nextVisit(f.id); if (!nv) return 'No visits scheduled right now. Questions? Call us.';
   var s = nv.s;
   return role === 'visiting'
-    ? CENTER + ': Your visit with ' + f.child + ' is ' + longDate(nv.date) + '. Please arrive at ' + words(s.min - f.plan.gap) + ', front door. The visit starts at ' + words(s.min) + '. Afterward, please wait inside ' + f.plan.gap + ' minutes before you leave.'
-    : CENTER + ': Drop-off for ' + f.child + ' is ' + longDate(nv.date) + ' at ' + words(s.min) + ', side door. Pick-up is at ' + words(s.min + s.dur) + ', same door.';
+    ? 'Visit ' + niceDate(nv.date) + ', ' + clock(s.min) + '. Come ' + clock(s.min - f.plan.gap) + ', front door.'
+    : 'Drop-off ' + niceDate(nv.date) + ', ' + clock(s.min) + ', side door. Pick-up ' + clock(s.min + s.dur) + '.';
 }
-function pairFamily(){ return fam($('famPick').value); }
+function pairFamily(){ return fam('maple'); }
 function greetPhones(){ if (!ROOM) return; var f = pairFamily(); ['visiting', 'other'].forEach(function(r){ pushTo(r, f, nextVisitText(f, r)); }); drawLinkNames(); }
 function drawLinkNames(){ var f = pairFamily(); $('nmV').textContent = 'Phone 1 plays ' + f.visiting.name; $('nmO').textContent = 'Phone 2 plays ' + f.other.name; }
 function startLink(){
@@ -1019,9 +1129,137 @@ function certFile(who){
   cv.toBlob(function(b){ if (b) save('certificate-sample.png', 'image/png', b); });
 }
 
+
+// ═════════════════════════════ the stage: one desk, two phones, a wall ═════════════════════════════
+var ST = { v: [], o: [], specs: [], step: 0, done: {}, toasts: [], eye: '' };
+function stFam(){ return fam('maple'); }
+function stDone(n){ ST.done[n] = true; var s = $('stSteps').children; for (var i = 0; i < 4; i++) s[i].className = ST.done[i] ? 'ok' : ''; for (i = 0; i < 4; i++) if (!ST.done[i]) { s[i].className = 'on'; break; } }
+function stMsg(role, text, me){ var a = ST[role === 'visiting' ? 'v' : 'o']; a.push({ t: text, me: !!me }); if (!me) pushTo(role, stFam(), text); stPhones(); }
+function stPhones(){
+  var f = stFam(), nv = nextVisit(f.id), g = f.plan.gap;
+  $('drV').textContent = nv ? '🚪 Front · ' + clock(nv.s.min - g) : 'No visits';
+  $('drO').textContent = nv ? '🚪 Side · ' + clock(nv.s.min) : 'No visits';
+  [['v', 'msV'], ['o', 'msO']].forEach(function(x){
+    var a = ST[x[0]].slice(-3);
+    $(x[1]).innerHTML = a.map(function(m, i){ return '<p class="' + (m.me ? 'me' : m.none ? 'nothing' : '') + (i < a.length - 1 ? ' old' : '') + '">' + esc(m.t) + '</p>'; }).join('');
+  });
+}
+function stWeek(){
+  var f = stFam(), start = nextDow(addDays(TODAY, 1), 0), h = '';
+  for (var i = 0; i < 7; i++) {
+    var d = addDays(start, i), hit = null;
+    S.series.forEach(function(s){ if (s.fam === f.id) occurrences(s, d, d).forEach(function(o){ hit = o; }); });
+    h += '<div>' + DOW3[i] + (hit ? '<b class="' + (hit.skipped ? 'off' : '') + '">' + clock(hit.s.min).replace(' ', '') + '</b>' : '') + '</div>';
+  }
+  $('stWeek').innerHTML = h;
+}
+function stActs(){
+  var f = stFam(), cur = activeSeries(f.id, TODAY), toSun = !cur || cur.dow !== 0;
+  var acts = cur
+    ? [['move', '🗓', toSun ? 'Move to Sun 2 pm' : 'Move to Sat 9 am'], ['skip', '✋', 'Skip next visit'], ['phone', '📞', 'Fix a number']]
+    : [['add', '➕', 'Add Sat 11 am'], ['phone', '📞', 'Fix a number']];
+  $('stActs').innerHTML = acts.map(function(a){ return '<button type="button" data-act="' + a[0] + '"><i>' + a[1] + '</i>' + a[2] + '</button>'; }).join('');
+}
+function stSpec(act){
+  var f = stFam(), cur = activeSeries(f.id, TODAY), base = { text: act, f: f, person: null, dur: null };
+  if (act === 'move') { var sun = cur.dow !== 0; base.hint = 'sched'; base.day = sun ? 0 : 6; base.min = sun ? 840 : 540; }
+  if (act === 'add') { base.hint = 'sched'; base.day = 6; base.min = 660; }
+  if (act === 'skip') { base.hint = 'skip'; }
+  if (act === 'phone') { base.hint = 'phone'; base.person = { f: f, role: 'visiting' }; base.phone = f.visiting.phone === '612-555-0142' ? '612-555-0117' : '612-555-0142'; }
+  return base;
+}
+function stShow(specs){
+  ST.specs = specs;
+  var good = 0, h = '';
+  specs.slice(0, 3).forEach(function(spec){
+    var c = resolve(spec);
+    if (c.kind === 'unknown') { h += '<div class="chg no"><b>Not sure what to change</b><small>' + esc(c.why) + '</small></div>'; return; }
+    good++;
+    var who = c.f.name + ' family', n = c.kind === 'phone' ? 0 : 2, pills;
+    if (c.kind === 'move') pills = '<s>' + DOW3[c.cur.dow] + ' ' + clock(c.cur.min) + '</s> → <u>' + DOW3[c.day] + ' ' + clock(c.min) + '</u>';
+    else if (c.kind === 'add') pills = '<u>' + DOW3[c.day] + ' ' + clock(c.min) + '</u>';
+    else if (c.kind === 'skip') pills = '<s>' + niceDate(c.date) + '</s>';
+    else if (c.kind === 'end') pills = '<s>All visits</s> from ' + niceDate(c.eff);
+    else pills = '<s>' + esc(c.f[c.role].phone) + '</s> → <u>' + esc(c.phone) + '</u>';
+    h += '<div class="chg"><b>' + { move: '🗓 Move', add: '➕ Add', skip: '✋ Skip', end: '⛔ End', phone: '📞 ' + esc(c.f[c.role] ? c.f[c.role].name : '') }[c.kind] + ' · ' + esc(who) + '</b><div class="pills">' + pills + '</div><small>' + (n ? '✉️ 1 text each. Nothing deleted.' : 'No texts. Nothing else changes.') + '</small></div>';
+  });
+  if (good) h += '<button type="button" class="gobtn" id="stSend">Send</button>';
+  $('stCard').innerHTML = h;
+}
+function stSend(){
+  undoStack.push(JSON.stringify(S));
+  ST.specs.forEach(function(spec){
+    if (spec.f) spec.f = fam(spec.f.id); if (spec.person) spec.person.f = fam(spec.person.f.id);
+    var c = resolve(spec); if (c.kind === 'unknown') return;
+    var st = shortTexts(c); apply(c);
+    if (c.f.id === 'maple') { if (st) { stMsg('visiting', st.v); stMsg('other', st.o); } else stToast('📞 Number fixed. No texts.'); }
+    else stToast('✉️ Sent to the ' + c.f.name + ' family.');
+  });
+  ST.specs = []; $('stCard').innerHTML = ''; $('stSay').value = '';
+  stDone(0); drawAll();
+}
+function stToast(text, cls, btn){ ST.toasts.push({ t: text, c: cls || '', b: btn || '' }); ST.toasts = ST.toasts.slice(-3); stToasts(); }
+function stToasts(){ $('stToast').innerHTML = ST.toasts.map(function(t, i){ return '<div class="' + t.c + '"><span>' + esc(t.t) + '</span>' + (t.b && !t.used ? '<button type="button" data-t="' + i + '">' + t.b + '</button>' : '') + '</div>'; }).join(''); }
+function stPhoneSays(role, what){
+  var f = stFam(), me = f[role], them = f[role === 'visiting' ? 'other' : 'visiting'], other = role === 'visiting' ? 'other' : 'visiting';
+  if (what === 'coming') { stMsg(role, 'I’m coming', true); stMsg(role, 'Thanks. See you then.'); stToast('👍 ' + me.name + ' is coming'); S.replies[f.id + ':' + role] = 'I’m coming'; stDone(1); }
+  else if (what === 'late') { stMsg(role, 'Running late', true); stMsg(role, 'Thanks. Over ' + LATE_LIMIT + ' min late = no visit today.'); ST.lateRole = role; stToast('⏰ ' + me.name + ' is late', 'held', 'Call off'); S.replies[f.id + ':' + role] = 'Running late'; stDone(1); }
+  else {
+    stMsg(role, what === 'relay' ? 'Tell ' + them.name + ' I’m sorry' : 'When does ' + them.name + ' arrive?', true);
+    $('wall').classList.add('hit'); setTimeout(function(){ $('wall').classList.remove('hit'); }, 1400);
+    stMsg(role, what === 'relay' ? 'We can’t pass messages between parents. We’ll call you.' : 'We can’t share the other parent’s times.');
+    var a = ST[other === 'visiting' ? 'v' : 'o']; if (!a.length || !a[a.length - 1].none) a.push({ t: 'Nothing arrives here', none: true });
+    stPhones(); stToast('🚫 Held. ' + them.name + ' never sees it.', 'held'); stDone(2);
+  }
+  drawLens(); drawPhones();
+}
+function stCallOff(i){
+  var t = ST.toasts[i]; if (!t) return; t.used = true; t.t = '⛔ Visit called off';
+  var role = ST.lateRole || 'visiting', other = role === 'visiting' ? 'other' : 'visiting';
+  stMsg(role, 'Today’s visit is off. We’ll call you.'); stMsg(other, 'No visit today. ' + (other === 'other' ? 'Please don’t bring ' + stFam().child + '.' : 'Please don’t come in.'));
+  stToasts();
+}
+function stEye(who){
+  ST.eye = who; $('stage').className = 'stage' + (who ? ' eye-' + who : '');
+  [].forEach.call(document.querySelectorAll('.eyes button'), function(b){ b.setAttribute('aria-pressed', b.dataset.eye === who ? 'true' : 'false'); });
+  var f = stFam(); $('eyeNote').textContent = who ? f[who].name + ' sees only this.' : '';
+  if (who) stDone(3);
+}
+function stRead(){
+  var text = $('stSay').value.trim(); if (!text) return;
+  if (!LIVE.reader) { stShow(ruleSpecs(text)); return; }
+  $('stCard').innerHTML = '<div class="chg"><b>Reading…</b></div>';
+  var sched = {}; S.families.forEach(function(f){ var c = activeSeries(f.id, TODAY); if (c) sched[f.id] = { day: c.dow, min: c.min }; });
+  api({ action: 'read', text: text.slice(0, 600), context: { today: TODAY, schedule: sched } }, 9000).then(function(r){
+    stShow(r && r.ok && Array.isArray(r.changes) ? r.changes.map(function(c){ return modelSpec(c, text); }) : ruleSpecs(text));
+  });
+}
+function stInit(){
+  var f = stFam(), nv = nextVisit(f.id);
+  if (nv) { ST.v.push({ t: 'Visit ' + niceDate(nv.date) + ', ' + clock(nv.s.min) + '. Come ' + clock(nv.s.min - f.plan.gap) + ', front door.' }); ST.o.push({ t: 'Drop-off ' + niceDate(nv.date) + ', ' + clock(nv.s.min) + ', side door.' }); }
+  stDone(-1);
+  $('stActs').addEventListener('click', function(e){ var b = e.target.closest('button'); if (b) stShow([stSpec(b.dataset.act)]); });
+  $('stCard').addEventListener('click', function(e){ if (e.target.id === 'stSend') stSend(); });
+  $('stGo').addEventListener('click', stRead);
+  $('stSay').addEventListener('keydown', function(e){ if (e.key === 'Enter') stRead(); });
+  $('stToast').addEventListener('click', function(e){ var b = e.target.closest('button'); if (b) stCallOff(+b.dataset.t); });
+  document.querySelector('.pair').addEventListener('click', function(e){ var b = e.target.closest('button[data-say]'); if (b) stPhoneSays(b.dataset.who, b.dataset.say); });
+  document.querySelector('.eyes').addEventListener('click', function(e){ var b = e.target.closest('button'); if (b) stEye(b.dataset.eye); });
+  var opener = null;
+  function openApp(){ opener = document.activeElement; document.body.classList.add('app-open'); $('stage').setAttribute('role', 'dialog'); $('stage').setAttribute('aria-modal', 'true'); $('stClose').focus(); $('stage').scrollTop = 0; }
+  function closeApp(){ document.body.classList.remove('app-open', 'app-only'); $('stage').removeAttribute('role'); $('stage').removeAttribute('aria-modal'); if (opener && opener.focus) opener.focus(); }
+  $('openApp').addEventListener('click', openApp);
+  $('stClose').addEventListener('click', closeApp);
+  document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && document.body.classList.contains('app-open')) closeApp(); });
+  if (/[?&]app=1/.test(location.search)) document.body.classList.add('app-only');
+  $('realBtn').addEventListener('click', function(){ closeApp(); $('more').open = true; $('linkBox').scrollIntoView({ behavior: 'smooth' }); if (!ROOM) startLink(); });
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (SR) { $('stMic').hidden = false; $('stMic').addEventListener('click', function(){ try { var r = new SR(); r.lang = 'en-US'; r.onresult = function(ev){ $('stSay').value = ev.results[0][0].transcript; stRead(); }; r.start(); $('stSay').placeholder = 'Listening…'; r.onend = function(){ $('stSay').placeholder = 'Or just say it…'; }; } catch (e) {} }); }
+}
+
 // ═════════════════════════════ wiring ═════════════════════════════
 $('famPick').innerHTML = $('famPick2').innerHTML = S.families.map(function(f){ return '<option value="' + f.id + '">' + f.name + ' family</option>'; }).join('');
-drawExamples(); drawAll();
+drawExamples(); stInit(); drawAll();
 $('show').addEventListener('click', showPlan);
 $('ics').addEventListener('click', icsFile);
 $('linkBtn').addEventListener('click', startLink);
@@ -1031,7 +1269,7 @@ $('inbox').addEventListener('click', function(e){ var b = e.target.closest('butt
   var m = location.search.match(/[?&]p=([A-Za-z0-9_-]{16})\.([A-Za-z0-9_-]{12})/);
   if (m && LIVE.on) { phoneMode(m[1], m[2]); return; }
   if (!LIVE.on) return;
-  apiGet('').then(function(r){ if (r && r.ok) { LIVE.reader = !!r.reader; $('readNote').hidden = !r.reader; $('linkBox').hidden = false; } });
+  apiGet('').then(function(r){ if (r && r.ok) { LIVE.reader = !!r.reader; $('readNote').hidden = !r.reader; $('linkBox').hidden = false; $('realBtn').hidden = false; } });
 })();
 $('examples').addEventListener('click', function(e){ var b = e.target.closest('button'); if (!b) return; $('say').value = EXAMPLES[+b.dataset.i]; showPlan(); $('plan').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); });
 $('plan').addEventListener('click', function(e){
@@ -1226,14 +1464,14 @@ function dCornPile(x,y,fr,count=12){
 // bigger the canvas is scaled around the call; the drawings are never edited.
 function cast(fn, x, y, s, a, b, c2, d){ ctx.save(); ctx.translate(x, y); ctx.scale(s, s); fn(0, 0, a, b, c2, d); ctx.restore(); }
 var SCENES = [
-  { t: 7,  cap: 'The old way. Pearl runs the front desk. One phone number on a weekly visit has a typo.' },
-  { t: 8,  cap: 'There is no edit button. To fix one digit, she has to delete six months of visits and start over.' },
-  { t: 9,  cap: 'Every deleted visit sends its own email. Kevin gets twenty-six of them. Kevin panics.' },
-  { t: 8,  cap: 'Meanwhile Reginald\u2019s phone says his 11 o\u2019clock visit is at 5. It is not at 5.' },
-  { t: 8,  cap: 'The new way. Pearl says what she wants, the way she would tell a person.' },
-  { t: 9,  cap: 'She sees the one change it will make. One visit moves. Nothing is deleted.' },
-  { t: 9,  cap: 'Each parent gets one text about their own part: a different time, a different door. Neither hears a word about the other.' },
-  { t: 9,  cap: 'Scratchy came to be cranky about it and found nothing to be cranky about. He hates that.' }
+  { t: 7,  cap: 'The old way. One phone number has a typo.' },
+  { t: 8,  cap: 'No edit button. Pearl deletes six months of visits to fix it.' },
+  { t: 9,  cap: 'Every deleted visit sends an email. Kevin panics.' },
+  { t: 8,  cap: 'Reginald\u2019s phone says 5. The visit is at 11.' },
+  { t: 8,  cap: 'The new way. Pearl just says it.' },
+  { t: 9,  cap: 'One visit moves. Nothing is deleted.' },
+  { t: 9,  cap: 'One text each. Different time, different door.' },
+  { t: 9,  cap: 'Scratchy has nothing to be cranky about. He hates that.' }
 ];
 var TOTAL = SCENES.reduce(function(n, s){ return n + s.t; }, 0);
 $('scriptList').innerHTML = SCENES.map(function(s){ return '<li>' + esc(s.cap) + '</li>'; }).join('');
