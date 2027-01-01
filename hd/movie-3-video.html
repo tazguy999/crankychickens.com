@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- Google Analytics (GA4) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-GP4SZY2B0Z"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-GP4SZY2B0Z');</script>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Cranky Chickens 3: The Movie (video)</title>
+<meta name="robots" content="noindex">
+<meta name="description" content="Cranky Chickens 3: The Movie as a video file, for TVs and slow devices.">
+<style>
+html,body{margin:0;height:100%;background:#000;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;}
+#v{position:fixed;top:0;left:0;width:100%;height:100%;background:#000;}
+#start{position:fixed;top:0;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#07040d;text-align:center;padding:24px;z-index:3;}
+#start h1{font-size:34px;margin:0 0 8px;color:#ffcc02;}
+#start p{margin:0 0 22px;color:rgba(255,255,255,.75);font-size:17px;line-height:1.5;max-width:640px;}
+button,a.btn{font:inherit;font-weight:700;font-size:18px;color:#1a0a2e;background:#ffcc02;border:3px solid transparent;border-radius:12px;padding:14px 26px;margin:6px;cursor:pointer;text-decoration:none;display:inline-block;}
+button.alt,a.alt{background:rgba(255,255,255,.12);color:#fff;}
+button:focus,a.btn:focus{outline:none;border-color:#fff;}
+#bar{position:fixed;left:0;right:0;bottom:0;padding:40px 4% 22px;background:linear-gradient(rgba(7,4,13,0),rgba(7,4,13,.93) 60%);transition:opacity .4s;z-index:2;}
+#bar.idle{opacity:0;pointer-events:none;}
+#track{height:10px;border-radius:6px;background:rgba(255,255,255,.22);position:relative;cursor:pointer;}
+#fill{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:6px;background:#ffcc02;}
+#row{display:flex;align-items:center;justify-content:space-between;margin-top:12px;font-size:18px;}
+#chap{color:#ffcc02;font-weight:700;}
+#hint{color:rgba(255,255,255,.6);font-size:14px;margin-top:6px;}
+#wait{position:fixed;top:50%;left:50%;margin:-26px 0 0 -26px;width:52px;height:52px;border:5px solid rgba(255,255,255,.25);border-top-color:#ffcc02;border-radius:50%;animation:spin 1s linear infinite;display:none;z-index:1;}
+@keyframes spin{to{transform:rotate(360deg);}}
+</style>
+</head>
+<body>
+<video id="v" playsinline preload="auto"></video>
+<div id="wait"></div>
+<div id="start">
+  <h1>Cranky Chickens 3: The Movie</h1>
+  <p>This is the whole movie as a video, so it plays smoothly on TVs. One hour, with an intermission.</p>
+  <div><button id="go">&#9654; Play</button><button id="resume" class="alt" hidden>Keep watching</button></div>
+  <div><a class="btn alt" id="live" href="/hd/movie-3.html?video=0">Play the live version instead</a><a class="btn alt" id="home" href="/hd/">Back</a></div>
+</div>
+<div id="bar" class="idle">
+  <div id="track"><div id="fill"></div></div>
+  <div id="row"><span id="chap"></span><span id="time"></span></div>
+  <div id="hint">OK: play or pause &nbsp;&middot;&nbsp; Left and Right: 10 seconds &nbsp;&middot;&nbsp; Up and Down: chapters &nbsp;&middot;&nbsp; Back: leave</div>
+</div>
+<script>
+// The movie is fifteen video files, one per chapter, played one after another.
+var PARTS=[{"f":"01-start.mp4","d":60.0,"n":"Opening"},{"f":"02-recap.mp4","d":100.0,"n":"Previously"},{"f":"03-ch1.mp4","d":318.0,"n":"Chapter 1: The Movie-Maker 3000"},{"f":"04-ch2.mp4","d":318.0,"n":"Chapter 2: The Hot, Dry Dessert"},{"f":"05-ch3.mp4","d":285.0,"n":"Chapter 3: Outer Spice"},{"f":"06-ch4.mp4","d":373.0,"n":"Chapter 4: The Pie Rats"},{"f":"07-intermission.mp4","d":52.0,"n":"Intermission"},{"f":"08-ch5.mp4","d":407.0,"n":"Chapter 5: The Haunted Mouse"},{"f":"09-ch6.mp4","d":256.0,"n":"Chapter 6: Everybody Sinks"},{"f":"10-ch7.mp4","d":358.0,"n":"Chapter 7: The End"},{"f":"11-ch8.mp4","d":367.0,"n":"Chapter 8: The Cutting Room Floor"},{"f":"12-ch9.mp4","d":372.0,"n":"Chapter 9: The Big Rewrite"},{"f":"13-movie-night.mp4","d":137.0,"n":"Movie Night"},{"f":"14-credits.mp4","d":62.0,"n":"Credits"},{"f":"15-bloopers.mp4","d":186.0,"n":"Bloopers"}];
+var DIR='/hd/video/movie-3/',VER='1',TV=/[?&]tv=1/.test(location.search)||/SMART-TV|SmartTV|Tizen|Web0S|WebOS|NetCast|BRAVIA|HbbTV|VIDAA|AFT[A-Z]|Android TV|GoogleTV|CrKey|Viera|PhilipsTV|Hisense/i.test(navigator.userAgent);
+var v=document.getElementById('v'),bar=document.getElementById('bar'),fill=document.getElementById('fill'),chap=document.getElementById('chap'),timeEl=document.getElementById('time'),startEl=document.getElementById('start'),waitEl=document.getElementById('wait');
+var starts=[],TOTAL=0,cur=-1,pendingSeek=null,barTimer=null,KEY='cc_movie3_t';
+for(var i=0;i<PARTS.length;i++){starts.push(TOTAL);TOTAL+=PARTS[i].d;}
+if(TV){document.getElementById('home').href='/hd/?tv=1';document.getElementById('live').href='/hd/movie-3.html?tv=1&video=0';}
+function fmt(s){s=Math.max(0,Math.floor(s));var m=Math.floor(s/60),ss=s%60;return m+':'+(ss<10?'0':'')+ss;}
+function now(){return cur<0?0:starts[cur]+(v.currentTime||0);}
+function load(i,at,play){cur=i;pendingSeek=at||0;v.src=DIR+PARTS[i].f+'?v='+VER;v.load();if(play){var p=v.play();if(p&&p.catch)p.catch(function(){});}}
+function seek(t){t=Math.max(0,Math.min(TOTAL-1,t));var i=0;while(i<PARTS.length-1&&t>=starts[i+1])i++;if(i===cur){v.currentTime=t-starts[i];}else load(i,t-starts[i],!v.paused||cur<0);ui();show();}
+function ui(){var t=now();fill.style.width=(t/TOTAL*100)+'%';timeEl.textContent=fmt(t)+' / '+fmt(TOTAL);chap.textContent=cur<0?'':PARTS[cur].n;}
+function show(){bar.className='';clearTimeout(barTimer);barTimer=setTimeout(function(){if(!v.paused)bar.className='idle';},3500);}
+function toggle(){if(v.paused){var p=v.play();if(p&&p.catch)p.catch(function(){});}else v.pause();show();}
+function begin(t){startEl.style.display='none';cur=-1;var i=0;while(i<PARTS.length-1&&t>=starts[i+1])i++;load(i,t-starts[i],true);show();}
+v.addEventListener('loadedmetadata',function(){if(pendingSeek){try{v.currentTime=pendingSeek;}catch(e){}}pendingSeek=null;});
+v.addEventListener('ended',function(){if(cur<PARTS.length-1)load(cur+1,0,true);else{try{localStorage.removeItem(KEY);}catch(e){}startEl.style.display='flex';document.getElementById('go').focus();}});
+v.addEventListener('waiting',function(){waitEl.style.display='block';});
+v.addEventListener('playing',function(){waitEl.style.display='none';show();});v.addEventListener('canplay',function(){waitEl.style.display='none';});
+v.addEventListener('pause',show);v.addEventListener('click',toggle);
+var lastSave=0,marked=false;
+v.addEventListener('timeupdate',function(){ui();var t=now();if(Math.abs(t-lastSave)>5){lastSave=t;try{localStorage.setItem(KEY,String(Math.floor(t)));}catch(e){}
+  // the same "watched" note the other movie pages leave for the games
+  if(!marked&&t>TOTAL*0.9){marked=true;try{var w=JSON.parse(localStorage.getItem('cc_watched')||'{}');w['movie-3']={ep:'M3',pct:100,ts:Date.now()};localStorage.setItem('cc_watched',JSON.stringify(w));}catch(e){}}}});
+document.getElementById('track').addEventListener('click',function(e){var r=this.getBoundingClientRect();seek((e.clientX-r.left)/r.width*TOTAL);});
+document.addEventListener('mousemove',show);
+document.getElementById('go').addEventListener('click',function(){begin(0);});
+var saved=0;try{saved=parseInt(localStorage.getItem(KEY)||'0',10)||0;}catch(e){}
+if(saved>20&&saved<TOTAL-30){var rb=document.getElementById('resume');rb.hidden=false;rb.textContent='Keep watching from '+fmt(saved);rb.addEventListener('click',function(){begin(saved);});}
+document.addEventListener('keydown',function(e){var k=e.keyCode,started=startEl.style.display==='none';
+  if(k===10009||k===461||k===8||k===27){e.preventDefault();location.href=TV?'/hd/?tv=1':'/hd/';return;}
+  if(!started){var f=[].slice.call(startEl.querySelectorAll('button:not([hidden]),a.btn')),i=f.indexOf(document.activeElement);
+    if(k===39||k===40){e.preventDefault();f[(i+1)%f.length].focus();}else if(k===37||k===38){e.preventDefault();f[(i+f.length-1)%f.length].focus();}return;}
+  if(k===13||k===32||k===10252||k===179){e.preventDefault();toggle();}
+  else if(k===415){v.play();show();}else if(k===19||k===413){v.pause();show();}
+  else if(k===39||k===417){e.preventDefault();seek(now()+10);}else if(k===37||k===412){e.preventDefault();seek(now()-10);}
+  else if(k===38||k===427||k===33){e.preventDefault();if(cur<PARTS.length-1)seek(starts[cur+1]);}
+  else if(k===40||k===428||k===34){e.preventDefault();seek(now()-starts[cur]>4?starts[cur]:starts[Math.max(0,cur-1)]);}
+  else show();});
+ui();document.getElementById(saved>20&&saved<TOTAL-30?'resume':'go').focus();
+</script>
+</body>
+</html>

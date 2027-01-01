@@ -48,5 +48,8 @@ tv=sl('// ══ TV MODE ══','//__VOICE__')
 ctl=T[T.index('function fmtTime'):T.rindex('requestAnimationFrame(loop);')+len('requestAnimationFrame(loop);')]
 shell=S.replace('/*__TV__*/',tv).replace('/*__HELPERS__*/',helpers).replace('/*__BGS__*/',bgs).replace('/*__VO__*/',vo).replace('/*__AUDIOCORE__*/',core).replace('/*__MUSIC__*/',music).replace('/*__CAPTION__*/',cap).replace('/*__CONTROLS__*/',ctl)
 out=head+'<script>\n'+movie+shell+'\n</script>\n<script src="/support.js" defer></script>\n</body>\n</html>\n'
+# A TV browser is sent to the video version of the movie (it cannot draw the live one smoothly). ?video=0 stays on the live page.
+TVJUMP="<script>try{if(!/[?&]video=0/.test(location.search)&&!/[?&]tv=0/.test(location.search)&&(/[?&]tv=1/.test(location.search)||/SMART-TV|SmartTV|Tizen|Web0S|WebOS|NetCast|BRAVIA|HbbTV|VIDAA|AFT[A-Z]|Android TV|GoogleTV|CrKey|Viera|PhilipsTV|Hisense/i.test(navigator.userAgent)))location.replace('/hd/movie-3-video.html?tv=1');}catch(e){}</script>\n"
+assert out.count('<head>\n')==1;out=out.replace('<head>\n','<head>\n'+TVJUMP)
 open(R+'hd/movie-3.html','w').write(out)
 print('built',len(out))
