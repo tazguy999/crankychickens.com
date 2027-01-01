@@ -18,7 +18,8 @@ body{font-family:'Fredoka One','Trebuchet MS',sans-serif;color:#f6efff;user-sele
 canvas#c{width:100%;height:100%;display:block}
 .hb{position:absolute;top:calc(5*var(--u));width:calc(30*var(--u));height:calc(30*var(--u));font:inherit;font-size:calc(15*var(--u));border-radius:calc(8*var(--u));border:calc(2*var(--u)) solid #1a1230;background:#ffcc02;color:#1a1230;display:flex;align-items:center;justify-content:center;text-decoration:none;z-index:5;cursor:pointer}
 #exit{left:calc(5*var(--u));background:#ff8f6b}
-#bMenu{right:calc(5*var(--u))}#bMap{right:calc(39*var(--u))}#mute{right:calc(73*var(--u))}
+#bMenu{right:calc(5*var(--u))}#bMap{right:calc(39*var(--u))}#mute{right:calc(73*var(--u))}#bHint{right:calc(107*var(--u));background:#7dff9a}#bHint.pulse{animation:hp 0.7s infinite alternate}@keyframes hp{to{transform:scale(1.18);background:#fff}}
+.vs{display:flex;gap:calc(8*var(--u));margin:calc(5*var(--u)) 0}.vs div{flex:1;text-align:center;background:#2f2452;border-radius:calc(9*var(--u));padding:calc(5*var(--u))}.vs b{display:block;font-weight:normal;font-size:1.7em;color:#ffcc02}.vs .lo b{color:#ff9d8a}
 #stickZone{position:absolute;left:0;top:calc(44*var(--u));width:48%;bottom:0;z-index:2}
 #pad{position:absolute;right:0;bottom:0;width:calc(190*var(--u));height:calc(150*var(--u));z-index:3;display:none}
 .pb{position:absolute;font:inherit;border-radius:50%;border:calc(2.5*var(--u)) solid rgba(26,18,48,.9);color:#1a1230;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1;opacity:.82}
@@ -57,6 +58,7 @@ canvas#c{width:100%;height:100%;display:block}
 <canvas id="c" width="640" height="360"></canvas>
 <div id="stickZone"></div>
 <a id="exit" class="hb" href="/" aria-label="Exit to the Cranky Chickens home page">✕</a>
+<button id="bHint" class="hb" aria-label="Hint line" style="display:none">💡</button>
 <button id="mute" class="hb" aria-label="Sound on or off">🔊</button>
 <button id="bMap" class="hb" aria-label="Map">🗺</button>
 <button id="bMenu" class="hb" aria-label="Menu">☰</button>
@@ -72,7 +74,7 @@ canvas#c{width:100%;height:100%;display:block}
 <div id="rot">Turn your tablet sideways.<br>Knights are wide.</div>
 <script>
 'use strict';
-const BUILD_STAMP='twelve-knights-2026-12-31a';
+const BUILD_STAMP='twelve-knights-2026-12-31b';
 if(!CanvasRenderingContext2D.prototype.roundRect){CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){r=Math.min(r,w/2,h/2);this.moveTo(x+r,y);this.arcTo(x+w,y,x+w,y+h,r);this.arcTo(x+w,y+h,x,y+h,r);this.arcTo(x,y+h,x,y,r);this.arcTo(x,y,x+w,y,r);this.closePath();return this;};}
 const $=id=>document.getElementById(id);
 const C=$('c'),ctx=C.getContext('2d');
@@ -415,7 +417,7 @@ eggfarmer:{n:'The Egg-chanted Farmer',sub:'He glows. That is new. That is not go
 opposite:{n:'Opposite Scratchy',sub:'He is extremely cheerful. It is unsettling.',r:16,sc:1.4,spr:'scratchy',p:{evil:1},moves:[{k:'swipe',r:56},{k:'charge',times:4,sp:500},{k:'aim',n:5,spread:.7,sp:250},{k:'leap',times:2,r:50,wave:1},{k:'rest',t:1}]}
 };
 const SIGNS=['Treasure ahead. Signed, definitely not El Jaguar.','Try rolling. It is like walking, but dizzy.','This sign is a lie. So is the next one. Not this one, though.','Beware of knight.','If you are reading this, I got here first. I win. That is how signs work.','No hidden door here. Do NOT check the corners.','Kevin was here. (Kevin cannot write. I wrote it. For Kevin.)','Praise the snack.','Cocoa ahead? No. I drank it.','Weak foe ahead. (He was not weak. Sorry.)','Left is right. Right is wrong.','Be wary of right. See other sign.','You cannot pet the knight. I tried.','Sticks belong to Kevin. All of them. He counted. There are 47.','Nests are safe. Enemies come back when you sit down. That is the deal. I did not make the deal.','Dropped your crumbs? Go back and get them. Try not to get plucked on the way.','I am NOT lost. This is a different sign than the last one.','Presents that hop are not presents.','The geese started it.','Try jumping. (There is no jumping. I checked.)','Still no breakfast.','Dear Santa: I can explain.','A cellar is just a house for stairs.','Advent doors: there are 24. I found zero. They are hiding from me specifically.','Hold the roll button to run. I learned that after eleven hours.','Fill the JINGLE meter by hitting things. Then press it. Wow.','Aunt Barb makes weapons better. She would not do my helmet.','Time is stuck. I am NOT sorry. I am a little sorry.','You are doing great. That is suspicious.','This sign cost me three crumbs.'];
-const DIFFS={cozy:{n:'Cozy',d:'Enemies hit softer, you hit harder, you never lose your crumbs, and getting plucked barely sets you back.',take:.5,deal:1.4,lose:0},cranky:{n:'Cranky',d:'The real thing. Get plucked and your crumbs stay where you fell until you fetch them.',take:1,deal:1,lose:1},extra:{n:'Extra Cranky',d:'For grown-ups who think they are good at these.',take:1.5,deal:.85,lose:1}};
+const DIFFS={cozy:{n:'Cozy',d:'Enemies hit softer, you hit harder, you never lose your crumbs, getting plucked barely sets you back, and there is a Hint Line.',take:.5,deal:1.4,lose:0},cranky:{n:'Cranky',d:'The real thing. Get plucked and your crumbs stay where you fell until you fetch them.',take:1,deal:1,lose:1},extra:{n:'Extra Cranky',d:'For grown-ups who think they are good at these.',take:1.5,deal:.85,lose:1}};
 const HOURS=['7 PM','8 PM','9 PM','10 PM','11 PM','MIDNIGHT','1 AM','2 AM','3 AM','4 AM','5 AM','6 AM','7 AM'];
 // ══ SAVE ══
 const SK='cc_twelve_knights_v1';
@@ -534,7 +536,7 @@ const keys={},btn={atk:false,roll:false,sip:false,spec:false,use:false};let pres
 const stick={x:0,y:0,on:false,id:null,ox:0,oy:0,px:0,py:0};
 const KEYMAP={KeyJ:'atk',Space:'atk',KeyK:'roll',ShiftLeft:'roll',ShiftRight:'roll',KeyL:'sip',KeyQ:'sip',KeyI:'spec',KeyF:'spec',KeyE:'use',Enter:'use'};
 function press(b){try{ac();}catch(e){}if(dlgOpen()){if(b==='atk'||b==='use')dlgNext();return;}if(uiOpen())return;btn[b]=true;pressQ.push(b);}
-addEventListener('keydown',e=>{if(e.target&&/INPUT|TEXTAREA/.test(e.target.tagName))return;if(/^Arrow|Space/.test(e.code))e.preventDefault();if(e.repeat)return;keys[e.code]=true;const b=KEYMAP[e.code];if(b)press(b);else if(e.code==='Escape'||e.code==='KeyP')toggleMenu();else if(e.code==='KeyM')openMap();});
+addEventListener('keydown',e=>{if(e.target&&/INPUT|TEXTAREA/.test(e.target.tagName))return;if(/^Arrow|Space/.test(e.code))e.preventDefault();if(e.repeat)return;keys[e.code]=true;const b=KEYMAP[e.code];if(b)press(b);else if(e.code==='Escape'||e.code==='KeyP')toggleMenu();else if(e.code==='KeyM')openMap();else if(e.code==='KeyH')openHint();});
 addEventListener('keyup',e=>{keys[e.code]=false;const b=KEYMAP[e.code];if(b)btn[b]=false;});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false;for(const k in btn)btn[k]=false;});
 [['bAtk','atk'],['bRoll','roll'],['bSip','sip'],['bSpec','spec']].forEach(([id,b])=>{const el=$(id);
@@ -558,7 +560,7 @@ function caption(s){capS=s;capT=5;}
 function burst(x,y,c,n){for(let i=0;i<(n||8);i++){const a=Math.random()*TAU,s=40+Math.random()*120;parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-30,c,t:0,l:.35+Math.random()*.4,r:2+Math.random()*2.5});}}
 function freeSpot(x,y){const o=[[0,54],[0,-54],[54,0],[-54,0],[40,40],[-40,40],[40,-40],[-40,-40],[0,34],[34,0],[-34,0],[0,-34],[0,86],[86,0],[-86,0],[0,-86],[0,0]];for(const d of o)if(!boxSolid(x+d[0],y+d[1],11))return{x:x+d[0],y:y+d[1]};return{x,y};}
 function spawnPlayer(x,y){P={x,y,r:10,face:1,ang:0,hp:maxHP(),stam:maxST(),jingle:P?P.jingle:0,sips:maxSips(),st:'idle',t:0,inv:0,kx:0,ky:0,combo:0,comboT:0,hitSet:null,heavy:false,dead:false,fr:0,walk:false,helped:false,sprint:false,qAtk:false,rx:1,ry:0,fired:false,body:false};KEV={x:x-22,y:y+12,face:1,cd:2,ex:0,fr:0};camX=x-W/2;camY=y-H/2;}
-function baseDmg(){const w=WPN[S.cur];let d=S.cur==='stick'?6+S.sticks*0.6:w.dmg;d*=(1+0.12*(S.wp[S.cur]||0))*(1+0.04*S.st.peck)*DIFFS[S.diff].deal;if(hasO('topper'))d*=1.15;if(hasO('yolk'))d*=1.1;if(hasO('coalorn')&&P.hp<maxHP()*0.4)d*=1.3;return d;}
+function baseDmg(){const w=WPN[S.cur];let d=S.cur==='stick'?6+S.sticks*0.6:w.dmg;d*=(1+0.12*(S.wp[S.cur]||0))*(1+0.04*S.st.peck)*DIFFS[S.diff].deal;if(hasO('topper'))d*=1.15;if(hasO('yolk'))d*=1.1;if(hasO('coalorn')&&P.hp<maxHP()*0.4)d*=1.3;d*=1+.15*pity();return d;}
 function eachTarget(fn){const a=MAP.ents;for(let i=0;i<a.length;i++){const e=a[i];if(e.dead||Math.abs(e.x-P.x)>440||Math.abs(e.y-P.y)>320)continue;fn(e);}if(BF&&!BF.dying)for(const b of BF.bodies)if(b.alive&&!b.air)fn(b);}
 function nearestTarget(maxD){let best=null,bd=maxD;eachTarget(e=>{if(e.def&&e.def.ambush&&!e.aggro)return;const d=dist(e.x,e.y,P.x,P.y)-e.r;if(d<bd){bd=d;best=e;}});return best;}
 function gainJingle(n){P.jingle=Math.min(100,P.jingle+n*(hasO('bell')?1.5:1));}
@@ -570,7 +572,10 @@ function damageTarget(e,d,ang,kb,stun){d=Math.max(1,Math.round(d));
 function killEnemy(e){e.dead=true;burst(e.x,e.y-10,'#ffd9a0',12);if(e.sum)return;const c=Math.round(10*e.L*e.def.cr*(1+0.15*e.L)*(hasO('catcher')?1.2:1)*(e.elite?3:1));S.crumbs+=c;pop(e.x,e.y-48,'+'+c,'#ffcc02');sfx('crumb');
  if(hasO('mistletoe'))P.hp=Math.min(maxHP(),P.hp+Math.ceil(maxHP()*0.04));
  if(Math.random()<0.07){S.tinsel++;toast('Found a strand of Shiny Tinsel');}}
-function hurtPlayer(d,sx,sy,isShot,src){const p=P;if(p.dead||p.inv>0||mode!=='play')return false;
+let HK='',hurtTally={},tallyReg='';
+const pity=()=>(S.diff==='cozy'&&BF&&!BF.mini&&S.pl)?clamp((S.pl[BF.reg]||0)-1,0,4):0;
+function hurtPlayer(d,sx,sy,isShot,src){const p=P,hk=HK||(isShot?'shot':src?'enemy':'other');HK='';if(p.dead||p.inv>0||mode!=='play')return false;
+ if(BF){if(tallyReg!==BF.reg+(BF.mini?'m':'')){tallyReg=BF.reg+(BF.mini?'m':'');hurtTally={};}hurtTally[hk]=(hurtTally[hk]||0)+1;}d*=1-.1*pity();
  d*=DIFFS[S.diff].take*100/(100+5*S.st.fluff+(hasO('sweater')?45:0));if(isShot&&hasO('scarf'))d*=.67;d=Math.max(1,Math.round(d));
  p.hp-=d;pop(p.x,p.y-44,'-'+d,'#ff6b6b');sfx('hurt');shake=8;p.inv=.75;
  if(!hasO('slice')){const a=Math.atan2(p.y-sy,p.x-sx);p.kx=Math.cos(a)*230;p.ky=Math.sin(a)*230;if(p.st!=='roll'){p.st='hurt';p.t=.22;}}
@@ -578,8 +583,9 @@ function hurtPlayer(d,sx,sy,isShot,src){const p=P;if(p.dead||p.inv>0||mode!=='pl
  if(p.hp<=0){if(hasO('helping')&&!p.helped){p.helped=true;p.hp=1;toast('Second Helping! You are still standing. Barely.');}else die();}
  return true;}
 function die(){P.hp=0;P.dead=true;deadT=2.6;sfx('dead');music('');bannerT=0;}
-let cellarKeep={},bossMem={};
+let cellarKeep={},bossMem={},stuckReg='';
 function respawn(){S.deaths++;const lose=DIFFS[S.diff].lose&&S.crumbs>0,cozy=S.diff==='cozy';
+ if(BF&&!BF.mini&&!BF.dying){S.pl=S.pl||{};S.pl[BF.reg]=(S.pl[BF.reg]||0)+1;stuckReg=BF.reg;}
  if(cozy&&BF&&!BF.mini&&!BF.dying)bossMem[BF.reg]=BF.hp/BF.max;
  if(cozy&&MAP.cellar){const cn=WORLD.objs.find(o=>o.k==='nest'&&o.id===MAP.reg+'2');if(cn){S.last=cn.id;S.nests[cn.id]=1;}}
  if(lose){let x=P.x,y=P.y;if(MAP.cellar){const c=RBY[MAP.reg].cellar;MAP=WORLD;arenaLock=false;const f=freeSpot(c.x,c.y);x=f.x;y=f.y;}S.drop={x,y,amt:S.crumbs};S.crumbs=0;}
@@ -614,7 +620,7 @@ function updPlayer(dt){const p=P,w=WPN[S.cur];p.fr+=dt*60;if(p.inv>0)p.inv-=dt;i
  let ix=inX(),iy=inY();const il=Math.hypot(ix,iy);if(il>1){ix/=il;iy/=il;}const moving=il>0.15;
  if(p.kx||p.ky){moveEnt(p,p.kx*dt,p.ky*dt);p.kx*=Math.pow(.002,dt);p.ky*=Math.pow(.002,dt);if(Math.abs(p.kx)+Math.abs(p.ky)<8)p.kx=p.ky=0;}
  const q=pressQ;pressQ=[];p.walk=false;
- const tryRoll=()=>{const c=hasO('slippers')?9:18;if(p.stam<=0){sfx('no');return;}p.stam-=c;let a=moving?Math.atan2(iy,ix):p.ang;p.rx=Math.cos(a);p.ry=Math.sin(a);p.st='roll';p.t=0;p.inv=Math.max(p.inv,.3);sfx('roll');};
+ const tryRoll=()=>{const c=hasO('slippers')?9:18;if(p.stam<=0){sfx('no');return;}p.stam-=c;let a=moving?Math.atan2(iy,ix):p.ang;p.rx=Math.cos(a);p.ry=Math.sin(a);p.st='roll';p.t=0;p.inv=Math.max(p.inv,S.diff==='cozy'?.46:.3);sfx('roll');};
  if(p.st==='idle'){
   for(const b of q){if(p.st!=='idle')break;
    if(b==='use'){if(NEAR)interact(NEAR);}
@@ -676,6 +682,7 @@ function updEnemy(e,dt){const d=e.def;e.fr+=dt*60;if(e.flash>0)e.flash-=dt;
 function startBoss(def,L,x,y,o){const n=def.bodies||1;BF={def,L,mini:!!o.mini,reg:o.reg,cx:x,cy:y,bw:o.bw,bh:o.bh,max:Math.round(720*(1+0.6*(L-1))*(def.hpM||1)*(o.mini?.5:1)*ngMul()),hp:0,dmg:(10+5*L)*ngMul()*(o.mini?.85:1),bodies:[],t:0,gap:1.4,wait:1.6,mv:null,ms:null,last:-1,lead:0,p2:false,rot:0,dying:0};BF.hp=BF.max;
  for(let i=0;i<n;i++){const a=i/n*TAU;BF.bodies.push({x:x+(n>1?Math.cos(a)*60:0),y:y+(n>1?Math.sin(a)*40:0),r:def.r,alive:true,flash:0,face:-1,fr:Math.random()*100,air:0,z:0,tele:null,wind:0,busy:false,body:true,wt:0,tx:x,ty:y});}
  if(S.diff==='cozy'&&!o.mini&&bossMem[o.reg]!==undefined){BF.hp=Math.round(BF.max*Math.min(1,bossMem[o.reg]+.2));toast('Cozy: the knight is still sore from last time.');}
+ if(pity()>0)toast('Aunt Barb slipped you '+(pity()>1?pity()+' Pity Cookies':'a Pity Cookie')+'. You hit harder. They hit softer.');
  banner(def.n,def.sub,'#ff9d8a');if(def.intro)caption(def.intro);sfx('big');setMusic();}
 function bClamp(o){o.x=clamp(o.x,BF.cx-BF.bw,BF.cx+BF.bw);o.y=clamp(o.y,BF.cy-BF.bh,BF.cy+BF.bh);}
 function bShoot(o,ang,sp,kind,mul){shots.push({x:o.x,y:o.y-14,vx:Math.cos(ang)*sp,vy:Math.sin(ang)*sp,r:6.5,dmg:BF.dmg*(mul||1),from:'e',life:4,kind:kind||'snow'});}
@@ -694,17 +701,17 @@ function runMove(dt,alive){const b=BF,m=b.mv,s=b.ms,fast=b.p2?.8:1;s.t+=dt;s.st+
  if(m.k==='charge'){const o=s.o&&s.o.alive?s.o:(s.o=seq());const tele=.6*fast;
   if(s.stage===0){o.busy=true;o.tele={line:1,ang:Math.atan2(P.y-o.y,P.x-o.x)};s.stage=1;s.st=0;sfx('tele');}
   else if(s.stage===1){if(s.st<tele*.7)o.tele.ang=Math.atan2(P.y-o.y,P.x-o.x);if(s.st>=tele){s.stage=2;s.st=0;s.hit=false;s.ang=o.tele.ang;o.tele=null;}}
-  else if(s.stage===2){const px=o.x,py=o.y;o.x+=Math.cos(s.ang)*m.sp*dt;o.y+=Math.sin(s.ang)*m.sp*dt;bClamp(o);const stuck=dist(px,py,o.x,o.y)<m.sp*dt*.5;if(!s.hit&&dist(o.x,o.y,P.x,P.y)<o.r+P.r+2){s.hit=hurtPlayer(b.dmg*1.2,o.x,o.y,false,null)||s.hit;}
+  else if(s.stage===2){const px=o.x,py=o.y;o.x+=Math.cos(s.ang)*m.sp*dt;o.y+=Math.sin(s.ang)*m.sp*dt;bClamp(o);const stuck=dist(px,py,o.x,o.y)<m.sp*dt*.5;if(!s.hit&&dist(o.x,o.y,P.x,P.y)<o.r+P.r+2){s.hit=(HK='charge',hurtPlayer(b.dmg*1.2,o.x,o.y,false,null))||s.hit;}
    if(s.st>=.6||stuck){o.busy=false;s.k++;s.o=null;s.stage=0;if(s.k>=m.times)return true;}}
   return false;}
  if(m.k==='leap'){const o=s.o&&s.o.alive?s.o:(s.o=seq());const tele=.85*fast;
   if(s.stage===0){o.busy=true;o.air=1;s.sx=o.x;s.sy=o.y;s.tx=clamp(P.x,b.cx-b.bw,b.cx+b.bw);s.ty=clamp(P.y,b.cy-b.bh,b.cy+b.bh);haz.push({x:s.tx,y:s.ty,r:m.r,delay:tele,t:0,dmg:0});s.stage=1;s.st=0;sfx('tele');}
   else if(s.stage===1){const pr=Math.min(1,s.st/tele);o.x=lerp(s.sx,s.tx,pr);o.y=lerp(s.sy,s.ty,pr);o.z=Math.sin(pr*Math.PI)*70;
-   if(pr>=1){o.air=0;o.z=0;o.busy=false;shake=10;sfx('boom');if(dist(P.x,P.y,s.tx,s.ty)<m.r+P.r-4)hurtPlayer(b.dmg*1.4,s.tx,s.ty,false,null);if(m.wave)waves.push({x:s.tx,y:s.ty,r:m.r,sp:190,max:420,dmg:b.dmg*.9});s.k++;s.o=null;s.stage=0;s.st=0;if(s.k>=m.times)return true;}}
+   if(pr>=1){o.air=0;o.z=0;o.busy=false;shake=10;sfx('boom');if(dist(P.x,P.y,s.tx,s.ty)<m.r+P.r-4)(HK='leap',hurtPlayer(b.dmg*1.4,s.tx,s.ty,false,null));if(m.wave)waves.push({x:s.tx,y:s.ty,r:m.r,sp:190,max:420,dmg:b.dmg*.9});s.k++;s.o=null;s.stage=0;s.st=0;if(s.k>=m.times)return true;}}
   return false;}
  if(m.k==='swipe'){const o=lead;
   if(s.stage===0){o.busy=true;const d=dist(o.x,o.y,P.x,P.y);if(d>m.r*.6&&s.t<1.4){o.x+=(P.x-o.x)/d*170*dt;o.y+=(P.y-o.y)/d*170*dt;bClamp(o);}else{s.stage=1;s.st=0;o.tele={circle:m.r};sfx('tele');}}
-  else if(s.stage===1){if(s.st>=.5*fast){s.stage=2;s.st=0;o.tele=null;parts.push({ring:1,x:o.x,y:o.y,r:m.r,t:0,l:.25,c:'#ff9d8a'});sfx('big');if(dist(o.x,o.y,P.x,P.y)<m.r+P.r-2)hurtPlayer(b.dmg*1.3,o.x,o.y,false,null);}}
+  else if(s.stage===1){if(s.st>=.5*fast){s.stage=2;s.st=0;o.tele=null;parts.push({ring:1,x:o.x,y:o.y,r:m.r,t:0,l:.25,c:'#ff9d8a'});sfx('big');if(dist(o.x,o.y,P.x,P.y)<m.r+P.r-2)(HK='swipe',hurtPlayer(b.dmg*1.3,o.x,o.y,false,null));}}
   else if(s.st>=.5){o.busy=false;return true;}
   return false;}
  return true;}
@@ -734,7 +741,7 @@ function give(l,quiet){if(!l)return'';let s='';
  else if(l.k==='crumbs'){S.crumbs+=l.n;s=l.n+' crumbs';}
  if(!quiet){toast('Got '+s);sfx('get');}return s;}
 function bossDone(){const b=BF,def=b.def,r=RBY[b.reg],before=nKn();const cr=Math.round((b.mini?220:500)*b.L*(hasO('catcher')?1.2:1));S.crumbs+=cr;
- delete bossMem[b.reg];endFight();P.hp=maxHP();P.sips=maxSips();
+ delete bossMem[b.reg];if(S.pl&&!b.mini)delete S.pl[b.reg];stuckReg='';endFight();P.hp=maxHP();P.sips=maxSips();
  if(b.mini){S.mini[r.id]=1;S.gold+=2;banner('VILLAIN BONKED',def.n+' goes back to its own story.','#9fd4ff');toast('+'+cr+' crumbs and 2 Golden Tinsel');sfx('win');}
  else if(r.id==='castle'){S.flags.final=1;sfx('win');persist();setMusic();ending();return;}
  else{if(KNIGHT_IDS.indexOf(r.id)>=0)S.kn[r.id]=1;else S.opt[r.id]=1;const k=nKn();
@@ -748,8 +755,8 @@ function updShots(dt){for(let i=shots.length-1;i>=0;i--){const s=shots[i];s.x+=s
   if(!gone){if(s.from==='e'){if(dist(s.x,s.y+14,P.x,P.y)<s.r+P.r-1&&hurtPlayer(s.dmg,s.x-s.vx,s.y-s.vy,true,null))gone=true;}
    else eachTarget(e=>{if(gone||s.hit.has(e))return;if(dist(s.x,s.y+14,e.x,e.y)<s.r+e.r+3){s.hit.add(e);damageTarget(e,s.dmg,Math.atan2(s.vy,s.vx),s.kb,0);gainJingle(5);if(!s.pierce)gone=true;}});}
   if(gone)shots.splice(i,1);}
- for(let i=haz.length-1;i>=0;i--){const h=haz[i];h.t+=dt;if(h.t>=h.delay){if(h.dmg){parts.push({ring:1,x:h.x,y:h.y,r:h.r,t:0,l:.25,c:'#ff9d8a'});burst(h.x,h.y,'#ffb38a',8);sfx('boom');if(dist(P.x,P.y,h.x,h.y)<h.r+P.r-3)hurtPlayer(h.dmg,h.x,h.y,false,null);}haz.splice(i,1);}}
- for(let i=waves.length-1;i>=0;i--){const w=waves[i];w.r+=w.sp*dt;if(!w.hit&&Math.abs(dist(P.x,P.y,w.x,w.y)-w.r)<9)w.hit=hurtPlayer(w.dmg,w.x,w.y,false,null);if(w.r>w.max)waves.splice(i,1);}
+ for(let i=haz.length-1;i>=0;i--){const h=haz[i];h.t+=dt;if(h.t>=h.delay){if(h.dmg){parts.push({ring:1,x:h.x,y:h.y,r:h.r,t:0,l:.25,c:'#ff9d8a'});burst(h.x,h.y,'#ffb38a',8);sfx('boom');if(dist(P.x,P.y,h.x,h.y)<h.r+P.r-3)(HK='bomb',hurtPlayer(h.dmg,h.x,h.y,false,null));}haz.splice(i,1);}}
+ for(let i=waves.length-1;i>=0;i--){const w=waves[i];w.r+=w.sp*(S.diff==='cozy'?.78:1)*dt;if(!w.hit&&Math.abs(dist(P.x,P.y,w.x,w.y)-w.r)<9)(HK='wave',w.hit=hurtPlayer(w.dmg,w.x,w.y,false,null));if(w.r>w.max)waves.splice(i,1);}
  for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.t+=dt;if(p.vx!==undefined){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=260*dt;}if(p.t>=p.l)parts.splice(i,1);}
  for(let i=pops.length-1;i>=0;i--){pops[i].t+=dt;if(pops[i].t>.9)pops.splice(i,1);}
  for(let i=toasts.length-1;i>=0;i--){toasts[i].t+=dt;if(toasts[i].t>4)toasts.splice(i,1);}
@@ -782,7 +789,7 @@ function menuWpn(){let h='<h2>WEAPONS</h2>';Object.keys(S.wp).forEach(id=>{const
 function menuOrn(){let h='<h2>ORNAMENTS</h2><p class="c">Wearing '+S.eq.length+' of '+ornSlots()+'. '+(ornSlots()<4?'Beat more knights for more hooks.':'')+'</p>';if(!S.orn.length)h+='<p class="c">None yet. They are in chests, in cellars, and in the pockets of knights.</p>';
  S.orn.forEach(id=>{const on=hasO(id);h+='<div class="it'+(on?' on':'')+'"><div>'+esc(ORN[id].n)+'<small>'+esc(ORN[id].d)+'</small></div>'+B('orn1:'+id,on?'Take off':'Wear',on?'sel':'',!on&&S.eq.length>=ornSlots())+'</div>';});ui('orn',h+backBtn());}
 function menuBag(){const ad=Object.keys(S.got).filter(k=>k.indexOf('ad')===0).length,t=S.time|0;ui('bag','<h2>🎒 BAG</h2><div class="it"><div>Crumbs<small>Spend them at nests to level up, and at Aunt Barb\'s.</small></div><span class="gold">'+S.crumbs+'</span></div><div class="it"><div>Shiny Tinsel<small>Aunt Barb uses it to make weapons better, up to +5.</small></div><span class="gold">'+S.tinsel+'</span></div><div class="it"><div>Golden Tinsel<small>For +6 and beyond. Villains in cellars carry it.</small></div><span class="gold">'+S.gold+'</span></div><div class="it"><div>Cocoa<small>'+maxSips()+' sips per rest. Marshmallows add sips. Cinnamon makes each sip stronger.</small></div><span class="gold">'+S.marsh+' 🍡 · '+S.cinn+' 🥢</span></div><div class="it"><div>Kevin\'s sticks<small>He bites harder for every one he gets back.</small></div><span class="gold">'+S.sticks+' / 47</span></div><div class="it"><div>Advent doors<small>Twenty-four little doors, hidden all over.</small></div><span class="gold">'+ad+' / 24</span></div><div class="it"><div>Villains bonked in cellars</div><span class="gold">'+Object.keys(S.mini).length+' / 12</span></div><p class="c">Time played: '+(t/3600|0)+'h '+((t%3600)/60|0)+'m · Plucked '+S.deaths+' times'+(S.ng?' · Night '+(S.ng+1):'')+'</p>'+backBtn());}
-function menuHow(){ui('how','<h2>HOW TO PLAY</h2><p><span class="gold">Move:</span> drag the left side of the screen, or WASD / arrow keys.</p><p><span class="gold">PECK:</span> attack (J or Space). Tap three times for a combo. Hold it down, then let go, for a big hit.</p><p><span class="gold">ROLL:</span> (K or Shift). Nothing can hurt you mid-roll. Roll THROUGH things. Hold it to run.</p><p><span class="gold">COCOA:</span> (L or Q). Heals you. Refills when you rest.</p><p><span class="gold">JINGLE:</span> (I or F). Hitting things fills the purple bar. When it is full, press it.</p><p><span class="gold">Use things:</span> stand next to a nest, chest, sign or person and press PECK (or E).</p><p><span class="gold">Nests</span> refill everything, let you level up and sled around. Resting brings the enemies back. There are five or six in every region.</p><p><span class="gold">Saving</span> happens by itself every few seconds. Close the game whenever you like and you come back to the same spot.</p><p><span class="gold">On Cozy,</span> just walking past a nest makes it your wake-up spot, enemies you bonked stay bonked until you sit down, and a knight stays hurt between tries.</p><p><span class="gold">Red flashes</span> mean something is about to hit. Red circles and lines show where. Do not stand there.</p><p><span class="gold">Getting plucked</span> sends you back to your last nest. On Cranky, your crumbs wait where you fell.</p><p><span class="gold">Stuck on a knight?</span> Go somewhere else, level up, find tinsel, come back. There are twelve of them and most can be fought in any order.</p>'+backBtn());}
+function menuHow(){ui('how','<h2>HOW TO PLAY</h2><p><span class="gold">Move:</span> drag the left side of the screen, or WASD / arrow keys.</p><p><span class="gold">PECK:</span> attack (J or Space). Tap three times for a combo. Hold it down, then let go, for a big hit.</p><p><span class="gold">ROLL:</span> (K or Shift). Nothing can hurt you mid-roll. Roll THROUGH things. Hold it to run.</p><p><span class="gold">COCOA:</span> (L or Q). Heals you. Refills when you rest.</p><p><span class="gold">JINGLE:</span> (I or F). Hitting things fills the purple bar. When it is full, press it.</p><p><span class="gold">Use things:</span> stand next to a nest, chest, sign or person and press PECK (or E).</p><p><span class="gold">Nests</span> refill everything, let you level up and sled around. Resting brings the enemies back. There are five or six in every region.</p><p><span class="gold">Saving</span> happens by itself every few seconds. Close the game whenever you like and you come back to the same spot.</p><p><span class="gold">The Hint Line (Cozy):</span> tap the green 💡 (or H) any time. It tells you how to beat the thing that keeps getting you, whether you are strong enough yet, and where to go instead.</p><p><span class="gold">On Cozy,</span> just walking past a nest makes it your wake-up spot, enemies you bonked stay bonked until you sit down, and a knight stays hurt between tries.</p><p><span class="gold">Red flashes</span> mean something is about to hit. Red circles and lines show where. Do not stand there.</p><p><span class="gold">Getting plucked</span> sends you back to your last nest. On Cranky, your crumbs wait where you fell.</p><p><span class="gold">Stuck on a knight?</span> Go somewhere else, level up, find tinsel, come back. There are twelve of them and most can be fought in any order.</p>'+backBtn());}
 function menuSet(){let h='<h2>SETTINGS</h2><h3>How cranky?</h3>';Object.keys(DIFFS).forEach(k=>{const d=DIFFS[k],on=S.diff===k;h+='<div class="it'+(on?' on':'')+'"><div>'+d.n+'<small>'+d.d+'</small></div>'+B('diff:'+k,on?'This one':'Pick',on?'sel':'',on)+'</div>';});ui('set',h+'<h3>Danger zone</h3><div class="rw">'+B('wipe','Erase this save and start over','bad')+'</div>'+backBtn());}
 function upCost(id){const n=(S.wp[id]||0)+1;return n>10?null:n<=5?{t:n,g:0,c:80*n*n}:{t:0,g:n-5,c:150*n*n};}
 function menuShop(){const id=S.cur,u=upCost(id),other=S.ch==='pearl'?'spoon':'pin',tp=120+30*(S.flags.tb||0);let h='<h2>AUNT BARB\'S TABLE</h2><p class="c">You have <span class="gold">'+S.crumbs+'</span> crumbs · <span class="gold">'+S.tinsel+'</span> Shiny Tinsel · <span class="gold">'+S.gold+'</span> Golden Tinsel</p>';
@@ -807,7 +814,7 @@ const ACT={
  close(){uiClose();atNest=null;},back(){if(atNest)menuNest();else if(mode==='title')titleMenu();else menuMain();},
  lvl:menuLvl,sled:menuSled,wpn:menuWpn,orn:menuOrn,bag:menuBag,how:menuHow,set:menuSet,map(){uiClose();openMap();},
  up(k){const c=lvlCost(S.lvl);if(S.crumbs<c)return;S.crumbs-=c;S.lvl++;S.st[k]++;P.hp=maxHP();P.stam=maxST();persist();sfx('get');menuLvl();},
- go(id){travel(id);},home(){if(BF)return;travel(S.last);toast('Back at the nest.');},
+ go(id){travel(id);},hgo(id){const n=WORLD.objs.find(o=>o.id===id);if(!n)return;S.nests[id]=1;stuckReg='';travel(id);toast('Kevin pulled the sled. Kevin is very proud.');},home(){if(BF)return;travel(S.last);toast('Back at the nest.');},
  eq(id){S.cur=id;persist();menuWpn();},
  orn1(id){const i=S.eq.indexOf(id);if(i>=0)S.eq.splice(i,1);else if(S.eq.length<ornSlots())S.eq.push(id);P.hp=Math.min(P.hp,maxHP());persist();menuOrn();},
  diff(k){S.diff=k;persist();menuSet();},
@@ -827,7 +834,7 @@ const ACT={
  ngp(){S.ng++;S.kn={};S.opt={};S.mini={};S.flags.final=0;S.won=1;persist();travel('hub0');banner('ANOTHER NIGHT','It is Christmas Eve again. Everything is crankier.','#ff9d8a');}
 };
 let pickCh='scratchy',pickDf='cozy';
-function titleMenu(){const has=loadSave();ui('title','<h2 style="font-size:calc(15*var(--u));color:#ff9d8a">CRANKY CHICKENS</h2><h2 style="font-size:calc(25*var(--u))">THE TWELVE KNIGHTS<br>OF CHRISTMAS</h2><p class="c">A very long night. Twelve knights. One stick-obsessed dog.</p><div class="rw">'+(has?B('cont','▶ Continue (level '+has.lvl+', '+KNIGHT_IDS.filter(k=>has.kn[k]).length+' of 12 knights)','go'):'')+B('newg','★ New game',has?'':'go')+'</div><div class="rw">'+B('how','❓ How to play','alt')+'</div><p class="c" style="font-size:.8em;color:#9a8fc0">The game saves on this device by itself as you play. Close it any time and pick up where you stopped.</p>');}
+function titleMenu(){const has=loadSave();padHint=false;$('bHint').style.display='none';ui('title','<h2 style="font-size:calc(15*var(--u));color:#ff9d8a">CRANKY CHICKENS</h2><h2 style="font-size:calc(25*var(--u))">THE TWELVE KNIGHTS<br>OF CHRISTMAS</h2><p class="c">A very long night. Twelve knights. One stick-obsessed dog.</p><div class="rw">'+(has?B('cont','▶ Continue (level '+has.lvl+', '+KNIGHT_IDS.filter(k=>has.kn[k]).length+' of 12 knights)','go'):'')+B('newg','★ New game',has?'':'go')+'</div><div class="rw">'+B('how','❓ How to play','alt')+'</div><p class="c" style="font-size:.8em;color:#9a8fc0">The game saves on this device by itself as you play. Close it any time and pick up where you stopped.</p>');}
 function newMenu(){let h='<h2>NEW GAME</h2><h3>Who is going out there?</h3><div class="rw">'+B('pc:scratchy','Scratchy<br><small>Wooden Spoon. Quick.</small>',pickCh==='scratchy'?'sel':'alt')+B('pc:pearl','Pearl<br><small>Rolling Pin. Hits hard.</small>',pickCh==='pearl'?'sel':'alt')+'</div><h3>How cranky?</h3><div class="rw">';
  Object.keys(DIFFS).forEach(k=>{h+=B('pd:'+k,DIFFS[k].n,pickDf===k?'sel':'alt');});
  ui('new',h+'</div><p class="c">'+DIFFS[pickDf].d+' You can change this any time.</p>'+(loadSave()?'<p class="c" style="color:#ff9d8a">Starting a new game replaces the saved one.</p>':'')+'<div class="rw">'+B('back','◂ Back','alt')+B('start','Start the long night','go')+'</div>');}
@@ -858,6 +865,33 @@ function interact(o){sfx('tap');
    const tips=['Hold PECK and let go for a big hit. It breaks their concentration.','If a place is too cranky, leave. The knights can be fought in almost any order.','Every cellar has a villain from one of the old stories at the bottom. They carry Golden Tinsel.','Roll THROUGH the rings and the red lines. Not away from them. Through.','Kevin bites harder for every stick you bring him. He is at '+S.sticks+' of 47.','Gates with a clock on them open when enough knights are bonked.'];
    say([[me,hint],[me,tips[(S.deaths+k+S.sticks)%tips.length]]]);}}
 }
+// ══ THE HINT LINE (Cozy only) ══
+let padHint=false,hintN=0;
+const HOLD=['Thank you for calling the Hollowbeak Hint Line. Your frustration is important to us.','Hint Line. For hints, press 1. You do not have a 1. Please hold.','You have reached the Hint Line. All our chickens are busy. One of them is busy being YOU.','Hint Line! This call may be recorded for Kevin, who cannot work a recorder.','Hollowbeak Hint Line. You are caller number one. You are always caller number one.','Hint Line. Please describe your problem after the cluck. ...Cluck.'];
+const JAG=['Have you tried being taller?','Just let them win. I would. I did not. But I would.','Close your eyes. If you cannot see the rings, the rings cannot see you.','Have you tried asking nicely? I have not. But have YOU?','Run in circles. It does not help. It is just fun.','My advice is to give ME the crumbs.','Pecking is a fad.','Try jumping. I keep saying it. Nobody jumps.'];
+const HOW={wave:['THE RINGS','Run AT the ring and press ROLL just before it touches you. You pop out the other side.'],shot:['THE FLYING STUFF','They fly straight. Walk SIDEWAYS, not backwards.'],bomb:['THE RED CIRCLES','Something is about to land there. Walk out of the circle. That is the whole trick.'],charge:['THE RED LINES','Somebody is about to zoom down it. Step off the line, then bonk them while they puff.'],leap:['THE JUMPERS','A red circle shows where it lands. Leave the circle, then run back in and bonk.'],swipe:['THE BIG SWING','Red circle around the knight? Two steps back. Swing misses. Go back in.'],enemy:['THE HELPERS','The little helpers are hurting you most. Bonk them first, THEN the knight.']};
+function hintData(){const o={};o.lvl=S.lvl;o.cost=lvlCost(S.lvl);o.canLvl=S.crumbs>=o.cost;const u=upCost(S.cur);o.canUp=!!u&&S.crumbs>=u.c&&S.tinsel>=u.t&&S.gold>=u.g;
+ const r=BF?RBY[BF.reg]:MAP.cellar?RBY[MAP.reg]:stuckReg?RBY[stuckReg]:regAt(P.x,P.y);o.r=r;o.want=Math.max(1,r.L*5-4);o.low=r.L>0&&S.lvl<o.want-3;
+ o.easier=KNIGHT_IDS.map(i=>RBY[i]).find(q=>!S.kn[q.id]&&q.req<=nKn()&&q.L*5-4<=S.lvl+3&&q.id!==r.id)||null;
+ o.next=KNIGHT_IDS.map(i=>RBY[i]).find(q=>!S.kn[q.id]&&q.req<=nKn())||null;
+ let top='',tn=0;for(const k in hurtTally)if(hurtTally[k]>tn){tn=hurtTally[k];top=k;}o.top=top;return o;}
+function openHint(){if(mode!=='play'||S.diff!=='cozy'||dlgOpen()||P.dead||uiOpen())return;const d=hintData(),r=d.r,fight=!!BF||(stuckReg&&stuckReg===r.id);hintN++;$('bHint').classList.remove('pulse');
+ let h='<h2>📞 THE HINT LINE</h2><p class="c" style="color:#c9bfe6">"'+HOLD[hintN%HOLD.length]+'"</p>';
+ if(r.L>0)h+='<div class="vs"><div'+(d.low?' class="lo"':'')+'>You<b>level '+d.lvl+'</b></div><div>'+esc(r.n)+'<b>about level '+d.want+'</b></div></div>';
+ const tips=[];
+ if(fight&&r.boss){const def=BOSS[r.boss],kinds=def.moves.concat(def.p2||[]).map(m=>m.k==='aim'||m.k==='ring'||m.k==='spiral'?'shot':m.k==='bombs'?'bomb':m.k==='summon'?'enemy':m.k);const k=HOW[d.top]?d.top:kinds.indexOf('wave')>=0?'wave':kinds[0];if(HOW[k])tips.push('<span class="gold">'+HOW[k][0]+':</span> '+HOW[k][1]);}
+ if(d.low)tips.push('<span class="gold">You are not bad at this. You are EARLY.</span> '+(d.easier?'Try '+esc(d.easier.n)+' first and come back stronger.':'Bonk the regular enemies around here for crumbs, then come back.'));
+ if(d.canLvl)tips.push('<span class="gold">You have '+S.crumbs+' crumbs.</span> That is a level-up! Sit on a nest and spend them.');
+ if(d.canUp)tips.push('<span class="gold">Aunt Barb can make your '+esc(WPN[S.cur].n)+' stronger</span> right now.');
+ if(!tips.length&&!fight){tips.push(d.next?'<span class="gold">Where next:</span> '+esc(d.next.n)+' still has its knight. Open the map; arenas are marked ♞.':'<span class="gold">All twelve are bonked.</span> The castle is north of Drumroll Downs.');}
+ if(tips.length<2)tips.push(['<span class="gold">Big hit:</span> hold PECK down, then let go.','<span class="gold">Purple bar full?</span> Press JINGLE. It is your best move.','<span class="gold">Cocoa:</span> drink when the red bar is half empty. Do not wait.','<span class="gold">Kevin</span> bites harder for every stick you find. He has '+S.sticks+' of 47.'][hintN%4]);
+ tips.slice(0,3).forEach(t=>{h+='<p>'+t+'</p>';});
+ const pl=S.pl&&r.boss?(S.pl[r.id]||0):0;if(pl>=2&&bossAlive(r))h+='<p class="c" style="color:#7dff9a">🍪 Pity Cookies: '+clamp(pl-1,0,4)+' of 4. You hit harder, they hit softer. One more each time you get plucked here.</p>';
+ h+='<p class="c" style="color:#ff9d8a;font-size:.86em">El Jaguar, also on the line: "'+JAG[hintN%JAG.length]+'"</p><div class="rw">'+B('close',fight&&BF?'Back to the fight':'Okay, got it','go');
+ if(d.canLvl||d.canUp)h+=B('hgo:hub0','🛷 To Aunt Barb','alt');
+ if(d.low&&d.easier&&S.seen[d.easier.id])h+=B('hgo:'+d.easier.id+'0','🛷 To '+esc(d.easier.n),'alt');
+ ui('hint',h+'</div>');}
+$('bHint').onclick=()=>{try{ac();}catch(e){}if(uiKind==='hint')uiClose();else openHint();};
 function enterCellar(id){const r=RBY[id];endFight();if(S.diff==='cozy'&&cellarKeep[id]){MAP=cellarKeep[id];MAP.ents.forEach(e=>{if(!e.dead){e.x=e.hx;e.y=e.hy;e.hp=e.max;e.aggro=false;e.ret=false;e.st='idle';e.stun=0;}});}else{MAP=genCellar(r);resetEnemies(MAP);cellarKeep[id]=MAP;}const k=KEV;P.x=MAP.start.x;P.y=MAP.start.y;k.x=P.x-20;k.y=P.y;camX=P.x-W/2;camY=P.y-H/2;curReg='';banner('Cellar under '+r.n,S.mini[id]?'The villain is gone. The leftovers are not.':'Something from an old story is down here.','#b48cf0');setMusic();}
 function leaveCellar(){const r=RBY[MAP.reg];endFight();MAP=WORLD;{const f=freeSpot(r.cellar.x,r.cellar.y);P.x=f.x;P.y=f.y;}KEV.x=P.x-20;KEV.y=P.y;camX=P.x-W/2;camY=P.y-H/2;curReg=r.id;setMusic();}
 let curReg='';
@@ -875,6 +909,9 @@ function updWorld(dt){
   if(r.id!==curReg){curReg=r.id;S.seen[r.id]=1;const done=r.arena&&!bossAlive(r);banner(r.n,r.id==='hub'?'Home. Aunt Barb is here.':done?'Quiet now. Mostly.':'Enemies here are about level '+(r.L*5-4)+'. You are level '+S.lvl+'.','#ffffff');setMusic();}
   if(r.arena&&!BF&&bossAlive(r)){const a=r.arena,tx=P.x/TS,ty=P.y/TS;if(tx>a.x+.3&&tx<a.x+a.w-.3&&ty>a.y+.3&&ty<a.y+a.h-.3&&dist(P.x,P.y,a.door[0]*TS+16,a.door[1]*TS+16)>62){arenaLock=true;MAP.ents.forEach(e=>{if(e.aggro){e.aggro=false;e.ret=true;}});startBoss(BOSS[r.boss],r.L,(a.x+a.w/2)*TS,(a.y+a.h/2)*TS,{reg:r.id,bw:a.w*16-26,bh:a.h*16-26});}}
  }else{const r=RBY[MAP.reg];if(!BF&&!S.mini[r.id]&&dist(P.x,P.y,MAP.boss.x,MAP.boss.y)<150)startBoss(MINI[r.mini],r.L,MAP.boss.x,MAP.boss.y,{reg:r.id,mini:1,bw:130,bh:130});}
+ const hs=S.diff==='cozy';if(hs!==padHint){padHint=hs;$('bHint').style.display=hs?'flex':'none';}
+ if(hs&&stuckReg&&S.pl&&(S.pl[stuckReg]||0)>=2&&!$('bHint').classList.contains('pulse')&&!$('bHint').dataset.p){$('bHint').classList.add('pulse');$('bHint').dataset.p=stuckReg;toast('Stuck? Tap the green 💡 for the Hint Line.');}
+ if($('bHint').dataset.p&&$('bHint').dataset.p!==stuckReg)delete $('bHint').dataset.p;
  const lab=NEAR&&!anyAggro()?VERB[NEAR.k]:'PECK';if($('bAtk').textContent!==lab)$('bAtk').textContent=lab;
 }
 // ══ TILE ART ══
@@ -993,7 +1030,7 @@ function draw(){
  fill('rgba(16,12,40,.75)');rr(42,32,84,8,3);const full=P.jingle>=100;fill(full?(Math.floor(frame/8)%2?'#fff':'#c9a2ff'):'#b48cf0');rr(44,34,80*P.jingle/100,4,2);if(full)text('JINGLE READY',130,40,8,'#e6d8ff');
  for(let i=0;i<maxSips();i++){const x=47+i*12,on=i<P.sips;fill(on?'#fffdf2':'rgba(255,255,255,.2)');rr(x-4,45,8,8,2);if(on){fill('#8a5a2a');ctx.fillRect(x-3,46,6,2.5);}}
  text(HOURS[Math.min(12,nKn())]+' · '+nKn()+'/12 knights',320,17,11,'#fff','center',150);
- fill('#c9955a');circ(455,13,6);fill('#6b4a2a');circ(453,11,1.3);circ(457,14,1.3);circ(454,16,1.1);text(String(S.crumbs),520,17,12,'#ffcc02','right',52);
+ {const cx=padHint?421:455;fill('#c9955a');circ(cx,13,6);fill('#6b4a2a');circ(cx-2,11,1.3);circ(cx+2,14,1.3);circ(cx-1,16,1.1);}text(String(S.crumbs),padHint?486:520,17,12,'#ffcc02','right',52);
  toasts.forEach((t,i)=>{ctx.globalAlpha=clamp(4-t.t,0,1);text(t.s,632,54+i*15,10.5,'#fff','right',300);ctx.globalAlpha=1;});
  if(bannerT>0){const a=clamp(bannerT,0,1)*clamp((3.6-bannerT)*3,0,1);ctx.globalAlpha=a;fill('rgba(16,12,40,.55)');ctx.fillRect(0,96,W,bannerB?54:34);text(bannerA,320,122,23,bannerC,'center',600);if(bannerB)text(bannerB,320,141,11.5,'#fff','center',600);ctx.globalAlpha=1;}
  if(BF&&!BF.dying){fill('rgba(16,12,40,.8)');rr(168,333,284,11,4);fill('#c8332f');rr(170,335,280*clamp(BF.hp/BF.max,0,1),7,3);text(BF.def.n,310,331,10,'#ffd9d0','center',270);}
