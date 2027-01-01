@@ -72,7 +72,7 @@ canvas#c{width:100%;height:100%;display:block}
 <div id="rot">Turn your tablet sideways.<br>Knights are wide.</div>
 <script>
 'use strict';
-const BUILD_STAMP='twelve-knights-2026-12-23a';
+const BUILD_STAMP='twelve-knights-2026-12-31a';
 if(!CanvasRenderingContext2D.prototype.roundRect){CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){r=Math.min(r,w/2,h/2);this.moveTo(x+r,y);this.arcTo(x+w,y,x+w,y+h,r);this.arcTo(x+w,y+h,x,y+h,r);this.arcTo(x,y+h,x,y,r);this.arcTo(x,y,x+w,y,r);this.closePath();return this;};}
 const $=id=>document.getElementById(id);
 const C=$('c'),ctx=C.getContext('2d');
@@ -415,14 +415,15 @@ eggfarmer:{n:'The Egg-chanted Farmer',sub:'He glows. That is new. That is not go
 opposite:{n:'Opposite Scratchy',sub:'He is extremely cheerful. It is unsettling.',r:16,sc:1.4,spr:'scratchy',p:{evil:1},moves:[{k:'swipe',r:56},{k:'charge',times:4,sp:500},{k:'aim',n:5,spread:.7,sp:250},{k:'leap',times:2,r:50,wave:1},{k:'rest',t:1}]}
 };
 const SIGNS=['Treasure ahead. Signed, definitely not El Jaguar.','Try rolling. It is like walking, but dizzy.','This sign is a lie. So is the next one. Not this one, though.','Beware of knight.','If you are reading this, I got here first. I win. That is how signs work.','No hidden door here. Do NOT check the corners.','Kevin was here. (Kevin cannot write. I wrote it. For Kevin.)','Praise the snack.','Cocoa ahead? No. I drank it.','Weak foe ahead. (He was not weak. Sorry.)','Left is right. Right is wrong.','Be wary of right. See other sign.','You cannot pet the knight. I tried.','Sticks belong to Kevin. All of them. He counted. There are 47.','Nests are safe. Enemies come back when you sit down. That is the deal. I did not make the deal.','Dropped your crumbs? Go back and get them. Try not to get plucked on the way.','I am NOT lost. This is a different sign than the last one.','Presents that hop are not presents.','The geese started it.','Try jumping. (There is no jumping. I checked.)','Still no breakfast.','Dear Santa: I can explain.','A cellar is just a house for stairs.','Advent doors: there are 24. I found zero. They are hiding from me specifically.','Hold the roll button to run. I learned that after eleven hours.','Fill the JINGLE meter by hitting things. Then press it. Wow.','Aunt Barb makes weapons better. She would not do my helmet.','Time is stuck. I am NOT sorry. I am a little sorry.','You are doing great. That is suspicious.','This sign cost me three crumbs.'];
-const DIFFS={cozy:{n:'Cozy',d:'Enemies hit softer, you hit harder, and you never lose your crumbs.',take:.5,deal:1.4,lose:0},cranky:{n:'Cranky',d:'The real thing. Get plucked and your crumbs stay where you fell until you fetch them.',take:1,deal:1,lose:1},extra:{n:'Extra Cranky',d:'For grown-ups who think they are good at these.',take:1.5,deal:.85,lose:1}};
+const DIFFS={cozy:{n:'Cozy',d:'Enemies hit softer, you hit harder, you never lose your crumbs, and getting plucked barely sets you back.',take:.5,deal:1.4,lose:0},cranky:{n:'Cranky',d:'The real thing. Get plucked and your crumbs stay where you fell until you fetch them.',take:1,deal:1,lose:1},extra:{n:'Extra Cranky',d:'For grown-ups who think they are good at these.',take:1.5,deal:.85,lose:1}};
 const HOURS=['7 PM','8 PM','9 PM','10 PM','11 PM','MIDNIGHT','1 AM','2 AM','3 AM','4 AM','5 AM','6 AM','7 AM'];
 // ══ SAVE ══
 const SK='cc_twelve_knights_v1';
 let S=null;
 function newSave(ch,diff){const w=ch==='pearl'?'pin':'spoon';return{v:1,ch,diff,lvl:1,st:{heart:0,wind:0,peck:0,fluff:0,jingle:0},crumbs:0,kn:{},opt:{},mini:{},nests:{hub0:1},last:'hub0',wp:{[w]:0},cur:w,orn:[],eq:[],marsh:0,cinn:0,tinsel:0,gold:0,sticks:0,got:{},seen:{hub:1},drop:null,ng:0,time:0,deaths:0,flags:{},won:0};}
 function loadSave(){try{const j=JSON.parse(localStorage.getItem(SK));if(j&&j.v===1&&j.ch)return j;}catch(e){}return null;}
-function persist(){if(!S)return;try{localStorage.setItem(SK,JSON.stringify(S));}catch(e){}try{window.claude&&window.claude.hot&&window.claude.hot.snapshot(()=>S);}catch(e){}}
+function savePos(){if(!S||mode!=='play'||!P||P.dead||arenaLock)return;if(MAP.cellar){const c=RBY[MAP.reg].cellar;S.pos={x:c.x,y:c.y,c:1};}else S.pos={x:Math.round(P.x),y:Math.round(P.y)};}
+function persist(){if(!S)return;savePos();try{localStorage.setItem(SK,JSON.stringify(S));}catch(e){}try{window.claude&&window.claude.hot&&window.claude.hot.snapshot(()=>S);}catch(e){}}
 try{muted=localStorage.getItem('cc_tk_muted')==='1';}catch(e){}
 const nKn=()=>KNIGHT_IDS.reduce((a,id)=>a+(S.kn[id]?1:0),0);
 const hasO=id=>S.eq.indexOf(id)>=0;
@@ -486,6 +487,12 @@ function genWorld(){
    const okSpot=(x,y)=>M.objs.every(o=>o.k!=='nest'||Math.hypot(o.x-(x*TS+16),o.y-(y*TS+16))>250);
    for(let c=0;c<camps;c++){const p=pick(9,6,okSpot),n=2+(R()*2.2|0);for(let i=0;i<n;i++){let q=null;for(let k=0;k<12&&!q;k++){const a=reach[R()*reach.length|0];if(Math.abs(a[0]-p[0])<=2&&Math.abs(a[1]-p[1])<=2)q=a;}sp(q||p,r.en[(R()*r.en.length)|0]);}}
    for(let i=0;i<7;i++)sp(pick(8,4,okSpot),r.en[(R()*r.en.length)|0]);
+   // extra nests (own random numbers, so nothing else in the world moves)
+   const R2=rng(7771+r.i*313),mine=()=>M.objs.filter(o=>o.reg===r.id),freeT=p=>mine().every(o=>Math.abs(o.x-(p[0]*TS+16))>40||Math.abs(o.y-(p[1]*TS+16))>40),fresh=[];
+   const nestAt=(p,id,n)=>{add('nest',p,{id:r.id+id,n:r.n+' ('+n+')'});fresh.push(px(p));};
+   if(r.mini){const ct=[r.cellar.x>>5,r.cellar.y>>5];let best=null,bd=99;reach.forEach(p=>{const d=Math.hypot(p[0]-ct[0],p[1]-ct[1]);if(d>=2&&d<bd&&freeT(p)){bd=d;best=p;}});if(best)nestAt(best,'2','cellar stairs');}
+   for(let n=0;n<2;n++){const nests=mine().filter(o=>o.k==='nest');let best=null,bs=-1;for(let k=0;k<90;k++){const p=reach[R2()*reach.length|0];if(!freeT(p))continue;const sc=Math.min.apply(null,nests.map(o=>Math.hypot(o.x-(p[0]*TS+16),o.y-(p[1]*TS+16))));if(sc>bs){bs=sc;best=p;}}if(best)nestAt(best,String(3+n),n?'far nest':'side nest');}
+   M.spawns=M.spawns.filter(s=>s.reg!==r.id||fresh.every(f=>Math.hypot(f.x-s.x,f.y-s.y)>210));
   }
  });
  return M;
@@ -571,11 +578,15 @@ function hurtPlayer(d,sx,sy,isShot,src){const p=P;if(p.dead||p.inv>0||mode!=='pl
  if(p.hp<=0){if(hasO('helping')&&!p.helped){p.helped=true;p.hp=1;toast('Second Helping! You are still standing. Barely.');}else die();}
  return true;}
 function die(){P.hp=0;P.dead=true;deadT=2.6;sfx('dead');music('');bannerT=0;}
-function respawn(){S.deaths++;const lose=DIFFS[S.diff].lose&&S.crumbs>0;
+let cellarKeep={},bossMem={};
+function respawn(){S.deaths++;const lose=DIFFS[S.diff].lose&&S.crumbs>0,cozy=S.diff==='cozy';
+ if(cozy&&BF&&!BF.mini&&!BF.dying)bossMem[BF.reg]=BF.hp/BF.max;
+ if(cozy&&MAP.cellar){const cn=WORLD.objs.find(o=>o.k==='nest'&&o.id===MAP.reg+'2');if(cn){S.last=cn.id;S.nests[cn.id]=1;}}
  if(lose){let x=P.x,y=P.y;if(MAP.cellar){const c=RBY[MAP.reg].cellar;MAP=WORLD;arenaLock=false;const f=freeSpot(c.x,c.y);x=f.x;y=f.y;}S.drop={x,y,amt:S.crumbs};S.crumbs=0;}
  endFight();MAP=WORLD;const n=WORLD.objs.find(o=>o.k==='nest'&&o.id===S.last)||WORLD.objs.find(o=>o.k==='nest');
- resetEnemies(WORLD);{const f=freeSpot(n.x,n.y);spawnPlayer(f.x,f.y);}P.jingle=0;persist();setMusic();
- toast(lose?'Your crumbs are where you fell. Go and get them.':'Back at the nest. Shake it off.');}
+ if(cozy)WORLD.ents.forEach(e=>{if(!e.dead){e.x=e.hx;e.y=e.hy;e.hp=e.max;e.aggro=false;e.ret=false;e.st='idle';e.stun=0;e.kx=e.ky=0;}});else{resetEnemies(WORLD);cellarKeep={};}
+ {const f=freeSpot(n.x,n.y);spawnPlayer(f.x,f.y);}P.jingle=0;persist();setMusic();
+ toast(lose?'Your crumbs are where you fell. Go and get them.':cozy?'Back at the nearest nest. Everything you bonked stays bonked.':'Back at the nest. Shake it off.');}
 function endFight(){BF=null;arenaLock=false;shots=[];haz=[];waves=[];if(MAP)MAP.ents=MAP.ents.filter(e=>!e.sum);}
 function setMusic(){if(mode!=='play'){music(mode==='title'?'hub':'');return;}music(BF?'boss':(!MAP.cellar&&regAt(P.x,P.y).id==='hub')?'hub':'field');}
 
@@ -664,6 +675,7 @@ function updEnemy(e,dt){const d=e.def;e.fr+=dt*60;if(e.flash>0)e.flash-=dt;
 // ══ BOSSES ══
 function startBoss(def,L,x,y,o){const n=def.bodies||1;BF={def,L,mini:!!o.mini,reg:o.reg,cx:x,cy:y,bw:o.bw,bh:o.bh,max:Math.round(720*(1+0.6*(L-1))*(def.hpM||1)*(o.mini?.5:1)*ngMul()),hp:0,dmg:(10+5*L)*ngMul()*(o.mini?.85:1),bodies:[],t:0,gap:1.4,wait:1.6,mv:null,ms:null,last:-1,lead:0,p2:false,rot:0,dying:0};BF.hp=BF.max;
  for(let i=0;i<n;i++){const a=i/n*TAU;BF.bodies.push({x:x+(n>1?Math.cos(a)*60:0),y:y+(n>1?Math.sin(a)*40:0),r:def.r,alive:true,flash:0,face:-1,fr:Math.random()*100,air:0,z:0,tele:null,wind:0,busy:false,body:true,wt:0,tx:x,ty:y});}
+ if(S.diff==='cozy'&&!o.mini&&bossMem[o.reg]!==undefined){BF.hp=Math.round(BF.max*Math.min(1,bossMem[o.reg]+.2));toast('Cozy: the knight is still sore from last time.');}
  banner(def.n,def.sub,'#ff9d8a');if(def.intro)caption(def.intro);sfx('big');setMusic();}
 function bClamp(o){o.x=clamp(o.x,BF.cx-BF.bw,BF.cx+BF.bw);o.y=clamp(o.y,BF.cy-BF.bh,BF.cy+BF.bh);}
 function bShoot(o,ang,sp,kind,mul){shots.push({x:o.x,y:o.y-14,vx:Math.cos(ang)*sp,vy:Math.sin(ang)*sp,r:6.5,dmg:BF.dmg*(mul||1),from:'e',life:4,kind:kind||'snow'});}
@@ -722,7 +734,7 @@ function give(l,quiet){if(!l)return'';let s='';
  else if(l.k==='crumbs'){S.crumbs+=l.n;s=l.n+' crumbs';}
  if(!quiet){toast('Got '+s);sfx('get');}return s;}
 function bossDone(){const b=BF,def=b.def,r=RBY[b.reg],before=nKn();const cr=Math.round((b.mini?220:500)*b.L*(hasO('catcher')?1.2:1));S.crumbs+=cr;
- const cx=b.cx,cy=b.cy;endFight();P.hp=maxHP();P.sips=maxSips();
+ delete bossMem[b.reg];endFight();P.hp=maxHP();P.sips=maxSips();
  if(b.mini){S.mini[r.id]=1;S.gold+=2;banner('VILLAIN BONKED',def.n+' goes back to its own story.','#9fd4ff');toast('+'+cr+' crumbs and 2 Golden Tinsel');sfx('win');}
  else if(r.id==='castle'){S.flags.final=1;sfx('win');persist();setMusic();ending();return;}
  else{if(KNIGHT_IDS.indexOf(r.id)>=0)S.kn[r.id]=1;else S.opt[r.id]=1;const k=nKn();
@@ -758,9 +770,9 @@ $('bMenu').onclick=()=>{try{ac();}catch(e){}toggleMenu();};$('bMap').onclick=()=
 $('mute').onclick=()=>{muted=!muted;$('mute').textContent=muted?'🔇':'🔊';try{localStorage.setItem('cc_tk_muted',muted?'1':'0');}catch(e){}if(!muted){try{ac();}catch(e){}sfx('tap');}};$('mute').textContent=muted?'🔇':'🔊';
 let atNest=null;
 const wName=id=>WPN[id].n+(S.wp[id]?' +'+S.wp[id]:'');
-function restAt(o){atNest=o;S.nests[o.id]=1;S.last=o.id;P.hp=maxHP();P.stam=maxST();P.sips=maxSips();P.helped=false;endFight();resetEnemies(WORLD);persist();sfx('rest');}
+function restAt(o){atNest=o;S.nests[o.id]=1;S.last=o.id;P.hp=maxHP();P.stam=maxST();P.sips=maxSips();P.helped=false;endFight();resetEnemies(WORLD);cellarKeep={};persist();sfx('rest');}
 function menuNest(){const o=atNest;ui('nest','<h2>🪺 '+esc(o.n)+'</h2><p class="c">You sit. Health, wind and cocoa are full again.<br>So are the enemies. That is the deal with nests.</p><div class="rw">'+B('lvl','⬆ Level up')+B('sled','🛷 Sled to a nest')+'</div><div class="rw">'+B('wpn','🥄 Weapons')+B('orn','🎄 Ornaments')+'</div><div class="rw">'+B('close','Get up','go')+'</div>');}
-function menuMain(){atNest=null;ui('menu','<h2>PAUSED</h2><p class="c">Level '+S.lvl+' · '+S.crumbs+' crumbs · '+nKn()+' of 12 knights · '+HOURS[Math.min(12,nKn())]+'</p><div class="rw">'+B('close','▶ Keep going','go')+B('map','🗺 Map')+'</div><div class="rw">'+B('wpn','🥄 Weapons')+B('orn','🎄 Ornaments')+B('bag','🎒 Bag')+'</div><div class="rw">'+B('how','❓ How to play','alt')+B('set','⚙ Settings','alt')+B('home','🛷 Back to last nest','alt',!!BF)+'</div>');}
+function menuMain(){atNest=null;ui('menu','<h2>PAUSED</h2><p class="c">Level '+S.lvl+' · '+S.crumbs+' crumbs · '+nKn()+' of 12 knights · '+HOURS[Math.min(12,nKn())]+'</p><div class="rw">'+B('close','▶ Keep going','go')+B('map','🗺 Map')+'</div><div class="rw">'+B('wpn','🥄 Weapons')+B('orn','🎄 Ornaments')+B('bag','🎒 Bag')+'</div><div class="rw">'+B('how','❓ How to play','alt')+B('set','⚙ Settings','alt')+B('home','🛷 Back to last nest','alt',!!BF)+'</div><div class="rw">'+B('save','💾 Save now','alt',arenaLock)+'</div><p class="c" style="font-size:.8em;color:#9a8fc0">The game also saves by itself every few seconds, and when you close it.</p>');}
 const backBtn=()=>'<div class="rw">'+B('back','◂ Back','alt')+'</div>';
 const STATS=[['heart','Heart','More health.'],['wind','Wind','More wind for pecking, rolling and running.'],['peck','Peck','Every hit does more.'],['fluff','Fluff','Hits hurt you less.'],['jingle','Jingle','Your JINGLE move hits harder.']];
 function menuLvl(){const c=lvlCost(S.lvl);let h='<h2>LEVEL UP</h2><p class="c">Level <span class="gold">'+S.lvl+'</span> · You have <span class="gold">'+S.crumbs+'</span> crumbs · Next level costs <span class="gold">'+c+'</span></p>';
@@ -770,7 +782,7 @@ function menuWpn(){let h='<h2>WEAPONS</h2>';Object.keys(S.wp).forEach(id=>{const
 function menuOrn(){let h='<h2>ORNAMENTS</h2><p class="c">Wearing '+S.eq.length+' of '+ornSlots()+'. '+(ornSlots()<4?'Beat more knights for more hooks.':'')+'</p>';if(!S.orn.length)h+='<p class="c">None yet. They are in chests, in cellars, and in the pockets of knights.</p>';
  S.orn.forEach(id=>{const on=hasO(id);h+='<div class="it'+(on?' on':'')+'"><div>'+esc(ORN[id].n)+'<small>'+esc(ORN[id].d)+'</small></div>'+B('orn1:'+id,on?'Take off':'Wear',on?'sel':'',!on&&S.eq.length>=ornSlots())+'</div>';});ui('orn',h+backBtn());}
 function menuBag(){const ad=Object.keys(S.got).filter(k=>k.indexOf('ad')===0).length,t=S.time|0;ui('bag','<h2>🎒 BAG</h2><div class="it"><div>Crumbs<small>Spend them at nests to level up, and at Aunt Barb\'s.</small></div><span class="gold">'+S.crumbs+'</span></div><div class="it"><div>Shiny Tinsel<small>Aunt Barb uses it to make weapons better, up to +5.</small></div><span class="gold">'+S.tinsel+'</span></div><div class="it"><div>Golden Tinsel<small>For +6 and beyond. Villains in cellars carry it.</small></div><span class="gold">'+S.gold+'</span></div><div class="it"><div>Cocoa<small>'+maxSips()+' sips per rest. Marshmallows add sips. Cinnamon makes each sip stronger.</small></div><span class="gold">'+S.marsh+' 🍡 · '+S.cinn+' 🥢</span></div><div class="it"><div>Kevin\'s sticks<small>He bites harder for every one he gets back.</small></div><span class="gold">'+S.sticks+' / 47</span></div><div class="it"><div>Advent doors<small>Twenty-four little doors, hidden all over.</small></div><span class="gold">'+ad+' / 24</span></div><div class="it"><div>Villains bonked in cellars</div><span class="gold">'+Object.keys(S.mini).length+' / 12</span></div><p class="c">Time played: '+(t/3600|0)+'h '+((t%3600)/60|0)+'m · Plucked '+S.deaths+' times'+(S.ng?' · Night '+(S.ng+1):'')+'</p>'+backBtn());}
-function menuHow(){ui('how','<h2>HOW TO PLAY</h2><p><span class="gold">Move:</span> drag the left side of the screen, or WASD / arrow keys.</p><p><span class="gold">PECK:</span> attack (J or Space). Tap three times for a combo. Hold it down, then let go, for a big hit.</p><p><span class="gold">ROLL:</span> (K or Shift). Nothing can hurt you mid-roll. Roll THROUGH things. Hold it to run.</p><p><span class="gold">COCOA:</span> (L or Q). Heals you. Refills when you rest.</p><p><span class="gold">JINGLE:</span> (I or F). Hitting things fills the purple bar. When it is full, press it.</p><p><span class="gold">Use things:</span> stand next to a nest, chest, sign or person and press PECK (or E).</p><p><span class="gold">Nests</span> save the game, refill everything, let you level up and sled around. Resting brings the enemies back.</p><p><span class="gold">Red flashes</span> mean something is about to hit. Red circles and lines show where. Do not stand there.</p><p><span class="gold">Getting plucked</span> sends you back to your last nest. On Cranky, your crumbs wait where you fell.</p><p><span class="gold">Stuck on a knight?</span> Go somewhere else, level up, find tinsel, come back. There are twelve of them and most can be fought in any order.</p>'+backBtn());}
+function menuHow(){ui('how','<h2>HOW TO PLAY</h2><p><span class="gold">Move:</span> drag the left side of the screen, or WASD / arrow keys.</p><p><span class="gold">PECK:</span> attack (J or Space). Tap three times for a combo. Hold it down, then let go, for a big hit.</p><p><span class="gold">ROLL:</span> (K or Shift). Nothing can hurt you mid-roll. Roll THROUGH things. Hold it to run.</p><p><span class="gold">COCOA:</span> (L or Q). Heals you. Refills when you rest.</p><p><span class="gold">JINGLE:</span> (I or F). Hitting things fills the purple bar. When it is full, press it.</p><p><span class="gold">Use things:</span> stand next to a nest, chest, sign or person and press PECK (or E).</p><p><span class="gold">Nests</span> refill everything, let you level up and sled around. Resting brings the enemies back. There are five or six in every region.</p><p><span class="gold">Saving</span> happens by itself every few seconds. Close the game whenever you like and you come back to the same spot.</p><p><span class="gold">On Cozy,</span> just walking past a nest makes it your wake-up spot, enemies you bonked stay bonked until you sit down, and a knight stays hurt between tries.</p><p><span class="gold">Red flashes</span> mean something is about to hit. Red circles and lines show where. Do not stand there.</p><p><span class="gold">Getting plucked</span> sends you back to your last nest. On Cranky, your crumbs wait where you fell.</p><p><span class="gold">Stuck on a knight?</span> Go somewhere else, level up, find tinsel, come back. There are twelve of them and most can be fought in any order.</p>'+backBtn());}
 function menuSet(){let h='<h2>SETTINGS</h2><h3>How cranky?</h3>';Object.keys(DIFFS).forEach(k=>{const d=DIFFS[k],on=S.diff===k;h+='<div class="it'+(on?' on':'')+'"><div>'+d.n+'<small>'+d.d+'</small></div>'+B('diff:'+k,on?'This one':'Pick',on?'sel':'',on)+'</div>';});ui('set',h+'<h3>Danger zone</h3><div class="rw">'+B('wipe','Erase this save and start over','bad')+'</div>'+backBtn());}
 function upCost(id){const n=(S.wp[id]||0)+1;return n>10?null:n<=5?{t:n,g:0,c:80*n*n}:{t:0,g:n-5,c:150*n*n};}
 function menuShop(){const id=S.cur,u=upCost(id),other=S.ch==='pearl'?'spoon':'pin',tp=120+30*(S.flags.tb||0);let h='<h2>AUNT BARB\'S TABLE</h2><p class="c">You have <span class="gold">'+S.crumbs+'</span> crumbs · <span class="gold">'+S.tinsel+'</span> Shiny Tinsel · <span class="gold">'+S.gold+'</span> Golden Tinsel</p>';
@@ -811,14 +823,15 @@ const ACT={
  newg(){pickCh='scratchy';pickDf='cozy';newMenu();},pc(c){pickCh=c;newMenu();},pd(d){pickDf=d;newMenu();},
  start(){S=newSave(pickCh,pickDf);beginPlay(true);},
  keep(){uiClose();setMusic();},
+ save(){persist();uiClose();toast('Saved. You can close the game. You will come back to this exact spot.');sfx('get');},
  ngp(){S.ng++;S.kn={};S.opt={};S.mini={};S.flags.final=0;S.won=1;persist();travel('hub0');banner('ANOTHER NIGHT','It is Christmas Eve again. Everything is crankier.','#ff9d8a');}
 };
 let pickCh='scratchy',pickDf='cozy';
-function titleMenu(){const has=loadSave();ui('title','<h2 style="font-size:calc(15*var(--u));color:#ff9d8a">CRANKY CHICKENS</h2><h2 style="font-size:calc(25*var(--u))">THE TWELVE KNIGHTS<br>OF CHRISTMAS</h2><p class="c">A very long night. Twelve knights. One stick-obsessed dog.</p><div class="rw">'+(has?B('cont','▶ Continue (level '+has.lvl+', '+KNIGHT_IDS.filter(k=>has.kn[k]).length+' of 12 knights)','go'):'')+B('newg','★ New game',has?'':'go')+'</div><div class="rw">'+B('how','❓ How to play','alt')+'</div><p class="c" style="font-size:.8em;color:#9a8fc0">The game saves on this device every time you sit on a nest.</p>');}
+function titleMenu(){const has=loadSave();ui('title','<h2 style="font-size:calc(15*var(--u));color:#ff9d8a">CRANKY CHICKENS</h2><h2 style="font-size:calc(25*var(--u))">THE TWELVE KNIGHTS<br>OF CHRISTMAS</h2><p class="c">A very long night. Twelve knights. One stick-obsessed dog.</p><div class="rw">'+(has?B('cont','▶ Continue (level '+has.lvl+', '+KNIGHT_IDS.filter(k=>has.kn[k]).length+' of 12 knights)','go'):'')+B('newg','★ New game',has?'':'go')+'</div><div class="rw">'+B('how','❓ How to play','alt')+'</div><p class="c" style="font-size:.8em;color:#9a8fc0">The game saves on this device by itself as you play. Close it any time and pick up where you stopped.</p>');}
 function newMenu(){let h='<h2>NEW GAME</h2><h3>Who is going out there?</h3><div class="rw">'+B('pc:scratchy','Scratchy<br><small>Wooden Spoon. Quick.</small>',pickCh==='scratchy'?'sel':'alt')+B('pc:pearl','Pearl<br><small>Rolling Pin. Hits hard.</small>',pickCh==='pearl'?'sel':'alt')+'</div><h3>How cranky?</h3><div class="rw">';
  Object.keys(DIFFS).forEach(k=>{h+=B('pd:'+k,DIFFS[k].n,pickDf===k?'sel':'alt');});
  ui('new',h+'</div><p class="c">'+DIFFS[pickDf].d+' You can change this any time.</p>'+(loadSave()?'<p class="c" style="color:#ff9d8a">Starting a new game replaces the saved one.</p>':'')+'<div class="rw">'+B('back','◂ Back','alt')+B('start','Start the long night','go')+'</div>');}
-function beginPlay(fresh){uiClose();mode='play';MAP=WORLD;endFight();const n=WORLD.objs.find(o=>o.k==='nest'&&o.id===S.last)||WORLD.objs.find(o=>o.k==='nest');P=null;resetEnemies(WORLD);{const f=freeSpot(n.x,n.y);spawnPlayer(f.x,f.y);};curReg='';setMusic();
+function beginPlay(fresh){uiClose();mode='play';MAP=WORLD;endFight();const n=WORLD.objs.find(o=>o.k==='nest'&&o.id===S.last)||WORLD.objs.find(o=>o.k==='nest');P=null;resetEnemies(WORLD);{const sp=!fresh&&S.pos,f=sp&&!sp.c&&!boxSolid(sp.x,sp.y,8)?sp:sp?freeSpot(sp.x,sp.y):freeSpot(n.x,n.y);spawnPlayer(f.x,f.y);};curReg='';setMusic();if(!fresh)toast('Picked up right where you left off.');
  if(fresh){persist();const me=S.ch==='pearl'?'Pearl':'Scratchy';say([['Narrator','It is Christmas Eve at Hollowbeak Farm. It has been Christmas Eve for eleven days.'],['Narrator','El Jaguar found the Thinkamajig 2000 and made a wish: twelve more NIGHTS of Christmas. Presents every single night.'],['Narrator','The machine heard KNIGHTS.'],['Narrator','Now there are twelve of them, one for each day of the old song, and each one is sitting on an hour of the night. The clock is stuck at 7 PM.'],['Narrator','Bonk a knight and the clock moves one hour. Bonk all twelve and it is finally Christmas morning.'],[me,S.ch==='pearl'?'I made a list. It has twelve names on it. Kevin, get the sticks.':'I was PROMISED presents. I will fight a whole song for them.'],['Kevin','Bark. (He has zero sticks. He remembers having forty-seven.)'],['Aunt Barb','Sit on the nest first, dear. Then come and see me. And hold the ROLL button to run. It is a big world.']]);}}
 function ending(){mode='end';music('hub');const me=S.ch==='pearl'?'Pearl':'Scratchy';
  say([['Narrator','The helmet falls off. It was a cereal box. Everyone knew.'],['Narrator','The clock strikes seven. Then, for the first time in twelve days, it strikes MORNING.'],['El Jaguar','I just wanted more presents.'],['Aunt Barb','You get one Christmas a year, dear. That is what makes it Christmas. Otherwise it is just Tuesday with tinsel.'],[me,S.ch==='pearl'?'There IS a present for you, though. It was on the list the whole time.':'There is a present with your name on it. I checked. I was going to take it. I did not.'],['Narrator','El Jaguar opens it. It is a calendar. It has exactly one Christmas on it. He hangs it up anyway.'],['Kevin','Bark. ('+S.sticks+' of 47 sticks. '+(S.sticks>=47?'He is complete.':'He is still counting.')+')'],['Narrator','Merry Christmas from Hollowbeak Farm.']],()=>{const t=S.time|0,ad=Object.keys(S.got).filter(k=>k.indexOf('ad')===0).length;mode='play';
@@ -845,7 +858,7 @@ function interact(o){sfx('tap');
    const tips=['Hold PECK and let go for a big hit. It breaks their concentration.','If a place is too cranky, leave. The knights can be fought in almost any order.','Every cellar has a villain from one of the old stories at the bottom. They carry Golden Tinsel.','Roll THROUGH the rings and the red lines. Not away from them. Through.','Kevin bites harder for every stick you bring him. He is at '+S.sticks+' of 47.','Gates with a clock on them open when enough knights are bonked.'];
    say([[me,hint],[me,tips[(S.deaths+k+S.sticks)%tips.length]]]);}}
 }
-function enterCellar(id){const r=RBY[id];endFight();MAP=genCellar(r);resetEnemies(MAP);const k=KEV;P.x=MAP.start.x;P.y=MAP.start.y;k.x=P.x-20;k.y=P.y;camX=P.x-W/2;camY=P.y-H/2;curReg='';banner('Cellar under '+r.n,S.mini[id]?'The villain is gone. The leftovers are not.':'Something from an old story is down here.','#b48cf0');setMusic();}
+function enterCellar(id){const r=RBY[id];endFight();if(S.diff==='cozy'&&cellarKeep[id]){MAP=cellarKeep[id];MAP.ents.forEach(e=>{if(!e.dead){e.x=e.hx;e.y=e.hy;e.hp=e.max;e.aggro=false;e.ret=false;e.st='idle';e.stun=0;}});}else{MAP=genCellar(r);resetEnemies(MAP);cellarKeep[id]=MAP;}const k=KEV;P.x=MAP.start.x;P.y=MAP.start.y;k.x=P.x-20;k.y=P.y;camX=P.x-W/2;camY=P.y-H/2;curReg='';banner('Cellar under '+r.n,S.mini[id]?'The villain is gone. The leftovers are not.':'Something from an old story is down here.','#b48cf0');setMusic();}
 function leaveCellar(){const r=RBY[MAP.reg];endFight();MAP=WORLD;{const f=freeSpot(r.cellar.x,r.cellar.y);P.x=f.x;P.y=f.y;}KEV.x=P.x-20;KEV.y=P.y;camX=P.x-W/2;camY=P.y-H/2;curReg=r.id;setMusic();}
 let curReg='';
 function bossAlive(r){return r.id==='castle'?!S.flags.final:KNIGHT_IDS.indexOf(r.id)>=0?!S.kn[r.id]:!S.opt[r.id];}
@@ -854,6 +867,7 @@ function updWorld(dt){
  NEAR=null;let nd=46;const objs=MAP.objs;
  for(let i=0;i<objs.length;i++){const o=objs[i];if(Math.abs(o.x-P.x)>60||Math.abs(o.y-P.y)>60)continue;const d=dist(o.x,o.y,P.x,P.y);
   if(o.k==='stick'){if(!S.got[o.id]&&d<26){S.got[o.id]=1;S.sticks++;sfx('get');KEV.ex=1.5;toast('A stick! Kevin has '+S.sticks+' of 47.');if(S.sticks===10&&S.wp.stick===undefined){S.wp.stick=0;toast('Kevin is LENDING you a stick. New weapon: Kevin\'s Stick.');}if(S.sticks===47)toast('All 47 sticks. Kevin is complete. Kevin is unstoppable.');persist();}continue;}
+  if(o.k==='nest'&&d<40&&!BF){const isNew=!S.nests[o.id],cozy=S.diff==='cozy';if(isNew||(cozy&&S.last!==o.id)){S.nests[o.id]=1;if(cozy)S.last=o.id;if(isNew){sfx('rest');toast(cozy?'Nest found. Saved. You will wake up here if you get plucked.':'Nest found. Sit down to rest and save your spot.');}persist();}}
   if(d<nd&&usable(o)){nd=d;NEAR=o;}}
  if(!MAP.cellar){
   if(S.drop&&dist(S.drop.x,S.drop.y,P.x,P.y)<26){S.crumbs+=S.drop.amt;toast('Got your '+S.drop.amt+' crumbs back.');S.drop=null;sfx('get');persist();}
@@ -1003,11 +1017,12 @@ function update(dt){frame++;if(shake>0)shake=Math.max(0,shake-dt*30);if(bannerT>
 let lastT=0,acc=0,saveT=0;
 function loop(t){requestAnimationFrame(loop);let dt=Math.min(.1,(t-lastT)/1000||0);lastT=t;
  if(!(uiOpen()||dlgOpen())||mode==='title'){acc+=dt;let n=0;while(acc>=1/60&&n<4){update(1/60);acc-=1/60;n++;}if(n===4)acc=0;}else{pressQ=[];frame++;}
- saveT+=dt;if(saveT>45&&mode==='play'){saveT=0;persist();}
+ saveT+=dt;if(saveT>8&&mode==='play'){saveT=0;persist();}
  try{draw();}catch(e){ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;if(!window.__drawErr){window.__drawErr=String(e&&e.stack||e);console.error(e);}}
 }
 // ══ BOOT ══
 WORLD=genWorld();MAP=WORLD;
+addEventListener('pagehide',()=>{if(mode==='play')persist();});document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode==='play')persist();});
 function boot(d){const j=(d&&d.v===1&&d.ch)?d:null;S=j||loadSave()||newSave('scratchy','cozy');if(j){try{localStorage.setItem(SK,JSON.stringify(j));}catch(e){}}const n=WORLD.objs.find(o=>o.id==='hub0');{const f=freeSpot(n.x,n.y);spawnPlayer(f.x,f.y);}mode='title';titleMenu();if(!/crankychickens\.com$/.test(location.hostname))$('exit').style.display='none';requestAnimationFrame(loop);}
 if(window.claude&&window.claude.hot&&window.claude.hot.ready)window.claude.hot.ready(boot);else boot((window.claude&&window.claude.hot&&window.claude.hot.data)||null);
 addEventListener('pointerdown',()=>{try{ac();if(!musKind)setMusic();else if(mode==='title'&&!musT)music('hub');}catch(e){}},{once:false,passive:true});
