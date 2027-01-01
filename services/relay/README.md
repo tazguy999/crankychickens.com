@@ -14,6 +14,12 @@ documents (`core`, `film`, one `seat` per team) and the game does the rest, so n
 change here. Each league request counts 2 against the daily budget below; a whole family season is a few
 hundred. See the FAMILY LEAGUES comment in `worker.js`.
 
+It also runs **parties** for Bump, Set, Bawk! (`games/bumpsetbawk.html`): the same kind of room, but for up to
+four devices, at `/party/...`. Every message a device sends goes to all the others with the sender's number in
+front. Parties store nothing. A four-player match sends about 50 small messages a second in total, which is about
+150 budget requests a minute, so the daily budget covers roughly forty ten-minute matches. See the PARTIES comment
+in `worker.js`.
+
 It runs on a free Cloudflare account at https://crankychickens-com.nweber6.workers.dev, which is the
 `relayUrl` default in `js/cc-room.js`. If the relay cannot be reached, the games fall back to a direct
 device-to-device link (WebRTC), which works on some home networks and not others.
