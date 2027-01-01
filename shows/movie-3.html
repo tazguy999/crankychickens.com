@@ -1054,8 +1054,9 @@ function oV(when,f,dur,vol,type,o){o=o||{};try{const A=oaOut(),a=A.ctx,g=a.creat
   g.gain.setValueAtTime(0.0001,when);g.gain.linearRampToValueAtTime(vol,when+atk);g.gain.linearRampToValueAtTime(vol*(o.sus===undefined?0.75:o.sus),when+Math.max(atk+0.01,dur));g.gain.exponentialRampToValueAtTime(0.0006,when+dur+rel);
   (o.det?[-o.det,o.det]:[0]).forEach(dt=>{const os=a.createOscillator();os.type=type;os.frequency.setValueAtTime(f,when);if(o.slide)os.frequency.exponentialRampToValueAtTime(o.slide,when+dur);os.detune.value=dt;os.connect(lp);os.start(when);os.stop(when+dur+rel+0.05);});
   lp.connect(g);g.connect(OA.dest||A.g);if(o.rv!==0)g.connect(A.rev);}catch(e){}}
-function oN(when,dur,vol,kind){try{const A=oaOut(),a=A.ctx,n=Math.floor(a.sampleRate*dur),b=a.createBuffer(1,n,a.sampleRate),d=b.getChannelData(0);
-  for(let i=0;i<n;i++){const p=i/n;d[i]=(Math.random()*2-1)*(kind==='swell'?p*p*p:Math.pow(1-p,kind==='boom'?3:kind==='tick'?6:1.8));}
+const ONB={};   // noise bursts are made once and reused
+function oN(when,dur,vol,kind){try{const A=oaOut(),a=A.ctx,key=kind+Math.round(dur*20)+'@'+a.sampleRate;let b=ONB[key];
+  if(!b){const n=Math.floor(a.sampleRate*dur);b=a.createBuffer(1,n,a.sampleRate);const d=b.getChannelData(0);for(let i=0;i<n;i++){const p=i/n;d[i]=(Math.random()*2-1)*(kind==='swell'?p*p*p:Math.pow(1-p,kind==='boom'?3:kind==='tick'?6:1.8));}ONB[key]=b;}
   const s=a.createBufferSource(),g=a.createGain(),f=a.createBiquadFilter();f.type=kind==='boom'?'lowpass':'highpass';f.frequency.value=kind==='boom'?160:kind==='swell'?1800:kind==='tick'?6500:4200;
   s.buffer=b;s.connect(f);f.connect(g);g.gain.value=vol;g.connect(OA.dest||A.g);if(kind!=='tick')g.connect(A.rev);s.start(when);}catch(e){}}
 const OI={

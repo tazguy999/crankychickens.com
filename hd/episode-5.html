@@ -1564,13 +1564,17 @@ function voiceMode(){
 }
 const VO_VER='2';               // bump whenever the clips are re-recorded: phones keep the old files for a week otherwise
 function voUrl(key){const p=key.split('-');return VO_DIR+'s'+('0'+p[0]).slice(-2)+'-'+p[1]+'.mp3?v='+VO_VER;}
+let voActive=0;
 function voLoad(key){
-  if(voBuf[key]||voBusy[key]||!VO[key])return;voBusy[key]=1;
-  fetch(voUrl(key)).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer();}).then(ab=>new Promise((res,rej)=>{ac().decodeAudioData(ab,res,rej);})).then(b=>{voBuf[key]=b;voBusy[key]=0;}).catch(()=>{voBusy[key]=0;});
+  if(voBuf[key]||voBusy[key]||!VO[key]||voActive>=2)return;voBusy[key]=1;voActive++;
+  fetch(voUrl(key)).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer();}).then(ab=>new Promise((res,rej)=>{ac().decodeAudioData(ab,res,rej);})).then(b=>{voBuf[key]=b;voBusy[key]=0;voActive--;}).catch(()=>{voBusy[key]=0;voActive--;});
 }
+// Keep only the next few lines ready, two downloads at a time. (It used to fetch and decode every line of two scenes at once, which stalls a slow device at each new scene.)
 function voPreload(idx,lt){
-  for(const k in voBuf){if(parseInt(k,10)<idx-1)delete voBuf[k];}
-  [idx,idx+1].forEach(i=>{const s=SC[i];if(!s||!s.lines)return;s.lines.forEach((l,j)=>{if(i>idx||l.t>=lt-1)voLoad(i+'-'+j);});});
+  const want=[],MAXW=window.VO_WINDOW||5;
+  [idx,idx+1].forEach(i=>{const s=SC[i];if(!s||!s.lines)return;s.lines.forEach((l,j)=>{const k=i+'-'+j;if(want.length<MAXW&&VO[k]&&(i>idx||l.t>=lt-1))want.push(k);});});
+  for(const k in voBuf){if(want.indexOf(k)<0)delete voBuf[k];}
+  want.forEach(voLoad);
 }
 function voStop(){if(voSrc){try{voSrc.stop();}catch(e){}voSrc=null;}voEndAt=0;voWait=null;}
 function voPlay(key){
@@ -1976,7 +1980,7 @@ immSync();
 resize();
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(resize);
 requestAnimationFrame(loop);
-window.__hd={TV:TV,voiceMode:voiceMode,voTalking:voTalking,voBuf:voBuf};   // for the automated checks
+window.__hd={TV:TV,voiceMode:voiceMode,voTalking:voTalking,voBuf:voBuf,voPending:function(){return voActive;}};   // for the automated checks
 })();
 
 </script>

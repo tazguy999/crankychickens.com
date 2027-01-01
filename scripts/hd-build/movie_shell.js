@@ -149,5 +149,5 @@ setInterval(()=>{if(playing){try{localStorage.setItem(RESUME_KEY,String(Math.flo
   if(saved>30&&saved<TOTAL-30){const b=document.getElementById('resumeBtn');b.textContent='\u25B6 KEEP WATCHING FROM '+fmtTime(saved);b.style.display='inline-block';
     b.addEventListener('click',()=>{jump(saved);b.style.display='none';if(!playing){ac();setPlaying(true);}});if(TV)document.getElementById('bigTxt').textContent='Press OK to play. Down, then choose KEEP WATCHING to carry on from '+fmtTime(saved)+'.';}
 })();
-window.__hd={TV:TV,voiceMode:voiceMode,voTalking:voTalking,voBuf:voBuf};   // for the automated checks
+window.__hd={TV:TV,voiceMode:voiceMode,voTalking:voTalking,voBuf:voBuf,voPending:function(){return voActive;}};   // for the automated checks
 })();

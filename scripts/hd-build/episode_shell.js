@@ -152,5 +152,5 @@ function render(){
 }
 
 /*__CONTROLS__*/
-window.__hd={TV:TV,voiceMode:voiceMode,voTalking:voTalking,voBuf:voBuf};   // for the automated checks
+window.__hd={TV:TV,voiceMode:voiceMode,voTalking:voTalking,voBuf:voBuf,voPending:function(){return voActive;}};   // for the automated checks
 })();
