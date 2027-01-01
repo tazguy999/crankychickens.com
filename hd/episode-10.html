@@ -2047,6 +2047,7 @@ function playStep(mood,i,when,sd){
   }else if(mood.kit==='tick'){if(st%2===1)noise(B,when,0.03,0.05,'highpass',6000,1);if(st===0)voice(B,90,when,0.12,0.18,'sine',{slide:45});}
 }
 function setMood(m){
+  if(typeof oSetMood==='function'){oSetMood(m);return;}   // a page with its own score plays that
   if(m===curMood)return;curMood=m;stepIdx=0;
   if(musicTimer){clearInterval(musicTimer);musicTimer=null;}
   if(!HDM(m))return;
