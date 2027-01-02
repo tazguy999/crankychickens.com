@@ -118,6 +118,22 @@ body.phone #stageWrap,body.phone #controls,body.phone #tag{display:none;}
 .logRow p{font-size:14px;line-height:1.4;margin:4px 0;overflow-wrap:anywhere;}
 .logRow .meta{font-size:12px;color:#666;display:block;overflow-wrap:anywhere;}
 .logRow button{min-height:36px;padding:6px 12px;font-size:13px;margin:6px 0 0 !important;}
+#askRow{display:flex;gap:8px;margin-bottom:10px;}
+#askRow input{flex:1;min-width:0;}
+#askRow button,#askRow .mic{margin:0 !important;}
+#fix{background:#fff;border:2px solid var(--gold);border-radius:12px;padding:12px;margin-top:10px;}
+#fixSay{font-family:'Fredoka One',system-ui,sans-serif;font-size:17px;margin-bottom:8px;}
+#fixSay::before{content:"🐓 ";}
+#fixSteps{padding-left:24px;font-size:16px;line-height:1.5;}
+#fixAsk{margin-top:12px;font-weight:600;font-size:16px;text-align:center;}
+#help #fixYes{background:#2f7d4a;border-color:#2f7d4a;}
+#help .mic.on{background:var(--red);border-color:var(--red);}
+#machine h3{font-size:13px;color:var(--gold);font-weight:400;margin:12px 0 6px;letter-spacing:.5px;}
+.mrow{display:flex;gap:8px;flex-wrap:wrap;}
+.mchip{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:86px;flex:1 1 86px;max-width:150px;padding:8px 6px;font-size:11px;background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.2);color:#fff;}
+.mchip .em{font-size:26px;line-height:1.1;}
+.mchip.on{background:var(--gold);border-color:var(--gold);color:var(--ink);}
+#mGo{background:var(--gold);border-color:var(--gold);color:var(--ink);}
 </style>
 </head>
 <body>
@@ -182,6 +198,20 @@ body.phone #stageWrap,body.phone #controls,body.phone #tag{display:none;}
   <div class="fine">Uncle Nick can see what gets made here.</div>
 </section>
 
+<section id="machine" hidden>
+  <h2>🎲 THE STORY MACHINE</h2>
+  <div class="fine" style="margin:-6px 0 10px">No waiting. No wifi. It always works.</div>
+  <h3>WHO IS THE HERO?</h3><div class="mrow" id="m_hero"></div>
+  <h3>WHO IS THE BAD GUY?</h3><div class="mrow" id="m_bad"></div>
+  <h3>WHERE?</h3><div class="mrow" id="m_place"></div>
+  <h3>WHAT GOES WRONG?</h3><div class="mrow" id="m_plot"></div>
+  <h3>HOW DOES IT END?</h3><div class="mrow" id="m_end"></div>
+  <div class="row" style="margin-top:14px">
+    <button id="mGo" class="big">▶ PLAY IT</button>
+    <button id="mRoll" class="big">🎲 SURPRISE ME</button>
+  </div>
+</section>
+
 <section id="phone" hidden>
   <h2>PHONE HELPER</h2>
   <div id="pState">Linking...</div>
@@ -221,11 +251,21 @@ body.phone #stageWrap,body.phone #controls,body.phone #tag{display:none;}
   <div id="checks"></div>
   <button id="testSound" class="big">🔊 TEST THE SOUND</button>
   <div id="heard" hidden>Did you hear Scratchy? <button id="heardYes">YES</button><button id="heardNo">NO</button></div>
-  <h3>What is wrong?</h3>
+  <h3>Tell Scratchy what is wrong</h3>
+  <div id="askRow">
+    <button class="mic" data-to="helpWords" hidden aria-label="Say what is wrong">🎤<span hidden>TALK</span></button>
+    <input type="text" id="helpWords" placeholder="nobody is talking..." aria-label="What is wrong" maxlength="300">
+    <button id="askGo">ASK SCRATCHY</button>
+  </div>
   <div class="chips" id="picks"></div>
-  <input type="text" id="helpWords" placeholder="tell Uncle Nick more, if you want" aria-label="More about what is wrong" maxlength="300">
+  <div id="fix" hidden>
+    <div id="fixSay"></div>
+    <ol id="fixSteps"></ol>
+    <button id="fixDo" hidden></button>
+    <div id="fixAsk">Did that fix it? <button id="fixYes">YES</button><button id="fixNo">NO</button></div>
+  </div>
   <div id="helpMsg" role="status" aria-live="polite"></div>
-  <button id="helpSend">📨 TELL UNCLE NICK</button><button id="helpClose">CLOSE</button>
+  <button id="helpSend">📨 JUST TELL UNCLE NICK</button><button id="helpClose">CLOSE</button>
 </section>
 <a id="homeLink" href="/">← back to crankychickens.com</a>
 </div>

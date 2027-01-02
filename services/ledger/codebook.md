@@ -131,7 +131,7 @@ no field takes free text.
 
 **Skill names** (call records): `write-spec`, `type-resolution`, `sprite-gen`, `feature-build`,
 `orbital`, `new-screen`, `config-entry`, `episode-draft`, `build-it`, `submission-interpret`,
-`scribe-brief`, `scribe-chat`, `config-gen`, `jaguar-review`, `reboot-answer`, `funeral-spec`, `pearl-look`, `minisode-writer`, `other`.
+`scribe-brief`, `scribe-chat`, `config-gen`, `jaguar-review`, `reboot-answer`, `funeral-spec`, `pearl-look`, `minisode-writer`, `maker-help`, `other`.
 
 **Step names** (call records): `interpret`, `generate`, `generate-2`, `generate-new`, `repair`,
 `review`, `act`, `patch`, `brief`, `chat`, `other`.
@@ -174,6 +174,7 @@ Skill and step names in use: `nick` → `config-gen` / `generate`, `generate-2`;
 `coop-support` → `reboot-answer` / `generate`. Its cost covers model tokens only; the per-search fee is not in the record.
 `gantt-funeral` → `funeral-spec` / `generate`.
 `am-i-evil` → `pearl-look` / `generate`.
+`show-maker` → `maker-help` / `generate` (Scratchy picking one fix from a fixed list when a kid says what is wrong).
 `show-maker` → `minisode-writer` / `generate`. Its model has no confirmed price in `configs/model-prices.json` yet, so `cost_usd` is null and `price_missing` is true.
 `mission-control` → `write-spec` / `interpret`; `sprite-gen` / `generate-new`, `generate`, `repair`, `review`;
 `orbital` / `generate`; `new-screen` / `generate`; `config-entry` / `generate`; `episode-draft` / `act`;

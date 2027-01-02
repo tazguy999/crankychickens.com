@@ -223,8 +223,8 @@ async function playJob(id){mode='cooking';waitT=0;playing=false;setMood('none');
   mode=SHOW?'show':'idle';msg((res&&res.problem)||'That one did not work. Try again.',true);return false;}
 async function make(body){if(S.busy)return;unlockSound();setBusy(true);msg('');
   try{body.device=deviceId();body.by=KID;body.checkup=checkup();const r=await api('POST',body);
-    if(!r.ok){msg(r.error||'That did not work. Try again.',r.status!==429);return;}
-    kick(r);await playJob(r.id);}
+    if(!r.ok){msg((r.error||'That did not work. Try again.')+' The Story Machine below always works.',r.status!==429);return;}
+    kick(r);if(!(await playJob(r.id)))msg($('msg').textContent+' The Story Machine below always works.',true);}
   finally{setBusy(false);}}
 
 async function picData(file){const url=URL.createObjectURL(file);try{const im=new Image();await new Promise((ok,no)=>{im.onload=ok;im.onerror=no;im.src=url;});
@@ -294,6 +294,23 @@ function wireMics(){document.querySelectorAll('.mic').forEach(b=>{if(!SR)return;
 // The page checks its own sound, voices and connection, says what it found in plain words, and can send that
 // check-up to Uncle Nick. No model is asked anything.
 const HELP_PICKS=['NO VOICES','NO SOUND','IT IS STUCK','THE PHONE WILL NOT LINK','SOMETHING ELSE'];
+// The steps for each fix Scratchy can pick. The server holds the same ids (lib/show-maker.mjs FIXES).
+const FIX_STEPS={
+  sound_off:['Tap the button below.','Then play your show again.'],
+  voices_off:['Tap the button below.','Then play your show again.'],
+  wake_sound:['Tap TEST THE SOUND.','If you hear me, play your show again.'],
+  volume:['Find the volume buttons on the side of the tablet.','Press the UP one five times.','Tap TEST THE SOUND.'],
+  no_voice_device:['The words are in the bubbles, so you can still read the show.','To hear the voices, watch it on a phone or a computer.','Uncle Nick is working on this one.'],
+  wifi:['Ask a grown-up to check the wifi.','Then try again.','While you wait, the Story Machine always works.'],
+  stuck:['If Kevin is still running back and forth, wait for one whole minute.','Still stuck after two minutes? Start the page over.','Your shows are safe in MY SHOWS.'],
+  reload:['Tap the button below to start the page over.','Your shows are safe in MY SHOWS.'],
+  phone_rescan:['Tap USE A PHONE on the big screen.','Tap NEW CODE.','Point the phone camera at the new square.'],
+  story_wrong:['Tap a CHANGE IT button under the show.','Or type what to change and tap CHANGE.','Or make it again and say more about what happens.'],
+  drawing:['Take the picture again.','Hold the drawing flat, in bright light.','Fill the whole screen with it.'],
+  cap:['The writers are done for today. More tomorrow.','You can still watch MY SHOWS.','And the Story Machine always works.'],
+  talk_none:['This tablet cannot listen.','Tap USE A PHONE and talk to the phone instead.'],
+  tell_nick:['I told Uncle Nick everything.','He will look when he can.','Until then, the Story Machine always works.']
+};
 let soundOpen=false;
 addEventListener('pointerdown',()=>{if(!soundOpen){soundOpen=true;unlockSound();}else{try{ac();}catch(e){}}},true);   // a show sent from a phone starts with no tap, so the first tap anywhere opens the sound
 function checkup(){const sy='speechSynthesis' in window;let v=[];try{v=sy?(speechSynthesis.getVoices()||[]):[];}catch(e){}
@@ -314,20 +331,110 @@ function bootHelp(){
     if(!PHONE)box.appendChild(row(c.talk?true:null,'TALKING',c.talk?'This device can listen.':'This device cannot listen. Use a phone for talking.'));}
   function open(){show('help',true);H.farm=null;draw();$('help').scrollIntoView({behavior:'smooth',block:'start'});
     api('GET',null,'').then(r=>{H.farm=!!r.ok;draw();});[800,2200].forEach(ms=>setTimeout(()=>{if(!$('help').hidden)draw();},ms));}
-  HELP_PICKS.forEach(pk=>{const b=el('button','chip',pk);b.addEventListener('click',()=>{H.pick=pk;document.querySelectorAll('#picks .chip').forEach(x=>x.classList.toggle('on',x===b));});$('picks').appendChild(b);});
+  // Ask Scratchy: the kid says it in their own words, Scratchy picks one fix, the page shows its steps
+  let thread=null;
+  function machineBtn(){return (!PHONE&&!WATCH&&$('machine'))?['OPEN THE STORY MACHINE',()=>{show('help',false);$('machine').scrollIntoView({behavior:'smooth',block:'start'});}]:null;}
+  const FIX_DO={sound_off:()=>['TURN THE SOUND ON',()=>{muted=false;$('muteBtn').textContent='🔊';draw();}],voices_off:()=>['TURN THE VOICES ON',()=>{voicesOn=true;$('voiceBtn').textContent='🗣 ON';draw();}],
+    wake_sound:()=>['TEST THE SOUND',()=>$('testSound').click()],volume:()=>['TEST THE SOUND',()=>$('testSound').click()],
+    stuck:()=>['START THE PAGE OVER',()=>location.reload()],reload:()=>['START THE PAGE OVER',()=>location.reload()],
+    phone_rescan:()=>(!PHONE&&!WATCH)?['GET A NEW CODE',()=>{show('help',false);$('linkNew').click();}]:null,talk_none:()=>(!PHONE&&!WATCH)?['USE A PHONE',()=>{show('help',false);$('phoneBtn').click();}]:null,
+    wifi:machineBtn,cap:machineBtn,tell_nick:machineBtn,no_voice_device:()=>null,story_wrong:()=>null,drawing:()=>null};
+  function showFix(r,local){thread=local?null:r.thread;$('fixSay').textContent=r.say||'';const st=$('fixSteps');st.textContent='';(FIX_STEPS[r.fix]||[]).forEach(t=>st.appendChild(el('li','',t)));
+    const d=FIX_DO[r.fix]?FIX_DO[r.fix]():null,b=$('fixDo');if(d){b.textContent=d[0];b.onclick=d[1];b.hidden=false;}else b.hidden=true;
+    show('fixAsk',!local&&!r.done);show('fix',true);$('helpMsg').textContent=r.nick?'Uncle Nick knows now.':'';$('fix').scrollIntoView({behavior:'smooth',block:'nearest'});}
+  function full(){const c=checkup();if(H.farm!==null)c.farm=H.farm;if(H.heard!==null)c.heardTest=H.heard;return c;}
+  async function turn(body){$('askGo').disabled=true;$('fixYes').disabled=true;$('fixNo').disabled=true;$('helpMsg').textContent='Scratchy is thinking...';
+    try{body.action='ask';body.checkup=full();const r=await api('POST',body);
+      if(r.ok&&r.fix){showFix(r,false);}
+      else if(r.ok&&r.done){show('fix',false);thread=null;$('helpMsg').textContent='Scratchy says: '+(r.say||'Good.');$('helpWords').value='';}
+      else if(!r.status){showFix({fix:'wifi',say:'I cannot reach the farm. It might be the wifi.'},true);}
+      else $('helpMsg').textContent=r.error||'That did not work. Tell a grown-up out loud.';}
+    finally{$('askGo').disabled=false;$('fixYes').disabled=false;$('fixNo').disabled=false;}}
+  function ask(){const w=str($('helpWords').value,300);if(!w){$('helpMsg').textContent='Tell Scratchy what is wrong first.';$('helpWords').focus();return;}turn({words:w,by:KID,agent:String(navigator.userAgent||'')});}
+  $('askGo').addEventListener('click',ask);
+  $('helpWords').addEventListener('keydown',e=>{if(e.key==='Enter')ask();});
+  $('fixYes').addEventListener('click',()=>{if(thread)turn({thread:thread,worked:true});});
+  $('fixNo').addEventListener('click',()=>{if(thread)turn({thread:thread,worked:false});});
+  [['No voices','Nobody is talking. There are no voices.'],['No sound','There is no sound at all.'],['It is stuck','It is stuck and nothing is happening.'],['Phone will not link','The phone will not link to the big screen.'],['Wrong story','The story is not what I said.']].forEach(q=>{const b=el('button','chip',q[0].toUpperCase());b.addEventListener('click',()=>{$('helpWords').value=q[1];ask();});$('picks').appendChild(b);});
   $('helpBtn').addEventListener('click',open);
   $('helpClose').addEventListener('click',()=>show('help',false));
   $('testSound').addEventListener('click',()=>{soundOpen=true;unlockSound();const wasM=muted,wasV=voicesOn;muted=false;voicesOn=true;try{sfx('fanfare');}catch(e){}
     setTimeout(()=>{try{speakLine('SCRATCHY','Bawk. This is Scratchy. Can you hear me?');}catch(e){}muted=wasM;voicesOn=wasV;},900);show('heard',true);setTimeout(draw,400);});
   $('heardYes').addEventListener('click',()=>{H.heard=true;show('heard',false);draw();});
   $('heardNo').addEventListener('click',()=>{H.heard=false;show('heard',false);draw();});
-  $('helpSend').addEventListener('click',async()=>{if(!H.pick){$('helpMsg').textContent='Tap what is wrong first.';return;}$('helpSend').disabled=true;
-    try{const c=checkup();if(H.farm!==null)c.farm=H.farm;if(H.heard!==null)c.heardTest=H.heard;
-      const r=await api('POST',{action:'help',by:KID,pick:H.pick,words:str($('helpWords').value,300),checkup:c,agent:String(navigator.userAgent||'')});
+  $('helpSend').addEventListener('click',async()=>{const w=str($('helpWords').value,300);if(!w){$('helpMsg').textContent='Type or say what is wrong first.';$('helpWords').focus();return;}$('helpSend').disabled=true;
+    try{const r=await api('POST',{action:'help',by:KID,pick:'SOMETHING ELSE',words:w,checkup:full(),agent:String(navigator.userAgent||'')});
       $('helpMsg').textContent=r.ok?'Sent! Uncle Nick knows.':(r.error||'That did not send. Tell a grown-up out loud.');if(r.ok){$('helpWords').value='';}}
     finally{$('helpSend').disabled=false;}});
   show('helpBtn',true);if(Q.get('help')==='1')open();
 }
+
+// ════════ the Story Machine: when all else fails ════════
+// Makes a show with no writer, no server and no wifi: the kid picks a hero, a bad guy, a place, a problem and an
+// ending, and the page builds the show itself. Once the page is open it always works.
+const M_HERO=[['scratchy','🐓','SCRATCHY'],['pearl','🐔','PEARL'],['kevin','🐶','KEVIN'],['graydorn','🦸','GRAYDORN'],['charlie','🐉','CHARLIESCOPE'],['penguin','🐧','PENGUIN'],['mouse','🐭','THE MOUSE']];
+const M_BAD=[['jaguar','😼','EL JAGUAR'],['monster','👹','THE MONSTER'],['king','🐿️','THE SQUIRREL KING'],['rat','🏴‍☠️','PIE RAT'],['dragon','🔥','THE DRAGON'],['goat','👻','THE GHOST GOAT']];
+const M_PLACE=[['farmDay','🌞','THE FARM'],['city','🏙️','THE CITY'],['space','🚀','SPACE'],['sea','⛵','A PIRATE SHIP'],['spooky','🦇','SPOOKY HILL'],['dessert','🍰','DESSERT DESERT'],['snowDay','⛄','SNOW'],['stage','🎭','A STAGE'],['farmNight','🌙','NIGHT TIME']];
+const M_PLOT=[['giant','🦖','GETS GIANT'],['tiny','🐜','SHRINKS'],['sticks','🪵','STEALS THE STICKS'],['box','📦','MYSTERY BOX'],['race','🏁','A RACE'],['vanish','🫥','THINGS VANISH'],['hats','👑','THE BOSSY CROWN'],['pet','🦠','A PET GETS LOOSE']];
+const M_END=[['bonk','💥','A BIG BONK'],['barb','🧹','AUNT BARB SHOWS UP'],['kevin','🦴','KEVIN FIXES IT'],['party','🎉','A PARTY'],['cliff','😱','TO BE CONTINUED']];
+const M_LISTS={hero:M_HERO,bad:M_BAD,place:M_PLACE,plot:M_PLOT,end:M_END};
+function machineShow(P,rnd){rnd=rnd||Math.random;const pick=a=>a[Math.floor(rnd()*a.length)];
+  const h=P.hero,v=P.bad,bg=P.place,side=h==='kevin'?'pearl':'kevin',H=CAST[h][0],V=CAST[v][0],S=CAST[side][0],city=bg==='city';
+  // Kevin only barks, so when he has a line somebody says what he meant
+  const say=(k,text,x)=>k==='kevin'?[Object.assign({who:'KEVIN',text:'Bark.'},x||{}),{who:h==='kevin'?S:'NARRATOR',text:(h==='kevin'?'He says: ':'Kevin meant: ')+text}]:[Object.assign({who:CAST[k][0],text:text},x||{})];
+  const N=(text,x)=>Object.assign({who:'NARRATOR',text:text},x||{});
+  const tron=pick(['2000','3000','9000','2000 and a Half']),hn={scratchy:'Scratchy',pearl:'Pearl',kevin:'Kevin',graydorn:'Graydorn',charlie:'Charliescope',penguin:'the penguin',mouse:'the mouse'}[h],vn={jaguar:'El Jaguar',monster:'the monster',king:'King Squirrelington',rat:'Pie Rat',dragon:'the dragon',goat:'the ghost goat'}[v],cap=t=>t[0].toUpperCase()+t.slice(1);
+  const open=pick(['It was a quiet day. Too quiet.','It was a normal day. That never lasts.','Nothing was happening. Then something happened.','Everybody was busy doing nothing.']);
+  const music1=pick(['calm','theme']),A={who:h,x:230},B={who:side,x:130},C={who:v,x:470,left:true};
+  let title,s1=[N(open)],s2=[],s3=[],cast2=[A,B,C],extra=[];
+  if(P.plot==='giant'){title=cap(vn)+' Gets Giant';
+    s1=s1.concat(say(v,'Behold! My Grow-o-tron '+tron+'. It makes anything bigger.',{sfx:'pop'}),say(v,'I will make myself a tiny bit bigger. Just a tiny bit.'),[N(pick(['It was not a tiny bit.','The dial only had one setting. The setting was "a lot".','Nobody had read the instructions.']),{size:{[v]:4},shake:true,sfx:'zap',flash:true,card:'BIG'})]);
+    s2=[].concat(say(v,'I am enormous! Look at my enormous feet!',city?{knock:3}:{sfx:'thunder',shake:true}),say(h,'You are standing on my lunch.'),say(side,'Do something about this!'),[N(pick(['Things were getting squished.','It was a bad day to be small.','The ground did not enjoy this.']),city?{knock:6}:{shake:true})]);
+    C.size=1;cast2=[A,B,Object.assign({},C,{size:4})];
+  }else if(P.plot==='tiny'){title=cap(hn)+' Gets Tiny';
+    s1=s1.concat(say(v,'Behold! My Shrink-o-tron '+tron+'.',{sfx:'pop'}),say(h,'Please do not point that at me.'),[N('It was pointed at '+hn+'.',{size:{[h]:0.35},sfx:'zap',flash:true,card:'OOPS'})]);
+    s2=[].concat(say(v,'Ha! Now you are too small to stop me!'),say(h,'I can still hear you. You are very loud.'),say(side,'Where did '+hn+' go?'),[N(pick(['Being tiny had one good thing about it. Nobody saw what came next.','Tiny heroes are hard to step on. They are also hard to find.']),{go:{[h]:420}})]);
+    cast2=[Object.assign({},A,{size:0.35}),B,C];
+  }else if(P.plot==='sticks'){title='The Great Stick Robbery';extra=[{who:'sticks',x:60}];
+    s1=s1.concat([N('Kevin had forty sticks. He had counted them twice.')],say(v,'Forty sticks. Soon they will be my sticks.',{sfx:'whoosh'}),[N('And then the sticks were gone.',{hide:['sticks'],sfx:'pop',card:'GONE'})]);
+    s2=[].concat(say(side==='kevin'?'kevin':h,'Somebody took the sticks.'),say(v,'It was not me. I am holding these for a friend.',{show:['sticks']}),say(h,'Those are the sticks.'),[N(pick(['It was a very short mystery.','The bad guy was bad at hiding things.']))]);
+    cast2=[A,B,C,{who:'sticks',x:550,hidden:true}];
+  }else if(P.plot==='box'){title='The Mystery Box';extra=[{who:'box',x:380,hidden:true}];const inside=pick(['a smaller box','forty sticks','one single pretzel','a note that said "Gotcha"','another, angrier box']);
+    s1=s1.concat([N('A mystery box arrived. Nobody had ordered it.',{show:['box'],sfx:'pop',moment:'gold',on:'box'})],say(h,'Do not open it.'),say(side,'We should open it.'),say(v,'That box is mine! Probably!',{sfx:'alarm'}));
+    s2=[].concat(say(v,'Give me the box and nobody gets confused.'),say(h,'What is even in it?'),[N('Inside the box was '+inside+'.',{sfx:'boing',card:'HUH'})],say(v,'That is not what I ordered.'));
+    cast2=[A,B,C,{who:'box',x:350}];
+  }else if(P.plot==='race'){title='The Big Race';
+    s1=s1.concat(say(v,'I challenge you to a race. First one to the other side wins.'),say(h,'Fine. No cheating.'),say(v,'I would never cheat.'),[N(cap(vn)+' was going to cheat.',{card:'READY  SET'})]);
+    s2=[N('Go!',{go:{[h]:560,[v]:90},sfx:'launch',card:'GO'})].concat(say(v,'I am winning! I started early!'),say(side,'They went the wrong way.'),[N(pick(['Both of them ran the wrong way. It was a tie for last.','Nobody had said which side was the other side.']),{sfx:'sad'})]);
+  }else if(P.plot==='vanish'){title='The Vanishing';
+    s1=s1.concat(say(v,'Behold! My Vanish-o-tron '+tron+'. Watch this.',{sfx:'pop'}),[N('The sidekick vanished.',{hide:[side],sfx:'zap',flash:true})],say(h,'Bring them back.'),say(v,'I did not read that part of the instructions.'));
+    s2=[].concat(say(v,'Let me try another button.',{sfx:'zap'}),[N('Now the bad guy vanished too.',{hide:[v],flash:true})],say(h,'Hello? Anybody?'),[N(pick(['It was very quiet. '+cap(hn)+' kind of liked it.','For one moment, it was peaceful.']),{show:[side,v],sfx:'boing',card:'POP'})]);
+    cast2=[A,Object.assign({},B,{hidden:true}),C];
+  }else if(P.plot==='hats'){title='The Bossy Crown';
+    s1=s1.concat(say(v,'I found a crown. Whoever wears it is the boss of everything.',HATM[v]?{hat:{[v]:'crown'},sfx:'fanfare'}:{sfx:'fanfare'}),say(v,'As the boss, my first rule is: no more fun.'),say(h,'That is a terrible rule.'),[N('It was a terrible rule.')]);
+    s2=[].concat(say(v,'Rule two. Everybody has to clap for me.',{sfx:'clap'}),say(side,'I am not clapping.'),[N('The crown fell off and landed on somebody else.',HATM[h]?{hat:Object.assign({[h]:'crown'},HATM[v]?{[v]:null}:{}),sfx:'boing'}:{sfx:'boing'})],say(h,'New rule. Snacks.'));
+  }else{title='The Pet That Got Loose';const pet=v==='monster'?'elephant':'monster';extra=[];
+    s1=s1.concat(say(v,'Meet my new pet. He is very small and very good.',{show:[pet]}),say(h,'He is looking at my lunch.'),[N('The pet ate the lunch. Then the pet got bigger.',pet==='monster'?{size:{monster:1.6},sfx:'munch'}:{sfx:'munch'})],say(v,'He has never done that before.'));
+    s2=[N('The pet got loose.',{go:{[pet]:120},sfx:'roar',shake:true})].concat(say(side,'It is coming this way!'),say(v,'Come back! I have not named you yet!'),[N(pick(['The pet did not come back. The pet was having a great time.','It is hard to call a pet that has no name.']),city?{knock:2}:{sfx:'thunder'})]);
+    s1.cast=[A,B,C,{who:pet,x:560,left:true,hidden:true,size:pet==='monster'?0.5:1}];cast2=[A,B,C,{who:pet,x:360,size:pet==='monster'?1.6:1}];
+  }
+  const back={};back[v]=1;back[h]=1;
+  if(P.end==='bonk'){s3=[].concat(say(h,pick(['That is enough of that.','I have had it.','Okay. Bonk time.'])),[N(cap(hn)+' did a big bonk.',{go:{[v]:720},size:back,sfx:'boing',shake:true,card:'BONK',moment:'blast',on:v})],say(v,'I will be back! Probably Tuesday!'),say(side,'That was a good bonk.'),[N('The end.')]);}
+  else if(P.end==='barb'){s3=[N('And then Aunt Barb showed up.',{show:['barb'],sfx:'thunder'}),{who:'AUNT BARB',text:'What is all this mess.',size:back},{who:'AUNT BARB',text:'Everybody say sorry. Then everybody clean up.'}].concat(say(v,'Sorry.'),say(h,'Sorry.'),[N('They cleaned up. It took the rest of the day. The end.',{sfx:'sad'})]);}
+  else if(P.end==='kevin'){s3=[N('Kevin had an idea. Kevin always has the same idea.'),{who:'KEVIN',text:'Bark.',show:['sticks']},N('He fixed everything with a stick. Nobody knows how.',{size:back,moment:'gold',on:'kevin',sfx:'win'})].concat(say(v,'Beaten by a stick. Again.',{go:{[v]:720}}),[N('Forty-one sticks. The end.')]);}
+  else if(P.end==='party'){s3=[].concat(say(h,'You know what? Let us just have a party.'),say(v,'I love parties. I mean, I hate them. Is there cake?',{size:back}),[N('There was cake.',{moment:'finale',sfx:'fanfare',card:'PARTY',hat:Object.assign({},HATM[h]?{[h]:'tophat'}:{},HATM[side]?{[side]:'cowboy'}:{})})],say(side,'Best day ever.'),[N('The bad guy ate four pieces. The end.')]);}
+  else{s3=[].concat(say(h,'I think we fixed it.'),[N('They had not fixed it.',{sfx:'alarm',shake:true})],say(v,'Now for part two of my plan!',{moment:'menace',on:v}),say(side,'There is a part two?'),[N('To be continued. Probably.',{card:'TO BE CONTINUED'})]);}
+  const c3=cast2.map(c=>Object.assign({},c)).concat(P.end==='barb'?[{who:'barb',x:60,hidden:true}]:[],P.end==='kevin'&&!cast2.some(c=>c.who==='sticks')?[{who:'sticks',x:300,hidden:true}]:[],P.end==='kevin'&&h==='kevin'?[]:[]);
+  if(P.end==='kevin'&&!c3.some(c=>c.who==='kevin'))c3.push({who:'kevin',x:90});
+  c3.forEach(c=>{if(P.plot==='vanish'&&c.who===side)delete c.hidden;if(c.who===h&&P.plot==='race')c.x=560;if(c.who===v&&P.plot==='race')c.x=90;if(c.who==='sticks')c.hidden=P.end==='kevin'?true:c.hidden;});
+  const c1=(s1.cast||[A,B,C].concat(extra)).map(c=>Object.assign({},c));
+  return {title:title,scenes:[{bg:bg,music:music1,cast:c1,lines:s1.slice()},{bg:bg,music:pick(['adventure','villain','stomp','battle']),cast:cast2,lines:s2},{bg:bg,music:P.end==='party'?'showtime':P.end==='barb'?'calm':'theme',cast:c3,lines:s3}],kept:[],added:[]};}
+function bootMachine(){const P={};function rollAll(){Object.keys(M_LISTS).forEach(k=>{const a=M_LISTS[k];P[k]=a[Math.floor(Math.random()*a.length)][0];});}
+  function drawPick(){Object.keys(M_LISTS).forEach(k=>{document.querySelectorAll('#m_'+k+' button').forEach(b=>b.classList.toggle('on',b.dataset.v===P[k]));});}
+  Object.keys(M_LISTS).forEach(k=>{const box=$('m_'+k);M_LISTS[k].forEach(o=>{const b=el('button','mchip');b.dataset.v=o[0];b.appendChild(el('span','em',o[1]));b.appendChild(el('span','',o[2]));b.addEventListener('click',()=>{P[k]=o[0];drawPick();});box.appendChild(b);});});
+  function go(){unlockSound();msg('');try{start(machineShow(P),'(the Story Machine: '+Object.keys(M_LISTS).map(k=>M_LISTS[k].find(o=>o[0]===P[k])[2].toLowerCase()).join(', ')+')',true,true);}catch(e){msg('The machine jammed. Tap SURPRISE ME.',true);}}
+  $('mGo').addEventListener('click',go);$('mRoll').addEventListener('click',()=>{rollAll();drawPick();go();});
+  rollAll();drawPick();show('machine',true);}
 
 // ════════ the maker (the big screen) ════════
 function bootMaker(){
@@ -366,7 +473,7 @@ function bootMaker(){
       if(fresh.length){link.seen=link.seen.concat(fresh).slice(-80);store('cc_maker_link',link);awakeUntil=Date.now()+20*60000;show('link',false);
         setBusy(true);try{msg('');await playJob(fresh[fresh.length-1]);}finally{setBusy(false);}}}
     finally{polling=false;}}
-  setInterval(poll,4000);drawLink();
+  setInterval(poll,4000);drawLink();bootMachine();
 
   // Cranky Kids TV: only shows Uncle Nick said yes to
   api('GET',null,'?tv=1').then(r=>{if(!r.ok||!Array.isArray(r.shows)||!r.shows.length)return;const box=$('tvList');box.textContent='';
@@ -408,16 +515,17 @@ function bootReview(){show('make',false);show('review',true);let key=sessionKey(
     if(it.state!=='yes'){const y=el('button','yes','✅ PUT IT ON TV');y.addEventListener('click',()=>decide(it.id,true));row.appendChild(y);}
     if(it.state!=='no'){const n=el('button','no',it.state==='yes'?'TAKE IT OFF TV':'NOT THIS ONE');n.addEventListener('click',()=>decide(it.id,false));row.appendChild(n);}
     c.appendChild(row);return c;}
-  function helpCard(h){const c=el('div','pileCard waiting help');c.appendChild(el('h3','','🔧 '+str(h.pick,40)));c.appendChild(el('div','meta',str(h.by,20)+' · '+new Date(h.at).toLocaleString()));
+  function helpCard(h){const solved=h.state==='solved',trying=h.state==='trying';const c=el('div','pileCard help '+(solved||trying?'':'waiting'));c.appendChild(el('h3','',(solved?'✅ Scratchy fixed it':trying?'… Scratchy was trying':'🔧 NEEDS YOU')+(h.pick&&h.pick!=='ASKED SCRATCHY'&&h.pick!=='SOMETHING ELSE'?': '+str(h.pick,40):'')));c.appendChild(el('div','meta',str(h.by,20)+' · '+new Date(h.at).toLocaleString()));
     if(h.words){c.appendChild(el('h4','','What they said'));c.appendChild(el('p','',str(h.words,300)));}
     const k=h.checkup||{},L=[];
     L.push('Sound: '+(k.muted?'switched off on the page':k.sound==='running'?'on':k.sound==='suspended'?'asleep (no tap yet)':'never started')+(k.heardTest===true?', heard the test':k.heardTest===false?', did NOT hear the test':''));
     L.push('Voices: '+(k.voicesOn===false?'switched off on the page':k.speech===false?'this browser has no speech at all':(k.voices||0)+' on the device ('+(k.enVoices||0)+' English)'));
     L.push('Farm: '+(k.farm===false?'could not be reached':'reached')+' · Listening: '+(k.talk?'yes':'no')+' · Phone link: '+(k.linked?'yes':'no'));
     L.push('Screen: '+(k.w||'?')+' by '+(k.h||'?')+(k.touch?', touch':'')+' · Doing: '+(k.mode||'?')+' · Shows saved: '+(k.shows||0));
+    if(Array.isArray(h.fixes)&&h.fixes.length){c.appendChild(el('h4','','What Scratchy tried, in order'));const ol=el('ol');h.fixes.forEach((f,i)=>ol.appendChild(el('li','',str(String(f).replace(/_/g,' '),30)+' ('+str((h.how||[])[i]||'',12)+')'+(i===h.fixes.length-1&&solved?' ← this worked':'')))); c.appendChild(ol);}
     c.appendChild(el('h4','','The check-up'));const ul=el('ul');L.forEach(t=>ul.appendChild(el('li','',t)));c.appendChild(ul);
     if(h.agent){c.appendChild(el('h4','','The device says it is'));c.appendChild(el('p','',str(h.agent,240)));}
-    const row=el('div','row'),b=el('button','yes','✅ FIXED');b.addEventListener('click',async()=>{const r=await api('POST',{action:'helped',id:h.id},'',key);if(!r.ok){msg(r.error||'That did not save.',true);return;}msg('Cleared.');load();});row.appendChild(b);c.appendChild(row);return c;}
+    const row=el('div','row'),b=el('button','yes',solved?'CLEAR':'✅ FIXED');b.addEventListener('click',async()=>{const r=await api('POST',{action:'helped',id:h.id},'',key);if(!r.ok){msg(r.error||'That did not save.',true);return;}msg('Cleared.');load();});row.appendChild(b);c.appendChild(row);return c;}
   function drawLog(a){const box=$('logList');box.textContent='';$('logCount').textContent=a.length?a.length+' made in the last 30 days (newest first)':'Nothing has been made yet.';
     a.forEach(l=>{const r=el('div','logRow'+(l.title?'':' bad'));const top=el('div','logTop');top.appendChild(el('b','',l.title?str(l.title,60):'❌ no show'));
       top.appendChild(el('span','meta',new Date(l.at).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+' · '+str(l.by,20)+' · '+(l.via==='phone'?'from a phone':'on the screen')+(l.drawing?' · a drawing':'')+(l.change?' · a change':'')));r.appendChild(top);

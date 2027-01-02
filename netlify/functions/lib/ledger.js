@@ -39,7 +39,7 @@ const CALL_SKILLS = [
   'reboot-answer',                                                                // Coop Support
   'funeral-spec',                                                                 // The Gantt Funeral
   'pearl-look',                                                                   // Am I Evil? (a picture of a screen)
-  'minisode-writer',                                                              // Show Maker (maker.html)
+  'minisode-writer', 'maker-help',                                                // Show Maker (maker.html): the writer, and Scratchy picking a fix
   'other',
 ];
 const CALL_STEPS = ['interpret', 'generate', 'generate-2', 'generate-new', 'repair', 'review', 'act', 'patch', 'brief', 'chat', 'other'];

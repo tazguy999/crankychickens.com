@@ -13,6 +13,8 @@
 //  POST {action:'join', room}                      → {ok, room}           the phone, after scanning the code
 //  GET  ?room=ID                                   → {ok, turns:[job ids], joined}
 //  POST {action:'send', show, said, by}            → {ok, id}             send to Uncle Nick (and ping his phone)
+//  POST {action:'ask', words, by, checkup, agent}   → {ok, thread, fix, say}   Ask Scratchy: he picks one fix from a fixed list
+//  POST {action:'ask', thread, worked, checkup}    → {ok, fix, say, done}     yes: solved. no: the next fix, or Uncle Nick (and a ping)
 //  POST {action:'help', by, pick, words, checkup, agent} → {ok, id}   Coop Support: a kid's check-up, sent to Uncle Nick (and a ping)
 //  GET  ?tv=1                                      → {ok, shows:[{id, title, at}]}   Cranky Kids TV: only shows Nick said yes to
 //  GET  ?watch=ID                                  → {ok, show}           one show from Cranky Kids TV
@@ -29,7 +31,7 @@
 //  A logbook line for everything made (the words, the show, never the drawing), thirty days, for Nick's key only.
 //  A phone link, for sixteen hours. A sent show, until Nick decides: a yes is kept, a no for thirty days.
 // ─────────────────────────────────────────────────────────────
-import { openShow, loadShow, openMakerRoom, joinMakerRoom, loadMakerRoom, sendShow, listSent, decideShow, listTv, saveHelp, closeHelp, loadLogShow, watchShow, saveNickPhone, nickPhones, dropNickPhones, makerStore, makerKey, nickOk } from './lib/show-maker.mjs';
+import { openShow, loadShow, openMakerRoom, joinMakerRoom, loadMakerRoom, sendShow, listSent, decideShow, listTv, saveHelp, closeHelp, loadLogShow, askScratchy, askHelper, HELP_SYSTEM, HELP_MAX_TOKENS, watchShow, saveNickPhone, nickPhones, dropNickPhones, makerStore, makerKey, nickOk } from './lib/show-maker.mjs';
 import { MAX_PICTURE_CHARS } from './lib/coop.mjs';
 
 const ALLOWED_ORIGINS = new Set(['https://crankychickens.com', 'https://www.crankychickens.com']);
@@ -115,6 +117,24 @@ export default async (req, context) => {
       const d = await deps();
       const r = await sendShow({ show: body.show, said: body.said, by: body.by }, d);
       if (r.ok && !r.already) r.pinged = await pingNick({ title: '🎬 ' + r.by + ' sent a show', body: '"' + r.title + '" is waiting for your yes.' }, d);
+      return json(r, r.status, origin);
+    }
+    if (body.action === 'ask') {
+      if (limited('ask:' + ip, 12)) return json({ ok: false, error: 'Slow down a little. Try again in a minute.' }, 429, origin);
+      const d = await deps();
+      // One small, fast call, so it is made here and not in the background. If it fails, word matching answers.
+      const ask = async (words, checkup, tried) => {
+        const began = Date.now();
+        const out = await askHelper(words, checkup, tried, { key: process.env.ANTHROPIC_API_KEY });
+        try {
+          const { default: ledger } = await import('./lib/ledger.js');
+          await ledger.recordCall({ startedAt: began, door: 'show-maker', skill: 'maker-help', step: 'generate', model: out.model, systemText: HELP_SYSTEM,
+            maxTokensRequested: HELP_MAX_TOKENS, maxTokensUsed: HELP_MAX_TOKENS, usage: out.usage, status: out.pick ? 'ok' : 'error', errorCode: out.pick ? null : (typeof out.code === 'number' ? out.code : out.code || 'bad_reply') });
+        } catch { /* the ledger never breaks a request */ }
+        return out;
+      };
+      const r = await askScratchy({ thread: body.thread, worked: body.worked, words: body.words, by: body.by, checkup: body.checkup, agent: body.agent }, { ...d, ask });
+      if (r.ok && r.nick) r.pinged = await pingNick({ title: '🔧 ' + r.by + ' needs Coop Support', body: 'Scratchy could not fix: ' + String(r.words).slice(0, 80) }, d);
       return json(r, r.status, origin);
     }
     if (body.action === 'help') {
