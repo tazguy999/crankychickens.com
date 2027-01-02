@@ -1144,13 +1144,13 @@ test('Every skill and step name the pages, the Candling checker, Coop Support an
     for (const m of read(page).matchAll(/meta:\{door:'[^']+',skill:'([^']+)',step:'([^']+)'\}/g)) { used.skills.add(m[1]); used.steps.add(m[2]); }
   }
   for (const m of read('mission-control.html').matchAll(/ledgerMeta\('([^']+)','([^']+)'\)/g)) { used.skills.add(m[1]); used.steps.add(m[2]); }
-  for (const f of ['netlify/functions/candle.mjs', 'netlify/functions/coop-support-background.mjs', 'netlify/functions/gantt-funeral-background.mjs', 'netlify/functions/evil-eyes-background.mjs']) {
+  for (const f of ['netlify/functions/candle.mjs', 'netlify/functions/coop-support-background.mjs', 'netlify/functions/gantt-funeral-background.mjs', 'netlify/functions/evil-eyes-background.mjs', 'netlify/functions/show-maker-background.mjs']) {
     for (const m of read(f).matchAll(/skill: '([^']+)', step: '([^']+)'/g)) { used.skills.add(m[1]); used.steps.add(m[2]); }
   }
   for (const s of PIPELINE_STEPS) used.skills.add(s);        // type-resolution and feature-build: run-record skills with no model call
 
   // Claim the Treasure
-  assert.equal(used.skills.size, 17, 'the scan found the seventeen skill names');
+  assert.equal(used.skills.size, 18, 'the scan found the eighteen skill names');
   assert.deepEqual([...ledger.CALL_SKILLS].sort(), [...used.skills, 'other'].sort());
   assert.deepEqual([...ledger.CALL_STEPS].sort(), [...used.steps, 'other'].sort());
   const lib = loadRunLib();

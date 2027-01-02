@@ -117,3 +117,21 @@
   for = "/hd/audio/*"
   [headers.values]
     Cache-Control = "public, max-age=604800"
+
+# The Show Maker: a kid says, types or draws an idea and a minisode plays. Never cached, never indexed. It may
+# only talk to this site. The microphone is allowed so a browser that can turn speech into words by itself may
+# do so; the page never records or sends sound.
+[[headers]]
+  for = "/maker.html"
+  [headers.values]
+    Cache-Control = "no-cache, no-store, must-revalidate"
+    Referrer-Policy = "no-referrer"
+    X-Robots-Tag = "noindex, nofollow"
+    Permissions-Policy = "microphone=(self), camera=(), geolocation=()"
+    Content-Security-Policy = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'"
+
+# Short address for the Show Maker
+[[redirects]]
+  from = "/make"
+  to = "/maker.html"
+  status = 302

@@ -22,7 +22,7 @@ const WRITE_TIMEOUT_MS = 1500;          // per attempt, for writes nobody is wai
 // github-proxy.js (claude_complete) and candle.mjs (the Candling review).
 const CALL_WRITE_LIMITS = { timeoutMs: 250, totalMs: 300 };
 
-const DOORS = ['portal:cannon-master', 'portal:dragon-scribe', 'nick', 'mission-control', 'candling', 'coop-support', 'gantt-funeral', 'am-i-evil', 'ci', 'unknown'];
+const DOORS = ['portal:cannon-master', 'portal:dragon-scribe', 'nick', 'mission-control', 'candling', 'coop-support', 'gantt-funeral', 'am-i-evil', 'show-maker', 'ci', 'unknown'];
 const STATUSES = ['ok', 'error', 'blocked_rate', 'blocked_budget'];
 // Skill and step names are fixed lists: the names the pages and the Candling checker really send
 // (games/cannon-master.html, games/dragon-scribe.html, nick.html, mission-control.html, candle.mjs,
@@ -39,6 +39,7 @@ const CALL_SKILLS = [
   'reboot-answer',                                                                // Coop Support
   'funeral-spec',                                                                 // The Gantt Funeral
   'pearl-look',                                                                   // Am I Evil? (a picture of a screen)
+  'minisode-writer',                                                              // Show Maker (maker.html)
   'other',
 ];
 const CALL_STEPS = ['interpret', 'generate', 'generate-2', 'generate-new', 'repair', 'review', 'act', 'patch', 'brief', 'chat', 'other'];

@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Show Maker · Cranky Chickens</title>
+<meta name="robots" content="noindex">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+:root{--bg:#140c24;--gold:#ffcc02;--ink:#1a1024;--mint:#9f9;--red:#e02b3a;}
+body{background:var(--bg);color:#fff;display:flex;flex-direction:column;align-items:center;min-height:100vh;font-family:'Fredoka One',system-ui,sans-serif;padding:10px;}
+[hidden]{display:none!important;}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#wrap{width:100%;max-width:720px;}
+h1{color:var(--gold);font-size:clamp(17px,4.6vw,24px);text-align:center;margin:6px 0 2px;letter-spacing:1px;}
+#tag{color:rgba(255,220,180,.6);font-size:11px;text-align:center;margin-bottom:8px;}
+canvas{display:block;width:100%;border-radius:12px;background:#000;box-shadow:0 8px 40px rgba(0,0,0,.6);}
+#stageWrap{cursor:pointer;scroll-margin-top:8px;}
+#stageWrap:fullscreen{display:flex;align-items:center;justify-content:center;background:#000;}
+#stageWrap:fullscreen canvas{width:min(100vw,160vh);border-radius:0;}
+button,.btn{font-family:inherit;background:rgba(255,204,2,.12);border:2px solid rgba(255,204,2,.45);color:var(--gold);border-radius:12px;padding:10px 14px;font-size:15px;cursor:pointer;min-height:44px;}
+button:active,.btn:active{transform:scale(.96);}
+button:disabled{opacity:.45;}
+button:focus-visible,.btn:focus-within,textarea:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2px;}
+#controls{display:flex;align-items:center;gap:8px;padding:10px 2px;flex-wrap:wrap;}
+#seekWrap{flex:1;min-width:120px;height:30px;display:flex;align-items:center;cursor:pointer;}
+#seekBar{width:100%;height:8px;background:rgba(255,255,255,.14);border-radius:4px;overflow:hidden;}
+#seekFill{height:100%;background:#8f8;width:0%;}
+#timeLbl{color:rgba(255,255,255,.65);font-size:12px;min-width:78px;text-align:center;}
+section{background:rgba(255,255,255,.05);border:2px solid rgba(255,255,255,.1);border-radius:16px;padding:14px;margin-top:10px;scroll-margin-top:8px;}
+h2{font-size:18px;color:var(--mint);font-weight:400;margin-bottom:10px;text-align:center;}
+.row{display:flex;gap:10px;flex-wrap:wrap;}
+.row>*{flex:1 1 140px;}
+#make .row:has(>:not([hidden])),#phone .row{margin-bottom:10px;}
+.big{font-size:20px;min-height:68px;display:flex;align-items:center;justify-content:center;gap:8px;text-align:center;}
+.mic.on{background:var(--red);border-color:var(--red);color:#fff;}
+#orType{color:rgba(255,255,255,.55);font-size:12px;text-align:center;margin:10px 0 6px;}
+textarea,input[type=text]{width:100%;font-family:system-ui,sans-serif;font-size:17px;border-radius:12px;border:2px solid rgba(255,255,255,.25);background:#fff;color:var(--ink);padding:12px;}
+textarea{min-height:92px;resize:vertical;}
+#picRow{display:flex;align-items:center;gap:10px;margin-top:10px;}
+#picThumb{height:72px;border-radius:8px;border:2px solid var(--gold);}
+#goBtn{width:100%;margin-top:12px;background:var(--gold);border-color:var(--gold);color:var(--ink);font-size:24px;min-height:72px;}
+#demoBtn{display:block;margin:10px auto 0;font-size:12px;min-height:36px;padding:6px 12px;background:none;border-color:rgba(255,255,255,.2);color:rgba(255,255,255,.65);}
+#nowTitle{color:var(--gold);font-size:17px;text-align:center;margin-bottom:10px;overflow-wrap:anywhere;}
+.chips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:10px;}
+.chip{background:rgba(120,255,120,.1);border-color:rgba(120,255,120,.45);color:var(--mint);}
+#tweakRow{display:flex;gap:8px;margin-bottom:12px;}
+#tweakRow input{flex:1;min-width:0;}
+#sendBtn{background:#2f7d4a;border-color:#2f7d4a;color:#fff;}
+#msg{min-height:22px;text-align:center;font-size:14px;color:var(--mint);margin-top:10px;font-family:system-ui,sans-serif;}
+#msg.bad{color:#ffb3b3;}
+.tape{display:block;width:100%;text-align:left;margin-bottom:8px;overflow-wrap:anywhere;}
+#nick{background:#fffdf2;color:var(--ink);border-color:var(--gold);font-family:system-ui,sans-serif;}
+#nick h2{color:var(--ink);font-family:'Fredoka One',system-ui,sans-serif;}
+#nick h3{font-size:13px;margin:12px 0 4px;color:#7a4b00;text-transform:uppercase;letter-spacing:.5px;}
+#nick ul{padding-left:20px;font-size:14px;line-height:1.45;}
+#nick p{font-size:14px;line-height:1.45;overflow-wrap:anywhere;}
+#nScript{white-space:pre-wrap;font-size:13px;line-height:1.45;background:#f3eedc;border-radius:10px;padding:10px;max-height:300px;overflow:auto;overflow-wrap:anywhere;}
+#nick button{background:var(--ink);border-color:var(--ink);color:#fff;margin-top:10px;margin-right:6px;}
+
+#byline{color:rgba(180,255,180,.8);font-size:12px;text-align:center;margin-bottom:8px;}
+#phoneBtn.linked{background:#2f7d4a;border-color:#2f7d4a;color:#fff;}
+#link{background:#fffdf2;color:var(--ink);border-color:var(--gold);text-align:center;font-family:system-ui,sans-serif;}
+#link h2{color:var(--ink);font-family:'Fredoka One',system-ui,sans-serif;}
+#link ol{text-align:left;display:inline-block;font-size:16px;line-height:1.6;margin:0 0 10px 20px;}
+#qr{width:min(70vw,300px);height:auto;border-radius:8px;image-rendering:pixelated;background:#fff;margin:0 auto;}
+#linkState{font-size:15px;margin:10px 0;font-weight:600;}
+#link button,#review button{background:var(--ink);border-color:var(--ink);color:#fff;margin:4px;}
+body.phone #stageWrap,body.phone #controls,body.phone #tag{display:none;}
+#pState{text-align:center;font-size:15px;margin-bottom:12px;color:var(--mint);font-family:system-ui,sans-serif;}
+#pState.bad{color:#ffb3b3;}
+#pGo{width:100%;margin-top:12px;background:var(--gold);border-color:var(--gold);color:var(--ink);font-size:22px;min-height:72px;}
+#pPicRow{display:flex;align-items:center;gap:10px;margin-top:10px;}
+#pThumb{height:72px;border-radius:8px;border:2px solid var(--gold);}
+#review{background:#fffdf2;color:var(--ink);border-color:var(--gold);font-family:system-ui,sans-serif;}
+#review h2{color:var(--ink);font-family:'Fredoka One',system-ui,sans-serif;}
+#keyRow{display:flex;gap:8px;}
+#keyRow input{flex:1;min-width:0;font-size:17px;border-radius:12px;border:2px solid #999;padding:10px;}
+#pileCount{font-weight:600;margin:6px 0 10px;text-align:center;}
+.pileCard{border:2px solid #d9d2b8;border-radius:14px;padding:12px;margin-bottom:12px;background:#fff;}
+.pileCard.waiting{border-color:var(--gold);}
+.pileCard h3{font-family:'Fredoka One',system-ui,sans-serif;font-weight:400;font-size:18px;overflow-wrap:anywhere;}
+.pileCard h4{font-size:12px;margin:10px 0 3px;color:#7a4b00;text-transform:uppercase;letter-spacing:.5px;}
+.pileCard .meta{font-size:12px;color:#666;margin-top:2px;}
+.pileCard p,.pileCard li{font-size:14px;line-height:1.45;overflow-wrap:anywhere;}
+.pileCard ul{padding-left:20px;}
+.pileCard summary{cursor:pointer;font-size:13px;margin-top:10px;color:#7a4b00;font-weight:600;}
+.pileCard .script{white-space:pre-wrap;font-size:13px;line-height:1.45;background:#f3eedc;border-radius:10px;padding:10px;margin-top:6px;overflow-wrap:anywhere;}
+.pileCard .row{margin-top:10px;gap:6px;}
+#review button.yes{background:#2f7d4a;border-color:#2f7d4a;}
+#review button.no{background:#fff;color:var(--ink);}
+#homeLink{color:rgba(255,255,255,.4);font-size:12px;text-decoration:none;display:block;text-align:center;padding:14px;}
+</style>
+</head>
+<body>
+<div id="wrap">
+<h1>THE SHOW MAKER</h1>
+<div id="byline"></div>
+<div id="stageWrap"><canvas id="c" width="640" height="400" aria-label="The show"></canvas></div>
+<div id="controls">
+  <button id="playBtn">▶ PLAY</button>
+  <div id="seekWrap"><div id="seekBar"><div id="seekFill"></div></div></div>
+  <div id="timeLbl">0:00</div>
+  <button id="muteBtn" aria-label="Sound">🔊</button>
+  <button id="voiceBtn" aria-label="Voices">🗣 ON</button>
+  <button id="fullBtn" aria-label="Big screen">⛶</button>
+</div>
+
+<section id="after" hidden>
+  <div id="nowTitle"></div>
+  <h2>CHANGE IT</h2>
+  <div class="chips">
+    <button class="chip" data-t="Make it longer. Add more scenes in the middle and a bigger ending.">LONGER</button>
+    <button class="chip" data-t="Make it funnier. More jokes and sillier things happening.">FUNNIER</button>
+    <button class="chip" data-t="More El Jaguar. Give him more to do and more lines.">MORE EL JAGUAR</button>
+    <button class="chip" data-t="More Kevin. Give Kevin more to do.">MORE KEVIN</button>
+    <button class="chip" data-t="Make the ending much bigger and sillier.">BIGGER ENDING</button>
+    <button class="chip" data-t="Add one surprise twist that nobody expects.">SURPRISE TWIST</button>
+  </div>
+  <div id="tweakRow">
+    <button class="mic" data-to="tweak" hidden aria-label="Say the change">🎤<span hidden>TALK</span></button>
+    <input type="text" id="tweak" placeholder="or say what to change" aria-label="What to change" maxlength="300">
+    <button id="tweakGo">CHANGE</button>
+  </div>
+  <div class="row">
+    <button id="sendBtn" class="big">📨 SEND TO UNCLE NICK</button>
+    <button id="newBtn" class="big">✨ NEW ONE</button>
+  </div>
+</section>
+<section id="nick" hidden></section>
+
+<div id="msg" role="status" aria-live="polite"></div>
+
+<section id="link" hidden>
+  <h2>USE A PHONE</h2>
+  <ol><li>Get a grown-up's phone.</li><li>Open its camera.</li><li>Point it at this square.</li></ol>
+  <div><canvas id="qr" width="10" height="10" aria-label="A code for a phone to scan"></canvas></div>
+  <div id="linkState"></div>
+  <button id="linkClose">CLOSE</button><button id="linkNew">NEW CODE</button>
+</section>
+
+<section id="make">
+  <h2>WHAT SHOULD HAPPEN?</h2>
+  <div class="row">
+    <button class="mic big" data-to="idea" hidden>🎤 <span>TALK</span></button>
+    <label class="btn big" id="picBtn">📷 DRAWING<input type="file" id="pic" accept="image/*" hidden></label>
+    <button class="big" id="phoneBtn">📱 <span>USE A PHONE</span></button>
+  </div>
+  <div id="orType" hidden>or type it</div>
+  <textarea id="idea" placeholder="El Jaguar builds a machine and it goes wrong..." aria-label="Your idea" maxlength="1500"></textarea>
+  <div id="picRow" hidden><img id="picThumb" alt="Your drawing"><button id="picX" aria-label="Take the drawing away">✕</button></div>
+  <button id="goBtn">🎬 MAKE IT!</button>
+  <button id="demoBtn">play a ready-made example</button>
+</section>
+
+<section id="phone" hidden>
+  <h2>PHONE HELPER</h2>
+  <div id="pState">Linking...</div>
+  <div class="row">
+    <button class="mic big" data-to="pIdea" hidden>🎤 <span>TALK</span></button>
+    <label class="btn big">📷 SNAP A DRAWING<input type="file" id="pPic" accept="image/*" capture="environment" hidden></label>
+  </div>
+  <textarea id="pIdea" placeholder="Say it, or type what should happen..." aria-label="The idea" maxlength="1500"></textarea>
+  <div id="pPicRow" hidden><img id="pThumb" alt="The drawing"><button id="pPicX" aria-label="Take the drawing away">✕</button></div>
+  <button id="pGo">📺 SEND TO THE BIG SCREEN</button>
+</section>
+
+<section id="review" hidden>
+  <h2>UNCLE NICK'S PILE</h2>
+  <div id="keyRow" hidden><input type="password" id="keyIn" placeholder="Mission Control key" aria-label="Mission Control key" autocomplete="off"><button id="keyGo">OPEN</button></div>
+  <div id="pileWrap" hidden>
+    <div id="pileCount"></div>
+    <div id="pile"></div>
+    <div style="text-align:center"><button id="pingBtn">🔔 PING THIS PHONE WHEN A SHOW IS SENT</button></div>
+  </div>
+</section>
+
+<section id="tv" hidden>
+  <h2>📺 CRANKY KIDS TV</h2>
+  <div id="tvList"></div>
+</section>
+
+<section id="shelf" hidden>
+  <h2>MY SHOWS</h2>
+  <div id="shelfList"></div>
+</section>
+<a id="homeLink" href="/">← back to crankychickens.com</a>
+</div>
+<script>
