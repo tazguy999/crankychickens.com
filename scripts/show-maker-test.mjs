@@ -247,6 +247,29 @@ if (process.argv[1] && process.argv[1].endsWith('show-maker-test.mjs')) {
     assert.equal((await M.nickPhones(d)).length, 4);
   });
 
+  await t('everything made is written in the logbook, good or bad, without the drawing', async () => {
+    const d = mk();
+    const room = await M.openMakerRoom({ device: DEV }, d);
+    const o1 = await M.openShow({ idea: 'a giant jaguar', picture: JPEG, device: DEV, by: 'Dragon Scribe', checkup: { voices: 0, speech: true, secret: 'x' } }, d);
+    await M.runShow(o1.id, o1.ticket, { ...d, ask: async () => ({ show: M.cleanShow({ ...GOOD, scenes: [{ bg: 'farmDay', lines: [{ who: 'NARRATOR', text: 'Fine.' }, { who: 'NARRATOR', text: 'What the hell.' }] }] }) }) });
+    clock += 1000;
+    const o2 = await M.openShow({ idea: 'from the phone', room: room.room, by: 'Nobody' }, d);
+    await M.runShow(o2.id, o2.ticket, { ...d, ask: async () => ({ skipped: 'The writer could not be reached.', code: 'fetch_failed' }) });
+    const pile = await M.listSent(d);
+    assert.equal(pile.log.length, 2);
+    const [bad, good] = pile.log;
+    assert.equal(bad.id, o2.id, 'newest first');
+    assert.equal(bad.via, 'phone'); assert.equal(bad.by, 'Cannon Master'); assert.equal(bad.title, ''); assert.match(bad.problem, /could not be reached/); assert.equal(bad.code, 'fetch_failed'); assert.equal(bad.playable, false);
+    assert.equal(good.by, 'Dragon Scribe'); assert.equal(good.via, 'screen'); assert.equal(good.drawing, true); assert.equal(good.said, 'a giant jaguar');
+    assert.equal(good.scenes, 1); assert.equal(good.lines, 1); assert.equal(good.crossed, 1); assert.deepEqual(good.env, { speech: true, voices: 0 });
+    assert.equal(good.show, undefined, 'the list leaves the shows out'); assert.equal(good.playable, true);
+    assert.ok(!d.store.m.get('l:' + o1.id).includes('/9j/'), 'no drawing in the logbook');
+    const w = await M.loadLogShow(o1.id, d);
+    assert.equal(w.ok, true); assert.equal(w.show.scenes.length, 1); assert.equal(w.by, 'Dragon Scribe');
+    assert.equal((await M.loadLogShow(o2.id, d)).status, 404); assert.equal((await M.loadLogShow('nope', d)).status, 404);
+    clock += (M.LOG_DAYS + 1) * 86400000; await M.sweepMaker(d); assert.deepEqual((await M.listSent(d)).log, []); clock -= (M.LOG_DAYS + 1) * 86400000 + 1000;
+  });
+
   await t('a help note keeps only the fixed complaint, clean words and known check-up fields', async () => {
     const d = mk();
     assert.equal((await M.saveHelp({ pick: 'MY OWN COMPLAINT' }, d)).status, 400);

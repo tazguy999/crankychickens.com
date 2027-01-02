@@ -20,14 +20,16 @@
 //  With Uncle Nick's key (the Mission Control key, header x-mc-key):
 //  GET  ?pile=1                                    → {ok, shows:[...]}    everything sent, newest first
 //  GET  ?watch=ID                                  → a waiting show too
+//  GET  ?logshow=ID                                → {ok, show}           one show from the logbook (the pile lists the logbook)
 //  POST {action:'decide', id, yes}                 → {ok, state}
 //  POST {action:'helped', id}                      → {ok}                 a help note is dealt with
 //  POST {action:'phone', sub}                      → {ok}                 ping this phone when a show is sent
 //
 //  What is kept: a drawing until the writer has replied, then it is deleted. The idea and the show, for a day.
+//  A logbook line for everything made (the words, the show, never the drawing), thirty days, for Nick's key only.
 //  A phone link, for sixteen hours. A sent show, until Nick decides: a yes is kept, a no for thirty days.
 // ─────────────────────────────────────────────────────────────
-import { openShow, loadShow, openMakerRoom, joinMakerRoom, loadMakerRoom, sendShow, listSent, decideShow, listTv, saveHelp, closeHelp, watchShow, saveNickPhone, nickPhones, dropNickPhones, makerStore, makerKey, nickOk } from './lib/show-maker.mjs';
+import { openShow, loadShow, openMakerRoom, joinMakerRoom, loadMakerRoom, sendShow, listSent, decideShow, listTv, saveHelp, closeHelp, loadLogShow, watchShow, saveNickPhone, nickPhones, dropNickPhones, makerStore, makerKey, nickOk } from './lib/show-maker.mjs';
 import { MAX_PICTURE_CHARS } from './lib/coop.mjs';
 
 const ALLOWED_ORIGINS = new Set(['https://crankychickens.com', 'https://www.crankychickens.com']);
@@ -85,11 +87,12 @@ export default async (req, context) => {
   if (req.method === 'GET') {
     const q = new URL(req.url).searchParams;
     const job = q.get('job'), room = q.get('room'), watch = q.get('watch');
-    if (!job && !room && !watch && !q.get('tv') && !q.get('pile')) return json({ ok: true }, 200, origin);
+    if (!job && !room && !watch && !q.get('tv') && !q.get('pile') && !q.get('logshow')) return json({ ok: true }, 200, origin);
     if (limited('get:' + ip, 150)) return json({ ok: false, error: 'Slow down a little.' }, 429, origin);
     try {
       const d = await deps();
       if (q.get('pile')) { if (!isNick()) return json(NOT_NICK, 401, origin); const r = await listSent(d); return json(r, r.status, origin); }
+      if (q.get('logshow')) { if (!isNick()) return json(NOT_NICK, 401, origin); const r = await loadLogShow(q.get('logshow'), d); return json(r, r.status, origin); }
       const r = job ? await loadShow(job, d) : room ? await loadMakerRoom(room, d) : watch ? await watchShow(watch, d, isNick()) : await listTv(d);
       return json(r, r.status, origin);
     } catch { return json({ ok: false, error: 'That could not be fetched just now.' }, 500, origin); }
@@ -129,7 +132,7 @@ export default async (req, context) => {
     }
     if (body.action != null) return json({ ok: false, error: 'This desk does not do that.' }, 400, origin);
     if (limited('make:' + ip, 8)) return json({ ok: false, error: 'Slow down a little. The writers have one pencil. Try again in a minute.' }, 429, origin);
-    const r = await openShow({ idea: body.idea, picture: body.picture, room: body.room, device: body.device, change: body.change, show: body.show }, await deps());
+    const r = await openShow({ idea: body.idea, picture: body.picture, room: body.room, device: body.device, change: body.change, show: body.show, by: body.by, checkup: body.checkup }, await deps());
     return json(r, r.status, origin);
   } catch { return json({ ok: false, error: 'That got dropped on the way in. That one is on the chickens.' }, 500, origin); }
 };

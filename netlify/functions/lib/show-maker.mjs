@@ -17,6 +17,7 @@
 //      day so the tablet and a linked phone can both fetch them.
 //    • Two caps a day: one for each device and one for the whole site. The site cap is the wall.
 //    • Nothing is public until Nick decides. Sending a show to him stores it; his yes lists it.
+//    • Everything made is written in a logbook only Nick's key can read, for thirty days. The page says so.
 //
 //  The lists below must match the ones in maker.html (scripts/show-maker/tail.js). scripts/show-maker-test.mjs
 //  fails if they drift.
@@ -295,7 +296,8 @@ export async function openShow(input, deps) {
   if (!free) return { ok: false, status: 429, code: 'site_cap', error: 'The writers have gone home for the day. More tomorrow!' };
   const id = newId(deps.now());
   const long = !!show && /\blonger\b/i.test(change);
-  await deps.store.set('j:' + id, JSON.stringify({ state: 'ticketed', at: deps.now(), idea, change, show: show ? { title: show.title, scenes: show.scenes } : null, long, pics: pictures.length, pictures }));
+  const by = BYLINES.includes(inp.by) ? inp.by : BYLINES[0];
+  await deps.store.set('j:' + id, JSON.stringify({ state: 'ticketed', at: deps.now(), by, via: room ? 'phone' : 'screen', env: cleanCheckup(inp.checkup), idea, change, show: show ? { title: show.title, scenes: show.scenes } : null, long, pics: pictures.length, pictures }));
   if (room) await deps.store.set('r:' + inp.room, JSON.stringify({ ...room, turns: [...room.turns, id] }));
   return { ok: true, status: 200, id, ticket: ticketFor(id, deps.key) };
 }
@@ -317,6 +319,12 @@ export async function runShow(id, ticket, deps) {
   // The drawing is dropped here, and so is the earlier version of the show.
   const { pictures, show: before, ...kept } = job;
   await deps.store.set('j:' + id, JSON.stringify({ ...kept, state: 'done', result }));
+  // The logbook: one line for everything made here, kept thirty days for Uncle Nick to look at later. Never the drawing.
+  try {
+    await deps.store.set('l:' + id, JSON.stringify({ at: job.at, took: deps.now() - job.at, by: job.by || BYLINES[0], via: job.via || 'screen', change: !!job.show, drawing: (job.pics || 0) > 0, said, env: job.env || {},
+      title: show ? show.title : '', scenes: show ? show.scenes.length : 0, lines: show ? show.scenes.reduce((n, sc) => n + sc.lines.length, 0) : 0, crossed: show ? show.crossed : 0, problem, code: r.code == null ? '' : String(r.code).slice(0, 20),
+      show: show ? { title: show.title, scenes: show.scenes, kept: show.kept, added: show.added } : null }));
+  } catch { /* the logbook never breaks a show */ }
   return { ok: true, result, outcome: r };
 }
 
@@ -378,7 +386,7 @@ export async function listSent(deps) {
   const out = [];
   for (const b of blobs || []) { const s = await getJson(deps.store, b.key); if (s) out.push({ id: b.key.slice(2), at: s.at, state: s.state, decidedAt: s.decidedAt || null, by: s.by || BYLINES[0], said: s.said, show: s.show }); }
   out.sort((a, b) => b.at - a.at);
-  return { ok: true, status: 200, shows: out.slice(0, 80), help: await listHelp(deps) };
+  return { ok: true, status: 200, shows: out.slice(0, 80), help: await listHelp(deps), log: await listLog(deps) };
 }
 export async function decideShow(id, yes, deps) {
   const s = ID.test(String(id)) ? await getJson(deps.store, 's:' + id) : null;
@@ -444,6 +452,24 @@ export async function closeHelp(id, deps) {
   return { ok: true, status: 200, id };
 }
 
+// ── The logbook ──────────────────────────────────────────────
+// Everything made in the Show Maker, newest first, for Uncle Nick's key only. The list leaves the shows out so it
+// stays small; one show is fetched when he taps to watch it.
+export const LOG_DAYS = 30;
+export const LOG_LIST = 60;
+export async function listLog(deps) {
+  const { blobs } = await deps.store.list({ prefix: 'l:' });
+  const keys = (blobs || []).map(b => b.key).filter(k => ID.test(k.slice(2))).sort().reverse().slice(0, LOG_LIST);   // an id starts with its time, so this is newest first
+  const out = [];
+  for (const k of keys) { const l = await getJson(deps.store, k); if (l) { const { show, ...line } = l; out.push({ id: k.slice(2), ...line, playable: !!show }); } }
+  return out;
+}
+export async function loadLogShow(id, deps) {
+  const l = ID.test(String(id)) ? await getJson(deps.store, 'l:' + id) : null;
+  if (!l || !l.show) return { ok: false, status: 404, error: 'That show is not in the logbook any more.' };
+  return { ok: true, status: 200, show: l.show, by: l.by, said: l.said };
+}
+
 // Uncle Nick's phones, for the ping when a show is sent. At most five, newest kept.
 export async function saveNickPhone(sub, deps) {
   if (!sub || typeof sub !== 'object' || typeof sub.endpoint !== 'string' || !/^https:\/\//.test(sub.endpoint) || sub.endpoint.length > 600 || !sub.keys || typeof sub.keys.p256dh !== 'string' || typeof sub.keys.auth !== 'string') return { ok: false, status: 400, error: 'That was not a phone this page can ping.' };
@@ -477,6 +503,12 @@ export async function sweepMaker(deps, max = 40) {
       if (gone >= max) return gone;
       const day = Date.parse(b.key.slice(-10) + 'T00:00:00Z');
       if (Number.isFinite(day) && deps.now() - day > 3 * 86400000) { await deps.store.delete(b.key); gone++; }
+    }
+    const { blobs: logs } = await deps.store.list({ prefix: 'l:' });
+    for (const b of logs || []) {
+      if (gone >= max) return gone;
+      const id = b.key.slice(2);
+      if (ID.test(id) && deps.now() - parseInt(id.slice(0, 9), 36) > LOG_DAYS * 86400000) { await deps.store.delete(b.key); gone++; }
     }
     const { blobs: notes } = await deps.store.list({ prefix: 'h:' });
     for (const b of notes || []) {

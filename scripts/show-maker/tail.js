@@ -222,7 +222,7 @@ async function playJob(id){mode='cooking';waitT=0;playing=false;setMood('none');
   if(res&&res.show){try{start(res.show,str(res.said,3000),true,true);msg(res.show.crossed?'A line or two got left out.':'');return true;}catch(e){}}
   mode=SHOW?'show':'idle';msg((res&&res.problem)||'That one did not work. Try again.',true);return false;}
 async function make(body){if(S.busy)return;unlockSound();setBusy(true);msg('');
-  try{body.device=deviceId();const r=await api('POST',body);
+  try{body.device=deviceId();body.by=KID;body.checkup=checkup();const r=await api('POST',body);
     if(!r.ok){msg(r.error||'That did not work. Try again.',r.status!==429);return;}
     kick(r);await playJob(r.id);}
   finally{setBusy(false);}}
@@ -383,7 +383,7 @@ function bootPhone(){
   api('POST',{action:'join',room:PHONE}).then(r=>{joined=!!r.ok;$('pState').textContent=r.ok?'✅ Linked to the big screen':'❌ '+(r.error||'This link did not work. Scan the code again.');$('pState').className=r.ok?'':'bad';$('pGo').disabled=!r.ok;});
   $('pGo').disabled=true;
   $('pGo').addEventListener('click',async()=>{if(S.busy||!joined)return;const idea=str($('pIdea').value,1500);if(!idea&&!S.pic){msg('Say it, type it or snap a drawing first.');return;}
-    setBusy(true);msg('Sending...');try{const b={idea:idea,room:PHONE};if(S.pic)b.picture=S.pic;const r=await api('POST',b);
+    setBusy(true);msg('Sending...');try{const b={idea:idea,room:PHONE,by:KID,checkup:checkup()};if(S.pic)b.picture=S.pic;const r=await api('POST',b);
       if(!r.ok){msg(r.error||'That did not send. Try again.',true);return;}kick(r);$('pIdea').value='';clearPic();msg('🎉 Sent! Look at the big screen.');}
     finally{setBusy(false);}});
 }
@@ -418,11 +418,21 @@ function bootReview(){show('make',false);show('review',true);let key=sessionKey(
     c.appendChild(el('h4','','The check-up'));const ul=el('ul');L.forEach(t=>ul.appendChild(el('li','',t)));c.appendChild(ul);
     if(h.agent){c.appendChild(el('h4','','The device says it is'));c.appendChild(el('p','',str(h.agent,240)));}
     const row=el('div','row'),b=el('button','yes','✅ FIXED');b.addEventListener('click',async()=>{const r=await api('POST',{action:'helped',id:h.id},'',key);if(!r.ok){msg(r.error||'That did not save.',true);return;}msg('Cleared.');load();});row.appendChild(b);c.appendChild(row);return c;}
+  function drawLog(a){const box=$('logList');box.textContent='';$('logCount').textContent=a.length?a.length+' made in the last 30 days (newest first)':'Nothing has been made yet.';
+    a.forEach(l=>{const r=el('div','logRow'+(l.title?'':' bad'));const top=el('div','logTop');top.appendChild(el('b','',l.title?str(l.title,60):'❌ no show'));
+      top.appendChild(el('span','meta',new Date(l.at).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+' · '+str(l.by,20)+' · '+(l.via==='phone'?'from a phone':'on the screen')+(l.drawing?' · a drawing':'')+(l.change?' · a change':'')));r.appendChild(top);
+      r.appendChild(el('p','',l.said||'(a drawing)'));
+      const bits=[];if(l.title)bits.push(l.scenes+(l.scenes===1?' scene, ':' scenes, ')+l.lines+(l.lines===1?' line, ':' lines, ')+Math.round((l.took||0)/1000)+' seconds to write');if(l.crossed)bits.push(l.crossed+' line'+(l.crossed===1?'':'s')+' crossed out');if(l.problem)bits.push(str(l.problem,160));
+      const e=l.env||{};if(e.speech===false||e.voices===0)bits.push('no voices found on that device');else if(typeof e.voices==='number')bits.push(e.voices+(e.voices===1?' voice':' voices')+' on that device');
+      r.appendChild(el('div','meta',bits.join(' · ')));
+      if(l.playable){const w=el('button','','▶ WATCH');w.addEventListener('click',async()=>{unlockSound();const g=await api('GET',null,'?logshow='+encodeURIComponent(l.id),key);
+          if(g.ok&&g.show){try{start(g.show,str(g.said,3000),false,true,BYLINES.indexOf(g.by)>=0?g.by:null);}catch(x){msg('That one would not open.',true);}}else msg(g.error||'That one would not open.',true);});r.appendChild(w);}
+      box.appendChild(r);});}
   async function decide(id,yes){const r=await api('POST',{action:'decide',id:id,yes:yes},'',key);if(!r.ok){msg(r.error||'That did not save.',true);return;}msg(yes?'It is on Cranky Kids TV.':'Done. It is not on TV.');load();}
   async function load(){const r=await api('GET',null,'?pile=1',key);
     if(r.status===401){try{sessionStorage.removeItem('mc_key');}catch(e){}key='';show('keyRow',true);show('pileWrap',false);if($('keyIn').value)msg('That key did not work.',true);return;}
     if(!r.ok){msg(r.error||'The pile could not be fetched.',true);return;}
-    show('keyRow',false);show('pileWrap',true);const box=$('pile');box.textContent='';(r.help||[]).forEach(h=>box.appendChild(helpCard(h)));const a=r.shows||[],wait=a.filter(x=>x.state==='waiting');
+    show('keyRow',false);show('pileWrap',true);const box=$('pile');box.textContent='';(r.help||[]).forEach(h=>box.appendChild(helpCard(h)));drawLog(r.log||[]);const a=r.shows||[],wait=a.filter(x=>x.state==='waiting');
     const nh=(r.help||[]).length;$('pileCount').textContent=(nh?nh+' help note'+(nh===1?'':'s')+' · ':'')+(wait.length?wait.length+' waiting for your yes':'No shows are waiting.');
     wait.concat(a.filter(x=>x.state!=='waiting')).forEach(it=>{if(it&&it.show)box.appendChild(card(it));});}
   $('keyGo').addEventListener('click',()=>{key=$('keyIn').value.trim();try{sessionStorage.setItem('mc_key',key);}catch(e){}msg('');load();});
