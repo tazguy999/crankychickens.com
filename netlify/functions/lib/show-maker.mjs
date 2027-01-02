@@ -378,7 +378,7 @@ export async function listSent(deps) {
   const out = [];
   for (const b of blobs || []) { const s = await getJson(deps.store, b.key); if (s) out.push({ id: b.key.slice(2), at: s.at, state: s.state, decidedAt: s.decidedAt || null, by: s.by || BYLINES[0], said: s.said, show: s.show }); }
   out.sort((a, b) => b.at - a.at);
-  return { ok: true, status: 200, shows: out.slice(0, 80) };
+  return { ok: true, status: 200, shows: out.slice(0, 80), help: await listHelp(deps) };
 }
 export async function decideShow(id, yes, deps) {
   const s = ID.test(String(id)) ? await getJson(deps.store, 's:' + id) : null;
@@ -397,6 +397,51 @@ export async function watchShow(id, deps, withKey = false) {
   const s = ID.test(String(id)) ? await getJson(deps.store, 's:' + id) : null;
   if (!s || (s.state !== 'yes' && !withKey)) return { ok: false, status: 404, error: 'That show is not on Cranky Kids TV.' };
   return { ok: true, status: 200, show: s.show, by: s.by || BYLINES[0], state: s.state };
+}
+
+// ── Coop Support for the kids ────────────────────────────────
+// A kid taps "Something wrong?", the page checks its own sound, voices and connection, and the kid can send
+// that check-up to Uncle Nick with one of a few fixed complaints and a few words. No model is called. What is
+// kept: the complaint, the words, the check-up numbers and the browser's own description of the device, until
+// Nick marks it fixed, or thirty days.
+export const HELP_PICKS = ['NO VOICES', 'NO SOUND', 'IT IS STUCK', 'THE PHONE WILL NOT LINK', 'SOMETHING ELSE'];
+export const MAX_HELPS_PER_DAY = 30;
+export const MAX_HELP_WORDS = 300;
+const HELP_FLAGS = ['speech', 'talk', 'farm', 'linked', 'muted', 'voicesOn', 'touch', 'heardTest'];
+const HELP_COUNTS = ['voices', 'enVoices', 'w', 'h', 'shows'];
+const HELP_SOUND = ['running', 'suspended', 'closed', 'none'];
+const HELP_MODE = ['idle', 'cooking', 'show', 'phone'];
+export function cleanCheckup(raw) {
+  const r = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+  const out = {};
+  for (const k of HELP_FLAGS) if (typeof r[k] === 'boolean') out[k] = r[k];
+  for (const k of HELP_COUNTS) if (Number.isFinite(+r[k]) && r[k] !== null && r[k] !== '') out[k] = Math.round(num(r[k], 0, 100000, 0));
+  if (HELP_SOUND.includes(r.sound)) out.sound = r.sound;
+  if (HELP_MODE.includes(r.mode)) out.mode = r.mode;
+  return out;
+}
+export async function saveHelp(input, deps) {
+  const inp = input && typeof input === 'object' ? input : {};
+  const pick = HELP_PICKS.includes(inp.pick) ? inp.pick : null;
+  if (!pick) return { ok: false, status: 400, error: 'Pick what is wrong first.' };
+  if (!(await bump(deps.store, 'helps', deps.now(), MAX_HELPS_PER_DAY))) return { ok: false, status: 429, error: 'Uncle Nick has a lot of notes today. Tell a grown-up out loud.' };
+  const id = newId(deps.now());
+  const by = BYLINES.includes(inp.by) ? inp.by : BYLINES[0];
+  const agent = String(inp.agent == null ? '' : inp.agent).replace(/[^\x20-\x7e]/g, ' ').replace(/[<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 240);
+  await deps.store.set('h:' + id, JSON.stringify({ at: deps.now(), by, pick, words: cleanIdea(inp.words, MAX_HELP_WORDS), checkup: cleanCheckup(inp.checkup), agent }));
+  return { ok: true, status: 200, id, by, pick };
+}
+export async function listHelp(deps) {
+  const { blobs } = await deps.store.list({ prefix: 'h:' });
+  const out = [];
+  for (const b of blobs || []) { const h = await getJson(deps.store, b.key); if (h) out.push({ id: b.key.slice(2), ...h }); }
+  out.sort((a, b) => b.at - a.at);
+  return out.slice(0, 40);
+}
+export async function closeHelp(id, deps) {
+  if (!ID.test(String(id)) || !(await getJson(deps.store, 'h:' + id))) return { ok: false, status: 404, error: 'That note is not in the pile.' };
+  await deps.store.delete('h:' + id);
+  return { ok: true, status: 200, id };
 }
 
 // Uncle Nick's phones, for the ping when a show is sent. At most five, newest kept.
@@ -432,6 +477,12 @@ export async function sweepMaker(deps, max = 40) {
       if (gone >= max) return gone;
       const day = Date.parse(b.key.slice(-10) + 'T00:00:00Z');
       if (Number.isFinite(day) && deps.now() - day > 3 * 86400000) { await deps.store.delete(b.key); gone++; }
+    }
+    const { blobs: notes } = await deps.store.list({ prefix: 'h:' });
+    for (const b of notes || []) {
+      if (gone >= max) return gone;
+      const id = b.key.slice(2);
+      if (ID.test(id) && deps.now() - parseInt(id.slice(0, 9), 36) > 30 * 86400000) { await deps.store.delete(b.key); gone++; }
     }
     const { blobs: sent } = await deps.store.list({ prefix: 's:' });
     for (const b of sent || []) {

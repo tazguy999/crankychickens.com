@@ -290,6 +290,45 @@ function wireMics(){document.querySelectorAll('.mic').forEach(b=>{if(!SR)return;
   }
 
 
+// ════════ Coop Support for the kids ════════
+// The page checks its own sound, voices and connection, says what it found in plain words, and can send that
+// check-up to Uncle Nick. No model is asked anything.
+const HELP_PICKS=['NO VOICES','NO SOUND','IT IS STUCK','THE PHONE WILL NOT LINK','SOMETHING ELSE'];
+let soundOpen=false;
+addEventListener('pointerdown',()=>{if(!soundOpen){soundOpen=true;unlockSound();}else{try{ac();}catch(e){}}},true);   // a show sent from a phone starts with no tap, so the first tap anywhere opens the sound
+function checkup(){const sy='speechSynthesis' in window;let v=[];try{v=sy?(speechSynthesis.getVoices()||[]):[];}catch(e){}
+  return {sound:AC?AC.state:'none',speech:sy,voices:v.length,enVoices:v.filter(x=>x.lang&&x.lang.toLowerCase().indexOf('en')===0).length,talk:!!SR,muted:!!muted,voicesOn:!!voicesOn,
+    touch:'ontouchstart' in window,w:innerWidth,h:innerHeight,mode:PHONE?'phone':mode,shows:shelf().length,linked:!!(PHONE||store('cc_maker_link'))};}
+function bootHelp(){
+  const H={farm:null,heard:null,pick:null};
+  function row(good,label,text,fixLabel,fix){const r=el('div','chk '+(good===true?'good':good===false?'bad':'meh'));r.appendChild(el('span','dot',good===true?'✅':good===false?'❌':'➖'));
+    const t=el('div','');t.appendChild(el('b','',label));t.appendChild(el('div','',text));if(fixLabel){const b=el('button','',fixLabel);b.addEventListener('click',()=>{fix();draw();});t.appendChild(b);}r.appendChild(t);return r;}
+  function draw(){const c=checkup(),box=$('checks');box.textContent='';
+    if(c.muted)box.appendChild(row(false,'SOUND','The sound is switched off.','TURN IT ON',()=>{muted=false;$('muteBtn').textContent='🔊';}));
+    else if(H.heard===false)box.appendChild(row(false,'SOUND','You did not hear the test. Turn the volume up on the side of the tablet, then test again.'));
+    else box.appendChild(row(c.sound==='running'||H.heard===true?true:null,'SOUND',c.sound==='running'||H.heard===true?'The sound is on.':'Tap TEST THE SOUND to wake it up.'));
+    if(!c.voicesOn)box.appendChild(row(false,'VOICES','The voices are switched off.','TURN THEM ON',()=>{voicesOn=true;$('voiceBtn').textContent='🗣 ON';}));
+    else if(!c.speech||c.voices===0)box.appendChild(row(false,'VOICES','This device has no talking voice of its own. The words still show in the bubbles. Tell Uncle Nick.'));
+    else box.appendChild(row(true,'VOICES','This device has '+c.voices+' voice'+(c.voices===1?'':'s')+'.'));
+    box.appendChild(row(H.farm,'THE FARM',H.farm===null?'Checking...':H.farm?'The farm can hear you.':'The farm cannot be reached. Check the wifi.'));
+    if(!PHONE)box.appendChild(row(c.talk?true:null,'TALKING',c.talk?'This device can listen.':'This device cannot listen. Use a phone for talking.'));}
+  function open(){show('help',true);H.farm=null;draw();$('help').scrollIntoView({behavior:'smooth',block:'start'});
+    api('GET',null,'').then(r=>{H.farm=!!r.ok;draw();});[800,2200].forEach(ms=>setTimeout(()=>{if(!$('help').hidden)draw();},ms));}
+  HELP_PICKS.forEach(pk=>{const b=el('button','chip',pk);b.addEventListener('click',()=>{H.pick=pk;document.querySelectorAll('#picks .chip').forEach(x=>x.classList.toggle('on',x===b));});$('picks').appendChild(b);});
+  $('helpBtn').addEventListener('click',open);
+  $('helpClose').addEventListener('click',()=>show('help',false));
+  $('testSound').addEventListener('click',()=>{soundOpen=true;unlockSound();const wasM=muted,wasV=voicesOn;muted=false;voicesOn=true;try{sfx('fanfare');}catch(e){}
+    setTimeout(()=>{try{speakLine('SCRATCHY','Bawk. This is Scratchy. Can you hear me?');}catch(e){}muted=wasM;voicesOn=wasV;},900);show('heard',true);setTimeout(draw,400);});
+  $('heardYes').addEventListener('click',()=>{H.heard=true;show('heard',false);draw();});
+  $('heardNo').addEventListener('click',()=>{H.heard=false;show('heard',false);draw();});
+  $('helpSend').addEventListener('click',async()=>{if(!H.pick){$('helpMsg').textContent='Tap what is wrong first.';return;}$('helpSend').disabled=true;
+    try{const c=checkup();if(H.farm!==null)c.farm=H.farm;if(H.heard!==null)c.heardTest=H.heard;
+      const r=await api('POST',{action:'help',by:KID,pick:H.pick,words:str($('helpWords').value,300),checkup:c,agent:String(navigator.userAgent||'')});
+      $('helpMsg').textContent=r.ok?'Sent! Uncle Nick knows.':(r.error||'That did not send. Tell a grown-up out loud.');if(r.ok){$('helpWords').value='';}}
+    finally{$('helpSend').disabled=false;}});
+  show('helpBtn',true);if(Q.get('help')==='1')open();
+}
+
 // ════════ the maker (the big screen) ════════
 function bootMaker(){
   const clearPic=wirePic('pic','picThumb','picRow','picX');
@@ -313,7 +352,7 @@ function bootMaker(){
     const N=m.length,cell=8,pad=4*cell;cv.width=cv.height=N*cell+pad*2;const q=cv.getContext('2d');q.fillStyle='#fff';q.fillRect(0,0,cv.width,cv.height);q.fillStyle='#000';
     for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(m[y][x])q.fillRect(pad+x*cell,pad+y*cell,cell,cell);
     $('linkState').textContent=link.joined?'✅ A phone is linked. You can close this.':'Waiting for a phone...';show('link',true);$('link').scrollIntoView({behavior:'smooth',block:'start'});}
-  $('phoneBtn').addEventListener('click',async()=>{awakeUntil=Date.now()+20*60000;if(link){showCode();return;}
+  $('phoneBtn').addEventListener('click',async()=>{unlockSound();awakeUntil=Date.now()+20*60000;if(link){showCode();return;}
     const r=await api('POST',{action:'room',device:deviceId()});if(!r.ok){msg(r.error||'The phone link did not open. Try again.',true);return;}
     link={room:r.room,at:Date.now(),seen:[],joined:false};store('cc_maker_link',link);drawLink();showCode();});
   $('linkClose').addEventListener('click',()=>show('link',false));
@@ -369,12 +408,22 @@ function bootReview(){show('make',false);show('review',true);let key=sessionKey(
     if(it.state!=='yes'){const y=el('button','yes','✅ PUT IT ON TV');y.addEventListener('click',()=>decide(it.id,true));row.appendChild(y);}
     if(it.state!=='no'){const n=el('button','no',it.state==='yes'?'TAKE IT OFF TV':'NOT THIS ONE');n.addEventListener('click',()=>decide(it.id,false));row.appendChild(n);}
     c.appendChild(row);return c;}
+  function helpCard(h){const c=el('div','pileCard waiting help');c.appendChild(el('h3','','🔧 '+str(h.pick,40)));c.appendChild(el('div','meta',str(h.by,20)+' · '+new Date(h.at).toLocaleString()));
+    if(h.words){c.appendChild(el('h4','','What they said'));c.appendChild(el('p','',str(h.words,300)));}
+    const k=h.checkup||{},L=[];
+    L.push('Sound: '+(k.muted?'switched off on the page':k.sound==='running'?'on':k.sound==='suspended'?'asleep (no tap yet)':'never started')+(k.heardTest===true?', heard the test':k.heardTest===false?', did NOT hear the test':''));
+    L.push('Voices: '+(k.voicesOn===false?'switched off on the page':k.speech===false?'this browser has no speech at all':(k.voices||0)+' on the device ('+(k.enVoices||0)+' English)'));
+    L.push('Farm: '+(k.farm===false?'could not be reached':'reached')+' · Listening: '+(k.talk?'yes':'no')+' · Phone link: '+(k.linked?'yes':'no'));
+    L.push('Screen: '+(k.w||'?')+' by '+(k.h||'?')+(k.touch?', touch':'')+' · Doing: '+(k.mode||'?')+' · Shows saved: '+(k.shows||0));
+    c.appendChild(el('h4','','The check-up'));const ul=el('ul');L.forEach(t=>ul.appendChild(el('li','',t)));c.appendChild(ul);
+    if(h.agent){c.appendChild(el('h4','','The device says it is'));c.appendChild(el('p','',str(h.agent,240)));}
+    const row=el('div','row'),b=el('button','yes','✅ FIXED');b.addEventListener('click',async()=>{const r=await api('POST',{action:'helped',id:h.id},'',key);if(!r.ok){msg(r.error||'That did not save.',true);return;}msg('Cleared.');load();});row.appendChild(b);c.appendChild(row);return c;}
   async function decide(id,yes){const r=await api('POST',{action:'decide',id:id,yes:yes},'',key);if(!r.ok){msg(r.error||'That did not save.',true);return;}msg(yes?'It is on Cranky Kids TV.':'Done. It is not on TV.');load();}
   async function load(){const r=await api('GET',null,'?pile=1',key);
     if(r.status===401){try{sessionStorage.removeItem('mc_key');}catch(e){}key='';show('keyRow',true);show('pileWrap',false);if($('keyIn').value)msg('That key did not work.',true);return;}
     if(!r.ok){msg(r.error||'The pile could not be fetched.',true);return;}
-    show('keyRow',false);show('pileWrap',true);const box=$('pile');box.textContent='';const a=r.shows||[],wait=a.filter(x=>x.state==='waiting');
-    $('pileCount').textContent=wait.length?wait.length+' waiting for your yes':'Nothing is waiting.';
+    show('keyRow',false);show('pileWrap',true);const box=$('pile');box.textContent='';(r.help||[]).forEach(h=>box.appendChild(helpCard(h)));const a=r.shows||[],wait=a.filter(x=>x.state==='waiting');
+    const nh=(r.help||[]).length;$('pileCount').textContent=(nh?nh+' help note'+(nh===1?'':'s')+' · ':'')+(wait.length?wait.length+' waiting for your yes':'No shows are waiting.');
     wait.concat(a.filter(x=>x.state!=='waiting')).forEach(it=>{if(it&&it.show)box.appendChild(card(it));});}
   $('keyGo').addEventListener('click',()=>{key=$('keyIn').value.trim();try{sessionStorage.setItem('mc_key',key);}catch(e){}msg('');load();});
   $('keyIn').addEventListener('keydown',e=>{if(e.key==='Enter')$('keyGo').click();});
@@ -389,4 +438,5 @@ function bootReview(){show('make',false);show('review',true);let key=sessionKey(
 
 $('byline').textContent=PHONE?'':'Story by '+KID;
 if(REVIEW)bootReview();else if(PHONE)bootPhone();else if(WATCH)bootWatch();else bootMaker();
+if(!REVIEW)bootHelp();
 requestAnimationFrame(loop);

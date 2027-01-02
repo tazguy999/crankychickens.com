@@ -120,6 +120,7 @@ if (process.argv[1] && process.argv[1].endsWith('show-maker-test.mjs')) {
     assert.deepEqual(grab('MOMENTS'), M.MOMENTS);
     assert.deepEqual(grab('LIMITS'), M.LIMITS);
     assert.deepEqual(grab('BYLINES'), M.BYLINES);
+    assert.deepEqual(grab('HELP_PICKS'), M.HELP_PICKS);
     const built = fs.readFileSync(fileURLToPath(new URL('../maker.html', import.meta.url)), 'utf8');
     assert.ok(built.includes(tail.slice(tail.indexOf('function cookScene'), tail.indexOf('function cookScene') + 400)), 'maker.html was built from this tail.js (run scripts/show-maker/build.py)');
     const movie = fs.readFileSync(fileURLToPath(new URL('../shows/movie-3.html', import.meta.url)), 'utf8');
@@ -246,17 +247,38 @@ if (process.argv[1] && process.argv[1].endsWith('show-maker-test.mjs')) {
     assert.equal((await M.nickPhones(d)).length, 4);
   });
 
+  await t('a help note keeps only the fixed complaint, clean words and known check-up fields', async () => {
+    const d = mk();
+    assert.equal((await M.saveHelp({ pick: 'MY OWN COMPLAINT' }, d)).status, 400);
+    const r = await M.saveHelp({ by: 'Dragon Scribe', pick: 'NO VOICES', words: 'the voices <b>do not</b> work http://x.example', agent: 'Mozilla/5.0 (Linux; Android 11; KFTRWI) <script>\u0007', evil: 1,
+      checkup: { voices: 0, enVoices: '0', speech: true, sound: 'running', mode: 'show', muted: 'yes', w: 1e12, secret: 'x', heardTest: false, sound2: 'x', constructor: 1 } }, d);
+    assert.equal(r.ok, true); assert.equal(r.by, 'Dragon Scribe'); assert.equal(r.pick, 'NO VOICES');
+    const pile = await M.listSent(d);
+    assert.equal(pile.help.length, 1);
+    const h = pile.help[0];
+    assert.deepEqual(h.checkup, { speech: true, heardTest: false, voices: 0, enVoices: 0, w: 100000, sound: 'running', mode: 'show' });
+    assert.equal(h.words, 'the voices b do not /b work'); assert.ok(!/[<>\u0007]/.test(h.agent)); assert.match(h.agent, /KFTRWI/);
+    assert.equal(h.evil, undefined);
+    assert.equal((await M.closeHelp('nope', d)).status, 404);
+    assert.equal((await M.closeHelp(h.id, d)).ok, true);
+    assert.deepEqual((await M.listSent(d)).help, []);
+    for (let i = 0; i < M.MAX_HELPS_PER_DAY - 1; i++) assert.equal((await M.saveHelp({ pick: 'NO SOUND' }, d)).ok, true);
+    assert.equal((await M.saveHelp({ pick: 'NO SOUND' }, d)).status, 429);
+  });
+
   await t('old jobs, links, counters and refused shows are swept; a yes is kept', async () => {
     const d = mk();
     const o = await M.openShow({ idea: 'x', device: DEV }, d);
     const room = await M.openMakerRoom({}, d);
     const yes = await M.sendShow({ show: GOOD }, d); await M.decideShow(yes.id, true, d);
     const no = await M.sendShow({ show: { ...GOOD, scenes: [GOOD.scenes[0]] } }, d); await M.decideShow(no.id, false, d);
+    const note = await M.saveHelp({ pick: 'NO SOUND' }, d);
     clock += 31 * 86400000;
     const gone = await M.sweepMaker(d);
     assert.ok(gone >= 5, 'swept ' + gone);
     assert.equal(d.store.m.has('j:' + o.id), false); assert.equal(d.store.m.has('r:' + room.room), false);
     assert.equal(d.store.m.has('s:' + no.id), false); assert.equal(d.store.m.has('s:' + yes.id), true);
+    assert.equal(d.store.m.has('h:' + note.id), false);
     assert.equal([...d.store.m.keys()].filter(k => k.startsWith('count:')).length, 0);
     clock -= 31 * 86400000;
   });

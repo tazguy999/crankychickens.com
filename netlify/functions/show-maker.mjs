@@ -13,6 +13,7 @@
 //  POST {action:'join', room}                      → {ok, room}           the phone, after scanning the code
 //  GET  ?room=ID                                   → {ok, turns:[job ids], joined}
 //  POST {action:'send', show, said, by}            → {ok, id}             send to Uncle Nick (and ping his phone)
+//  POST {action:'help', by, pick, words, checkup, agent} → {ok, id}   Coop Support: a kid's check-up, sent to Uncle Nick (and a ping)
 //  GET  ?tv=1                                      → {ok, shows:[{id, title, at}]}   Cranky Kids TV: only shows Nick said yes to
 //  GET  ?watch=ID                                  → {ok, show}           one show from Cranky Kids TV
 //
@@ -20,12 +21,13 @@
 //  GET  ?pile=1                                    → {ok, shows:[...]}    everything sent, newest first
 //  GET  ?watch=ID                                  → a waiting show too
 //  POST {action:'decide', id, yes}                 → {ok, state}
+//  POST {action:'helped', id}                      → {ok}                 a help note is dealt with
 //  POST {action:'phone', sub}                      → {ok}                 ping this phone when a show is sent
 //
 //  What is kept: a drawing until the writer has replied, then it is deleted. The idea and the show, for a day.
 //  A phone link, for sixteen hours. A sent show, until Nick decides: a yes is kept, a no for thirty days.
 // ─────────────────────────────────────────────────────────────
-import { openShow, loadShow, openMakerRoom, joinMakerRoom, loadMakerRoom, sendShow, listSent, decideShow, listTv, watchShow, saveNickPhone, nickPhones, dropNickPhones, makerStore, makerKey, nickOk } from './lib/show-maker.mjs';
+import { openShow, loadShow, openMakerRoom, joinMakerRoom, loadMakerRoom, sendShow, listSent, decideShow, listTv, saveHelp, closeHelp, watchShow, saveNickPhone, nickPhones, dropNickPhones, makerStore, makerKey, nickOk } from './lib/show-maker.mjs';
 import { MAX_PICTURE_CHARS } from './lib/coop.mjs';
 
 const ALLOWED_ORIGINS = new Set(['https://crankychickens.com', 'https://www.crankychickens.com']);
@@ -49,7 +51,7 @@ function limited(key, max) {
 }
 
 // One ping to each of Nick's phones. A phone that has gone away is forgotten. A failed ping never fails the send.
-async function pingNick(title, by, deps) {
+async function pingNick(note, deps) {
   try {
     const pub = process.env.VAPID_PUBLIC_KEY, priv = process.env.VAPID_PRIVATE_KEY;
     const phones = await nickPhones(deps);
@@ -57,7 +59,7 @@ async function pingNick(title, by, deps) {
     const mod = await import('web-push');
     const webpush = mod.default || mod;
     webpush.setVapidDetails('mailto:nick@crankychickens.com', pub, priv);
-    const payload = JSON.stringify({ title: '🎬 ' + by + ' sent a show', body: '"' + title + '" is waiting for your yes.', url: '/maker.html?review=1' });
+    const payload = JSON.stringify({ ...note, url: '/maker.html?review=1' });
     let sent = 0; const dead = [];
     for (const s of phones) {
       try { await webpush.sendNotification(s, payload); sent++; }
@@ -109,13 +111,20 @@ export default async (req, context) => {
       if (limited('send:' + ip, 6)) return json({ ok: false, error: 'Slow down a little. Try again in a minute.' }, 429, origin);
       const d = await deps();
       const r = await sendShow({ show: body.show, said: body.said, by: body.by }, d);
-      if (r.ok && !r.already) r.pinged = await pingNick(r.title, r.by, d);
+      if (r.ok && !r.already) r.pinged = await pingNick({ title: '🎬 ' + r.by + ' sent a show', body: '"' + r.title + '" is waiting for your yes.' }, d);
       return json(r, r.status, origin);
     }
-    if (body.action === 'decide' || body.action === 'phone') {
+    if (body.action === 'help') {
+      if (limited('help:' + ip, 4)) return json({ ok: false, error: 'Slow down a little. Try again in a minute.' }, 429, origin);
+      const d = await deps();
+      const r = await saveHelp({ by: body.by, pick: body.pick, words: body.words, checkup: body.checkup, agent: body.agent }, d);
+      if (r.ok) r.pinged = await pingNick({ title: '🔧 ' + r.by + ' needs Coop Support', body: r.pick + '. The check-up is in your pile.' }, d);
+      return json(r, r.status, origin);
+    }
+    if (body.action === 'decide' || body.action === 'phone' || body.action === 'helped') {
       if (!isNick()) return json(NOT_NICK, 401, origin);
       const d = await deps();
-      const r = body.action === 'decide' ? await decideShow(body.id, body.yes === true, d) : await saveNickPhone(body.sub, d);
+      const r = body.action === 'decide' ? await decideShow(body.id, body.yes === true, d) : body.action === 'helped' ? await closeHelp(body.id, d) : await saveNickPhone(body.sub, d);
       return json(r, r.status, origin);
     }
     if (body.action != null) return json({ ok: false, error: 'This desk does not do that.' }, 400, origin);
